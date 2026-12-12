@@ -45,7 +45,7 @@ void Combat::explode(const Scene& scene, const Driver& d) {
                           radius,
                           2 * (1 + roll() % 4)});
     }
-    float size = 2 * std::floor(glm::length(car.collisionBox().size()) * .5f);
+    float size = 2 * car.collisionRadius();
     // explodeVehicle launches a stationary ring. It can hit any survivor.
     auto& ring = specials.emplace_back(
         SpecialEffect{Effect::Blast, int(d.model), impact, 60, 0, 0, -1, 128, 512, 512});

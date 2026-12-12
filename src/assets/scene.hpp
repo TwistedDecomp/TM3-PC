@@ -31,6 +31,7 @@ struct Face {
     // A face can disappear with a frame but reject damage (entry == -1).
     int frameOwner = -1;
     unsigned frame = 0;
+    uint16_t material = 0;
 };
 struct MapTarget {
     vec3 position;
@@ -104,6 +105,7 @@ struct CarModel {
             return {{-extent.x, 0, -extent.z}, extent};
         return bounds;
     }
+    int collisionRadius() const { return int(glm::length(collisionBox().size()) * .5f); }
     std::vector<Part> parts, damagedParts;
     DriveSettings vehicle;
 };

@@ -68,6 +68,7 @@ void collision(Scene& s, File f, size_t p, const std::vector<FrameRef>& frames, 
             continue;
         const size_t material = f.u16(p + 26);
         require(material < materialCount, "Invalid collision material");
+        face.material = material;
         face.surface = f.u8(materials + 32 * material);
         require(face.surface <= 8, "Invalid surface kind");
         face.normal = glm::normalize(n);

@@ -7,13 +7,13 @@ namespace tm3 {
 namespace {
 constexpr vec3 vertical{0, 1, 0};
 // Sweep a point through the victim's oriented model bounds.
-float intercept(const Scene& s, const Driver& d, vec3 start, vec3 motion, float extra) {
+float intercept(const Scene& s, const Driver& d, vec3 start, vec3 motion) {
     auto right = glm::normalize(glm::cross(d.forward(), d.up));
     auto inverse = glm::transpose(glm::mat3(right, d.up, glm::cross(right, d.up)));
     auto bounds = s.models[d.model].collisionBox();
     vec3 local = inverse * (start - d.position) - (bounds.low + bounds.high) * .5f;
     vec3 step = inverse * motion;
-    vec3 half = bounds.size() * .5f + extra;
+    vec3 half = bounds.size() * .5f;
     float lo = 0, hi = 1;
     for (int k = 0; k < 3; k++) {
         if (std::abs(step[k]) < 1e-5f) {
@@ -208,16 +208,18 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
             }
             continue;
         }
+        if (shot.slot == Ricochet) {
+            advanceRicochet(s, shot, drivers);
+            continue;
+        }
         vec3 motion = bulletStep(v);
         auto hit = (shot.variant == 15 || shot.variant == 16) ? Hit{} : trace(s, p, p + motion);
         float fraction = hit.fraction;
         int victim = -1;
         for (size_t j = 0; j < drivers.size(); j++) {
-            if ((int(j) == shot.owner && (shot.slot != Ricochet || shot.age < 32)) ||
-                !drivers[j].vitals.alive())
+            if (int(j) == shot.owner || !drivers[j].vitals.alive())
                 continue;
-            auto origin = shot.slot == Ricochet ? p + vertical * 64.f : p;
-            float time = intercept(s, drivers[j], origin, motion, shot.slot == Ricochet ? 80 : 0);
+            float time = intercept(s, drivers[j], p, motion);
             if (time < fraction) {
                 fraction = time;
                 victim = j;
@@ -225,13 +227,6 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
         }
         p += motion * fraction;
         ++shot.age;
-        if (victim < 0 && shot.slot == Ricochet && hit.found && hit.surface != 7) {
-            float speed = std::min(shot.speed, std::max(1024.f, glm::length(v)));
-            v = glm::reflect(glm::normalize(v), hit.normal) * speed;
-            p += hit.normal;
-            steer(s, shot, drivers);
-            continue;
-        }
         if (victim < 0 && !hit.found) {
             steer(s, shot, drivers);
             if (glm::any(glm::greaterThan(glm::abs(p), vec3(32767))))

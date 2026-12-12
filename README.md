@@ -12,6 +12,8 @@ The automatic transmission uses each car's four forward gear ratios and changes 
 
 Hold Ctrl for machine guns and press F for the selected slot. Hold B to aim a selected projectile behind you. The name above the radar switches to the rear target. Guided shots keep their launch target when you turn or release B. Each car starts with two special attacks, two Fire missiles and one Napalm. Special ammo recharges automatically. Switching weapons carries over the remaining cooldown.
 
+Ricochet can bounce between walls and come back at you. You are safe from your own shot for just over half a second.
+
 For Remote, Rain and Sweet Tooth’s special, release and press fire again while the panel reads DETONATE. Rain climbs and levels out. Split it over an opponent to spread six fires across the ground. Remote drops behind your vehicle and can also detonate on contact with another car. Move clear of the blast before triggering it.
 
 Turbo puts out a burning car. Firestarter and Darkside keep projecting flames as you steer. A rear attack with Darkside sends Freeze backward while the flames keep going forward. Thumper’s sound waves can hit several cars in a row.
@@ -157,6 +159,7 @@ The application entry point, command-line options and preview loop live in `src/
 | `src/game/battle/aim.cpp`, `src/game/battle/fixed.cpp` | `src/vehicle_aim_target.c`, `src/prepare_weapon_aim_target.c`, `src/norm_register_core.c` |
 | `src/game/battle/projectiles.cpp`, `src/game/battle/flight.cpp` | `src/projectile_init.c`, `src/bullet_flight.c`, `src/homing_projectile.c`, `src/steering_projectile.c` |
 | `src/game/battle/combat.cpp`, `src/render/effects.cpp` | `src/vehicle_frame.c`, `src/weapon_tables_init.c`, `src/terrain_loader.c` |
+| `src/game/battle/ricochet.cpp` | `src/ricochet_projectile.c`, `src/map_segment_collision.c`, `src/record_projectile_vehicle_contact.c` |
 | `src/game/battle/beams.cpp` | `src/grid_entity_update.c`, `src/map_target_strip.c`, `src/map_strip_update.c`, `src/strip_subdivision.c` |
 | `src/game/battle/debris.cpp` | `src/vehicle_explode.c`, `src/model_debris.c`, `include/debris_motion.h` |
 | `src/render/hud.cpp`, `src/game/battle/messages.hpp` | `src/hud_frame_init.c`, `src/vehicle_hud.c`, `src/hud_message_panel.c`, `src/timer_reset.c` |

@@ -53,9 +53,8 @@ void drawProjectile(Mesh& mesh, const Scene& scene, const Shot& shot) {
             rot = glm::rotate(rot, -shot.age * 128 * angle, vec3(1, 0, 0));
         basis *= glm::mat3(rot);
     } else if (model == 8) {
-        p.y += 64;
-        int step = (std::max(0, int(shot.speed) - 1024) / 1024) * 64 + 32;
-        basis *= glm::mat3(glm::rotate(glm::mat4(1), shot.age * .5f * step * angle, vec3(1, 0, 0)));
+        p = shot.ricochetCenter;
+        basis *= glm::mat3(glm::rotate(glm::mat4(1), shot.ricochetAngle * angle, vec3(1, 0, 0)));
     }
     for (auto vertex : scene.effectModels[model]) {
         vertex.position = p + basis * vertex.position;

@@ -97,13 +97,36 @@ void testStandard() {
            "blast includes owner");
     advance(40);
     expect(c.specials.empty() && target.vitals.health == hp, "blast hits once");
-    s.collision.push_back(
-        {{0, 0, 1}, {{{-500, 0, -320}, {500, 0, -320}, {500, 500, -320}, {-500, 500, -320}}}, 4});
+    // The Ricochet sphere is centered 64 above the segment midpoint.
+    // The test car's radius is 138. Its center sits 64 below the ball.
+    fire(Ricochet, {209, 0, -183});
+    advance(1);
+    expect(c.shots.at(0).ricochetCenter == vec3(0, 124, -183) && target.vitals.health == 4096,
+           "outside Ricochet sphere");
+    fire(Ricochet, {208, 0, -183});
+    advance(1);
+    expect(c.shots.empty() && target.vitals.health == 3696 &&
+               c.sounds.back().position == target.position,
+           "Ricochet grid contact records vehicle origin");
+
+    auto wall = [&](float z, bool back = false) {
+        float x = back ? -500 : 500;
+        s.collision.push_back(
+            {{0, 0, back ? -1.f : 1.f}, {{{-x, 0, z}, {x, 0, z}, {x, 500, z}, {-x, 500, z}}}, 4});
+    };
+    wall(-320);
     fire(Ricochet, {0, 0, -900});
     advance(2);
     expect(c.shots.at(0).velocity.y == -512, "Ricochet gravity");
     advance(1);
-    expect(c.shots.at(0).velocity.z > 0, "Ricochet reverses at wall");
+    expect(c.shots.at(0).position == vec3(0, 43, -206),
+           "early wall contact reflects unused travel past the tick origin");
+    s.collision.resize(1);
+    wall(-380);
+    fire(Ricochet, {0, 0, -900});
+    advance(3);
+    expect(c.shots.at(0).position == vec3(0, 43, -326) && c.shots.at(0).velocity.z > 0,
+           "late wall contact reverses velocity using corrected endpoint");
     advance(5);
     expect(player.vitals.health == player.vitals.maximum, "Ricochet owner grace");
     auto& shot = c.shots.at(0);
@@ -111,4 +134,21 @@ void testStandard() {
     shot.position = {0, 12, 0};
     advance(1);
     expect(player.vitals.maximum - player.vitals.health == 400, "returning Ricochet damages owner");
+
+    s.collision.resize(1);
+    wall(-120);
+    wall(-50, true);
+    fire(Ricochet, {0, 0, -900});
+    advance(1);
+    expect(c.shots.at(0).position.z == -108, "Ricochet retraces through two opposing walls");
+    s.collision.back().material = 7;
+    fire(Ricochet, {0, 0, -900});
+    advance(1);
+    expect(c.shots.empty(), "material seven absorbs the second reflection");
+    s.collision.resize(1);
+    wall(-110);
+    wall(-90, true);
+    fire(Ricochet, {0, 0, -900});
+    advance(1);
+    expect(c.shots.empty(), "fourth reflection resolves trapped Ricochet");
 }

@@ -48,10 +48,6 @@ void Combat::steer(const Scene& s, Shot& shot, std::span<Driver> cars) {
     auto& axis = shot.heading;
     auto pos = shot.position;
     int age = shot.age / 2 - 1;
-    if (shot.variant == 5) {
-        v.y -= 512;
-        return;
-    }
     bool tracking = shot.target >= 0 && cars[shot.target].vitals.alive();
     glm::ivec3 delta{};
     if (tracking)

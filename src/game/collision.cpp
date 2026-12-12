@@ -26,7 +26,7 @@ Hit trace(const Scene& s, vec3 from, vec3 to, Trace filter) {
             }
         }
         if (inside)
-            hit = {t, f.normal, true, f.surface, f.entry};
+            hit = {t, f.normal, true, f.surface, f.entry, f.material};
     }
     return hit;
 }

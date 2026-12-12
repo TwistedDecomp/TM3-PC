@@ -15,7 +15,7 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Freeze | 0 / 10 | 200 direct damage, three seconds frozen, brake and crossed sprites | Ice blending and sound |
 | Napalm | 1 / 10 | 600 direct damage and contact burn. Ground hits leave three fires and a fast ring | Placement on uneven terrain |
 | Remote | 0 / 5 | Road placement behind car, second press or enemy contact, area damage including owner | Scenery rays and falloff |
-| Ricochet | 0 / 3 | 400 direct damage, falling and reflecting ball, lift and owner grace period | Multiple faces in one tick |
+| Ricochet | 0 / 3 | 400 damage, lift, midpoint contact, multiple faces and owner grace period | Compare oblique bounces and spin against captures |
 | Speed | 0 / 30 | 80 direct damage, short cooldown, Q12 steering and short trail | Moving launcher velocity |
 | Rain | 0 / 10 | See below. Unit, disc and rendered checks | Contact points and shadow |
 | Mortar | 0 / 10 | 500 direct damage, delayed lateral tracking, high arc and slow ring | Falloff and lift |
@@ -31,6 +31,12 @@ Slot 14 is a dummy entry in the reference. Slot 15 dispatches to the current veh
 ### Projectile flight
 
 `tests/standard.cpp` checks the first steering correction on a stationary target 1600 units to the right and 3000 ahead. Fire, Homing and Speed acquire lateral velocities of 448, 936 and 148. Power stays straight. Homing stops correcting when the target dies. Napalm and Mortar rotate one tick before velocity changes. The PC still derives the lateral axis from the projectile heading. Spread angles use the PC random stream.
+
+### Ricochet
+
+`ricochet_projectile.c` traces the full tick from the previous endpoint. Mode 2 of `projectSegmentOntoFace` reflects unused travel and adds 1.5 units of clearance. A second face can therefore change the final endpoint. Material index 7 and the fourth collision end the shot. The outgoing direction depends on the corrected endpoint and the last normal.
+
+The rendered center and the 80-unit contact sphere sit 64 units above the segment midpoint. Contact uses the car's bounding sphere, skips the owner for the first 16 ticks and places the impact at the car origin. `tests/standard.cpp` checks the sphere boundary, early and late wall contacts, a two-wall rebound, material 7, a trapped shot and the return hit. OpenGL inspection in Hollywood covered the approach, impact and rising rebound at the roadside barrier. Map intersections still use PC floating-point geometry.
 
 ### Player targeting
 
