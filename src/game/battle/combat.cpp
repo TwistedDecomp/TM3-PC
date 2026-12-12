@@ -102,6 +102,10 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         d.rightSide = !d.rightSide;
         d.gunDelay = 8;
     }
+    if (press && std::any_of(specials.begin(), specials.end(), [&](const SpecialEffect& e) {
+            return e.owner == int(index) && (e.kind == Effect::Drill || e.kind == Effect::Lunge);
+        }))
+        return;
     auto slot = inventory.selected;
     if (!press || (!index && !inventory.ammo[slot]) || (inventory.cooldown && !active(index, slot)))
         return;

@@ -1,0 +1,163 @@
+#include "game/battle/combat.hpp"
+#include "game/battle/impact.hpp"
+#include "test.hpp"
+using namespace tm3;
+void testSpecials() {
+    Scene s;
+    s.models.resize(2);
+    for (auto& model : s.models) {
+        model.extent = {60, 120, 110};
+        model.mounts = {{{-40, 60, -55}, {40, 60, -55}, {0, 60, -100}}};
+    }
+    Combat combat;
+    std::array<Driver, 2> cars;
+    auto& owner = cars[0];
+    auto& target = cars[1];
+    auto start = [&](const char* name, bool rear = false) {
+        combat = {};
+        cars = {};
+        target.model = 1;
+        target.position = {0, 0, -800};
+        s.models[0].name = name;
+        Controls input;
+        input.secondary = true;
+        input.lookBack = rear;
+        combat.fire(s, cars, 0, input);
+        expect(!combat.sounds.empty(), "special sample");
+        expect(owner.inventory.cooldown == (s.models[0].name == "OUTLAW" ? 240 : 60),
+               "special cooldown");
+    };
+    auto advance = [&](int frames) {
+        while (frames--) {
+            combat.beginFrame();
+            combat.update(s, cars);
+        }
+    };
+    auto contact = [&]() { return resolveImpact(s, owner, target, true, combat.specials); };
+    start("AUGER");
+    target.position = {80, 0, -10};
+    expect(contact() && combat.specials.front().captured < 0, "side contact misses drill");
+    owner.position = {};
+    target.position = {0, 0, -150};
+    expect(contact() && combat.specials.front().captured == 1, "front face captures target");
+    advance(2);
+    expect(target.vitals.health == 4081 && owner.parts.drillSpeed == 478 &&
+               owner.parts.drillAngle == 478 && target.parts.roll > 0,
+           "drill slows and rotates target");
+    target.position.z = -1025;
+    advance(2);
+    expect(combat.specials.front().captured < 0 && target.vitals.health == 4081 &&
+               owner.parts.drillSpeed == 682,
+           "drill release at distance");
+    advance(116);
+    expect(combat.specials.empty(), "drill ends after 60 ticks");
+    advance(2);
+    expect(owner.parts.drillSpeed == 674, "drill spin down");
+    advance(172);
+    expect(!owner.parts.drillSpeed && !target.parts.roll, "drill stops and target settles");
+    for (bool rear : {false, true}) {
+        start("HAMMER", rear);
+        float sign = rear ? 1.f : -1.f;
+        expect(owner.velocity.z * sign > 0, "lunge direction");
+        owner.travel.z = sign * 10;
+        target.position.z = sign * 300;
+        advance(2);
+        expect(!contact() && target.vitals.health == 4096, "nearby car outside lunge");
+        target.position.z = sign * 160;
+        target.travel.z = sign * 20;
+        expect(contact() && target.vitals.health == 4096, "faster target escapes lunge");
+        owner.position = {};
+        target.position.z = sign * 160;
+        target.travel = {};
+        expect(contact() && target.vitals.health == 3496, "closing lunge hits once");
+        owner.position = {};
+        target.position.z = sign * 160;
+        expect(contact() && target.vitals.health == 3496, "same target protected");
+        Controls press;
+        press.secondary = true;
+        owner.inventory.selected = Fire;
+        owner.inventory.cooldown = 0;
+        combat.fire(s, cars, 0, {});
+        combat.fire(s, cars, 0, press);
+        expect(combat.shots.empty(), "lunge blocks normal firing");
+        advance(118);
+        expect(combat.specials.empty(), "lunge ends after 60 ticks");
+    }
+    auto volley = [&](const char* name, std::initializer_list<int> variants) {
+        start(name);
+        expect(combat.shots.size() == variants.size(), "volley size");
+        size_t i = 0;
+        for (int v : variants)
+            expect(combat.shots.at(i++).variant == v, "volley variant");
+    };
+    volley("MINION", {3, 19, 20, 20});
+    expect(combat.shots[2].position.x < 0 && combat.shots[3].position.x > 0, "Minion side launchers");
+    volley("PRIMEVAL", {22, 22, 23});
+    volley("WARTHOG", {14, 14, 14});
+    expect(combat.shots[1].color == vec3(1, 0, 0) && combat.shots[2].color == vec3(0, 0, 1),
+           "Warthog colors");
+    volley("FPOWER", {21});
+    advance(14);
+    expect(target.vitals.health == 3756, "Flower Power hit");
+    volley("GRIMM", {18});
+    advance(12);
+    expect(target.vitals.health == 3096, "Grimm hit");
+    volley("RDKILL", {17});
+    target.position.z = -235;
+    advance(1);
+    expect(target.vitals.health == 3396 && combat.specials.at(0).kind == Effect::Blast,
+           "Roadkill hit and blast");
+    start("AXEL");
+    owner.position.x = 500;
+    advance(14);
+    expect(combat.specials.at(0).position == vec3(0, 20, 0) && combat.specials.at(0).radius == 650 &&
+               target.vitals.health == 4096,
+           "Axel ring retains its launch point and slows expansion");
+    advance(2);
+    expect(target.vitals.health < 4096 && target.velocity.y > 0 && owner.vitals.health == 4096,
+           "Axel expanding ring");
+    auto hp = target.vitals.health;
+    advance(14);
+    expect(target.vitals.health == hp && combat.specials.empty(), "Axel hits once");
+    combat = {};
+    owner = Driver{};
+    owner.velocity = {400, 0, -900};
+    Controls request;
+    request.secondary = true;
+    combat.fire(s, cars, 0, request);
+    owner.velocity = {};
+    advance(2);
+    expect(combat.specials.at(0).position == vec3(0, 20, -30), "Axel projects forward speed at launch");
+    start("CLUBKID");
+    advance(2);
+    expect(target.velocity.z > 0 && target.velocity.x != 0, "Club Kid pulls and spins");
+    advance(360);
+    expect(target.vitals.health < 4096 && combat.specials.empty(), "vortex finishes with damage");
+    for (auto name : {"FIRE", "DARKSIDE"}) {
+        start(name);
+        advance(32);
+        expect(target.vitals.health < 4096 && target.burning, "stream ignites opponent");
+        expect(bool(target.frozen) == (s.models[0].name == "DARKSIDE"), "combined freeze and flame");
+    }
+    start("THUMPER");
+    advance(18);
+    expect(target.vitals.health < 4096 && target.velocity.z < 0, "Thumper waves hit and push");
+    start("OUTLAW");
+    advance(2);
+    expect(target.vitals.health == 4086 && combat.specials.at(0).touched == 2, "Outlaw arc connects");
+    s.collision.push_back(
+        {{0, 0, 1}, {{{-500, 0, -320}, {500, 0, -320}, {500, 500, -320}, {-500, 500, -320}}}, 4});
+    advance(2);
+    expect(target.vitals.health == 4086 && !combat.specials.at(0).touched, "wall breaks Outlaw arc");
+    volley("SPECTRE", {15});
+    advance(12);
+    expect(target.vitals.health == 3696, "Spectre passes wall");
+    volley("SWEET", {16});
+    advance(10);
+    expect(!combat.active(0, Special) && combat.specials.size() == 1 &&
+               owner.inventory.ammo[Special] == 1,
+           "Sweet Tooth contact burst beyond wall");
+    expect(owner.parts.selection() == 5, "alternate CAR part after three ticks");
+    advance(2);
+    expect(owner.parts.selection() == 4, "restore first CAR part");
+}

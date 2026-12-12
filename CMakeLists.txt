@@ -23,6 +23,7 @@ add_library(tm3core
   src/game/ai/actions.cpp
   src/game/battle/combat.cpp
   src/game/battle/commands.cpp
+  src/game/battle/contact.cpp
   src/game/battle/debris.cpp
   src/game/battle/detonation.cpp
   src/game/battle/flight.cpp
@@ -68,6 +69,7 @@ if(BUILD_TESTING)
     tests/commands.cpp
     tests/rain.cpp
     tests/standard.cpp
+    tests/specials.cpp
     tests/game.cpp
     tests/input.cpp
     tests/match.cpp
@@ -80,5 +82,8 @@ if(BUILD_TESTING)
   add_executable(tm3_replay tests/replay.cpp)
   target_link_libraries(tm3_replay PRIVATE tm3render)
   add_test(NAME hollywood COMMAND tm3_replay)
-  set_tests_properties(media hollywood PROPERTIES SKIP_RETURN_CODE 2 WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+  add_executable(tm3_arsenal tests/arsenal.cpp)
+  target_link_libraries(tm3_arsenal PRIVATE tm3render)
+  add_test(NAME arsenal COMMAND tm3_arsenal)
+  set_tests_properties(media hollywood arsenal PROPERTIES SKIP_RETURN_CODE 2 WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 endif()

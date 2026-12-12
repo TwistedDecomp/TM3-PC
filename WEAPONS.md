@@ -24,7 +24,7 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Spaceship | 0 / 10 | Inventory only | Level-specific activation |
 | Lightning | 0 / 10 | Inventory only | Map activation and arcs |
 
-`tests/standard.cpp` checks the nine other standard items individually on synthetic terrain. It covers direct hits, cooldowns, steering, status changes, wall reflection, blast growth and contact triggers. Launch frames for all ten inventory items were inspected in Hollywood using a local test harness with the selected slot stocked. Napalm and Mortar impacts were also inspected. Full match coverage for each individual slot is pending.
+`tests/standard.cpp` checks the nine other standard items individually on synthetic terrain. It covers direct hits, cooldowns, steering, status changes, wall reflection, blast growth and contact triggers. Launch frames for all ten inventory items were inspected in Hollywood using a local test harness with the selected slot stocked. Napalm and Mortar impacts were also inspected. Each slot and the machine guns have a dedicated full Hollywood round in `tm3_arsenal`.
 
 Slot 14 is a dummy entry in the reference. Slot 15 dispatches to the current vehicle. The Rev 1 command table in `vehicle_drive_settings.c` contains jump, freeze, rear attack and invisibility. No separate shield or mine command appears there. Remote is a separate inventory item.
 
@@ -42,27 +42,29 @@ See the [control table](README.md#special-energy-commands) for inputs and costs.
 
 ## Vehicle specials
 
-The initial disc test activates each of the 16 entries in `vehicle_special_handlers.c` and checks for sound events and finite motion. Launch frames were inspected in a solo Hollywood scene. Specials requiring a nearby opponent still need contact checks and all 16 need comparisons with console footage. The normal Hollywood match starts Warthog against Club Kid and Thumper.
+The initial disc test activates each of the 16 entries in `vehicle_special_handlers.c` and checks for sound events and finite motion. The second pass added individual synthetic checks in `tests/specials.cpp` and a dedicated Hollywood round for each car in `tests/arsenal.cpp`. Launch frames were inspected in solo Hollywood and with an opponent placed nearby in a separate local harness. All 16 still need comparison with console footage. The tests cover the listed behaviors. A successful round alone cannot establish damage or timing parity. The normal Hollywood match starts Warthog against Club Kid and Thumper.
 
 | Car | Current behavior | Next comparison |
 | --- | --- | --- |
-| Auger | Drill capture | Attachment, motion and release |
-| Axel | Shock ring | Expansion, contact and lift |
-| Club Kid | Vortex | Pull, duration and final impulse |
-| Firestarter | Flame emitter | Stream motion and burn |
+| Auger | Front capture, 15 damage per tick, speed modulation, rotation, release and spin-down | Target rotation is visual. Contact physics and tracked sound need work |
+| Axel | Textured shock ring inherits forward motion. Growth, single hit, lift and owner immunity tested | Ground alignment and clipping |
+| Club Kid | Pull, spin and end damage tested | Vortex geometry, motion and final impulse |
+| Firestarter | Stream ignition tested | Emitter motion, lifetime and sprites |
 | Flower Power | Spinning flower model | Tracking and contact |
 | Mr. Grimm | Unguided skull | Impact |
-| Hammerhead | Lunge | Sustained acceleration and hit history |
+| Hammerhead | Forward and reverse launch, closing travel, physical contact and once per target tested | Eight-contact impulse distribution |
 | Minion | Freeze and three missiles | Spread, mounts and timing |
-| Outlaw | Electric arc | Rotation and target selection |
+| Outlaw | Alternate light parts, arc contact and wall occlusion tested | Arc motion and target selection |
 | Roadkill | Tumbling projectile with blast ring | Contact effects |
-| Spectre | Wall-passing projectile | Tracking and rendering |
-| Sweet Tooth | Detonated ring. Second press tested | Motion and ring impact |
-| Thumper | Wave emitter | Traveling quad contact |
+| Spectre | Direct hit beyond wall tested | Tracking and impact effect |
+| Sweet Tooth | Rotating head, alternating CAR parts, second press and impact beyond wall tested | Launch, explosion geometry and blending |
+| Thumper | Wave damage and push tested | Traveling quad contact and drawing |
 | Warthog | Three mounts with red, white and blue trails. Volley and age damage tested | Spread and individual steering |
-| Darkside | Freeze and flames | Combined sequence |
+| Darkside | Combined freeze and burn tested | Sequence timing and flame geometry |
 | Primeval | Three projectiles | Separation and target tracking |
 
 ## Running checks
 
-Use the [build and data instructions](README.md). Run `ctest --test-dir build --output-on-failure` with `TM3_DATA` set for synthetic tests, media checks and full Hollywood rounds. Run `./build/tm3_replay --render` to check sampled frames through victory, defeat and restart. The replay covers the default roster and does not exercise every slot.
+Use the [build and data instructions](README.md). Run `ctest --test-dir build --output-on-failure` with `TM3_DATA` set for synthetic tests, media checks and full Hollywood rounds. Run `./build/tm3_replay --render` to check sampled frames through victory, defeat and restart. The replay covers the default roster with unmodified inventories.
+
+`./build/tm3_arsenal --render` samples frames in 27 more complete Hollywood matches. The player uses only machine guns in the first match. The next ten start Warthog with one of the standard items selected and at least one round. The last 16 use each vehicle’s normal special inventory. The test checks activation, ammo use, finite motion, arena bounds and match completion. It accepts wins and losses. Radar, Eye, Spaceship and Lightning are outside this test.

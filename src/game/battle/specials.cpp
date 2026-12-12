@@ -1,5 +1,6 @@
 #include "game/battle/specials.hpp"
 #include "game/battle/combat.hpp"
+#include "game/battle/contact.hpp"
 #include "game/battle/flight.hpp"
 #include <algorithm>
 namespace tm3 {
@@ -18,15 +19,28 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
     auto& name = car.name;
     if (name == "AUGER")
         start(Effect::Drill, 60);
-    if (name == "AXEL")
+    if (name == "AXEL") {
         start(Effect::Ring, 15);
+        auto& ring = combat.specials.back();
+        ring.position.y += 20;
+        ring.normal = d.up;
+        auto axis = glm::normalize(glm::cross(d.up, glm::cross(d.forward(), d.up)));
+        ring.step = flightStep(axis * glm::dot(axis, d.velocity)) * 2.f;
+        ring.growth = 200;
+        ring.affectsOwner = false;
+        ring.texture = 4;
+        ring.height = 40;
+        ring.color = vec3(128);
+    }
     if (name == "CLUBKID")
         start(Effect::Vortex, 181);
     if (name == "FIRE" || name == "DARKSIDE")
         start(Effect::Flame, 30);
     if (name == "HAMMER") {
         start(Effect::Lunge, 60);
-        d.velocity += d.forward() * (rear ? -4096.f : 4096.f);
+        combat.specials.back().reverse = rear;
+        auto heading = glm::normalize(glm::cross(d.up, glm::cross(d.forward(), d.up)));
+        d.pendingImpulse += heading * (rear ? -4096.f : 4096.f);
     }
     if (name == "OUTLAW")
         start(Effect::Arc, 90);
@@ -40,6 +54,7 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
 }
 
 void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
+    advanceContactAttacks(drivers, combat.specials);
     for (auto& effect : combat.specials) {
         Driver& owner = drivers[effect.owner];
         auto kind = effect.kind;
@@ -49,16 +64,17 @@ void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
             continue;
         }
         auto forward = owner.forward();
-        if (kind != Effect::Vortex && kind != Effect::Blast)
+        if (kind != Effect::Vortex && kind != Effect::Blast && kind != Effect::Ring)
             effect.position = owner.position;
         auto pos = effect.position + up * 65.f;
+        if (!effect.age && (kind == Effect::Blast || kind == Effect::Ring))
+            combat.sounds.push_back({26, 1200, effect.position});
         ++effect.age;
         bool consoleTick = (effect.age & 1) == 0;
+        if (kind == Effect::Lunge || kind == Effect::Drill)
+            continue;
         if ((kind == Effect::Blast || kind == Effect::Ring) && consoleTick) {
-            if (kind == Effect::Ring) {
-                effect.growth = 200;
-                effect.affectsOwner = false;
-            }
+            effect.position += effect.step;
             effect.radius +=
                 effect.age / 2 >= effect.duration / 8 ? std::max(16, effect.growth / 4) : effect.growth;
         }
@@ -80,25 +96,7 @@ void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
             auto delta = d.position - effect.position;
             auto dist = std::max(glm::length(delta), 1.f);
             auto axis = delta / dist;
-            auto facing = glm::dot(axis, forward);
-            bool close = d.touches(s, pos + forward * s.models[owner.model].vehicle.halfLength, 100);
             switch (kind) {
-            case Effect::Drill:
-                if (effect.captured < 0 && close && facing > .5f)
-                    effect.captured = i;
-                if (effect.captured == int(i) && dist < 1024 && consoleTick) {
-                    d.vitals.damage(15);
-                    d.velocity = glm::mix(d.velocity, owner.velocity + up * 200.f, .3f);
-                }
-                break;
-            case Effect::Lunge:
-                if (!(effect.touched & (1u << i)) && dist < 450 &&
-                    glm::dot(owner.velocity - d.velocity, axis) > 0) {
-                    d.vitals.damage(600);
-                    d.velocity += axis * 1500.f;
-                    effect.touched |= 1u << i;
-                }
-                break;
             case Effect::Blast:
             case Effect::Ring:
                 if (consoleTick && !(effect.touched & (1u << i)) &&

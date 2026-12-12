@@ -9,6 +9,7 @@ void testCombat();
 void testCommands();
 void testRain();
 void testStandard();
+void testSpecials();
 void testMatch();
 void testInventory();
 void testSuspension();

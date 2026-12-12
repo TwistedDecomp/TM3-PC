@@ -7,7 +7,15 @@ namespace tm3 {
 struct Driver {
     vec3 position{}, up{0, 1, 0};
     float yaw = 0, speed = 0, steering = 0;
-    vec3 velocity{}, pendingImpulse{};
+    vec3 velocity{}, pendingImpulse{}, travel{};
+    struct Animation {
+        unsigned frames = 0;
+        int drillSpeed = 0, drillAngle = 0;
+        bool held = false;
+        vec3 axis{0, 0, -1};
+        float roll = 0;
+        int selection() const { return 4 + ((frames / 6) % 2); }
+    } parts;
     Suspension suspension;
     static constexpr int energyLimit = 4096;
     int specialEnergy = energyLimit;

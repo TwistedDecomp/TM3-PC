@@ -21,6 +21,35 @@ void circle(Mesh& mesh, vec3 center, float radius, vec3 x, vec3 y, float width, 
         previous = p;
     }
 }
+// drawRingEffect joins 32 outer points to a raised inner edge. Axel's
+// inner radius is zero, so those segments meet at a single peak.
+void drawRing(Mesh& mesh, const Scene& s, const SpecialEffect& e) {
+    if (!e.radius)
+        return;
+    auto tone = glm::max(vec3(0), e.color - glm::floor(e.color / (e.duration * .5f)) * float(e.age / 2));
+    Sprite sprite{{}, {1, 1}, ~0u};
+    if (e.texture >= 0 && !s.effects[e.texture].empty())
+        sprite = s.effects[e.texture].front();
+    tone /= sprite.texture == ~0u ? 255.f : 128.f;
+    auto x = glm::normalize(glm::cross(e.normal, vec3(0, 0, 1)));
+    auto z = glm::cross(x, e.normal);
+    auto edge = [&](int i) {
+        auto a = i * (2 * std::numbers::pi_v<float> / 32);
+        return (x * std::cos(a) + z * std::sin(a)) * float(e.radius);
+    };
+    float inner = e.kind == Effect::Ring ? 0.f : .25f;
+    auto center = e.position + e.normal * float(e.height);
+    auto a = edge(0);
+    for (int i = 1; i <= 32; ++i) {
+        auto b = edge(i);
+        vec3 points[]{e.position + a, e.position + b, center + a * inner, center + b * inner};
+        for (int k : {0, 1, 2, 2, 1, 3}) {
+            auto uv = sprite.uv + sprite.size * glm::vec2(k & 1, k >> 1) - .5f;
+            mesh.push_back({points[k], uv, tone, sprite.texture});
+        }
+        a = b;
+    }
+}
 } // namespace
 void drawSpecials(Mesh& mesh, const Scene& s, const Match& match, const Camera& camera) {
     const auto& combat = match.combat;
@@ -37,8 +66,7 @@ void drawSpecials(Mesh& mesh, const Scene& s, const Match& match, const Camera& 
                 circle(mesh, p, radius, {1, 0, 0}, {0, 0, 1}, 12, {.04f, .32f, .5f}, phase);
             }
         } else if (effect.kind == Effect::Ring || effect.kind == Effect::Blast) {
-            float radius = effect.radius;
-            circle(mesh, center, radius, {1, 0, 0}, {0, 0, 1}, 28, {.55f, .32f, .18f});
+            drawRing(mesh, s, effect);
         } else if (effect.kind == Effect::Arc) {
             for (size_t i = 0; i < match.drivers.size(); i++)
                 if (effect.touched & (1u << i)) {

@@ -107,6 +107,7 @@ void Match::step(Scene& s, Controls input) {
             if (!d.touches(s, portal.origin, portal.radius))
                 continue;
             d.position = portal.destination;
+            d.travel = {};
             d.yaw = std::atan2(portal.forward.x, -portal.forward.z);
             d.velocity = {};
             d.up = {0, 1, 0};
@@ -154,7 +155,7 @@ void Match::step(Scene& s, Controls input) {
     for (size_t i = 0; i < drivers.size(); ++i) {
         for (size_t j = 0; j < i; j++) {
             auto& cooldown = contacts[i * drivers.size() + j];
-            if (resolveImpact(s, drivers[i], drivers[j], cooldown > 0))
+            if (resolveImpact(s, drivers[i], drivers[j], cooldown > 0, combat.specials))
                 cooldown = 12;
             else if (cooldown > 0)
                 --cooldown;

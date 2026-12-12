@@ -1,0 +1,99 @@
+#include "app/window.hpp"
+#include "pilot.hpp"
+#include "render/renderer.hpp"
+#include "test.hpp"
+#include <cstdlib>
+#include <iostream>
+#include <optional>
+
+using namespace tm3;
+namespace {
+// The unmodified inventory replay is in replay.cpp. Stock one round of a
+// missing standard item here so every slot gets a dedicated match.
+void round(Disc& disc, size_t car, int slot, Renderer* renderer) {
+    auto s = loadScene(disc, 0, car, true);
+    if (renderer)
+        renderer->upload(s);
+    Match m(s);
+    auto& player = m.drivers.front();
+    Pilot pilot;
+    pilot.gotPickup = true;
+    Camera camera;
+    auto& inv = player.inventory;
+    bool guns = slot < 0;
+    if (!guns) {
+        inv.selected = slot;
+        inv.ammo[slot] = std::max(1, inv.ammo[slot]);
+    }
+    int fired = -1;
+    bool spent = false;
+    int frames = 0;
+    std::cout << s.models.front().name << " " << (guns ? "GUNS" : definitions[slot].name) << std::flush;
+    while (m.outcome == Outcome::Playing && frames < 60 * 300) {
+        auto input = pilot.decide(m);
+        if (guns)
+            input.secondary = false;
+        else if (fired < 0 && frames >= 300)
+            input.secondary = true;
+        bool attempt = input.secondary && player.vitals.alive() && inv.selected == slot;
+        int before = guns ? 0 : inv.ammo[slot];
+        m.step(s, input);
+        if (guns) {
+            if (fired < 0 && player.gunDelay == 8)
+                fired = frames;
+        } else {
+            bool consumed = player.vitals.alive() && inv.ammo[slot] < before;
+            if (fired < 0 && attempt && (m.combat.active(0, slot) || (consumed && inv.cooldown > 0)))
+                fired = frames;
+            if (fired >= 0 && consumed)
+                spent = true;
+        }
+        for (auto& d : m.drivers)
+            expect(!d.fallen && std::isfinite(glm::length(d.position)) &&
+                       std::isfinite(glm::length(d.velocity)),
+                   "invalid car during arsenal match");
+        if (renderer) {
+            if (m.respawned || m.teleported)
+                camera.reset();
+            camera.update(s, player, input.lookBack);
+            if ((fired >= 0 && frames - fired <= 120 && (frames - fired) % 6 == 0) ||
+                frames % 600 == 0 || m.outcome != Outcome::Playing) {
+                renderer->draw(s, m, camera, 960, 540);
+                renderer->checkFrame(960, 540);
+            }
+        }
+        ++frames;
+    }
+    std::cout << " fired at " << fired << " outcome " << int(m.outcome) << " in " << frames / 60
+              << "s\n";
+    expect(fired >= 0 && (guns || spent), "selected weapon was not used");
+    expect(m.outcome != Outcome::Playing, "Hollywood timeout");
+}
+} // namespace
+int main(int argc, char** argv) {
+    auto path = std::getenv("TM3_DATA");
+    if (!path || !*path)
+        return 2;
+    try {
+        Disc disc(path);
+        std::optional<Window> window;
+        std::optional<Renderer> renderer;
+        if (argc > 1) {
+            expect(argc == 2 && std::string_view(argv[1]) == "--render", "usage tm3_arsenal [--render]");
+            expect(SDL_Init(SDL_INIT_VIDEO), "SDL video");
+            window.emplace(true);
+            renderer.emplace();
+        }
+        for (int i = -1; i <= Mortar; ++i)
+            round(disc, 0, i, renderer ? &*renderer : nullptr);
+        for (size_t i = 0; i < cars.size(); ++i)
+            round(disc, i, Special, renderer ? &*renderer : nullptr);
+        renderer.reset();
+        window.reset();
+        SDL_Quit();
+    } catch (const std::exception& e) {
+        std::cerr << " " << e.what() << " " << SDL_GetError() << "\n";
+        SDL_Quit();
+        return 1;
+    }
+}

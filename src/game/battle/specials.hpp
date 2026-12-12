@@ -14,7 +14,10 @@ struct SpecialEffect {
     int captured = -1;
     int growth = 384, radial = 2048, lift = 1940;
     int radius = 0;
-    bool affectsOwner = true;
+    bool affectsOwner = true, reverse = false;
+    vec3 step{}, normal{0, 1, 0};
+    int texture = -1, height = 32;
+    vec3 color{32};
 };
 void beginSpecial(Combat&, const CarModel&, Driver&, int owner, bool rear);
 void updateSpecials(Combat&, const Scene&, std::span<Driver>);

@@ -15,7 +15,8 @@ void Combat::explode(const Scene& scene, const Driver& d) {
         return int(debrisSeed >> 16 & 32767);
     };
     for (const auto& part : car.damagedParts) {
-        if (!part.count)
+        if (!part.count || (part.kind >= 4 && (car.name == "SWEET" || car.name == "OUTLAW") &&
+                            part.kind != d.parts.selection()))
             continue;
         vec3 position = d.position + basis * part.origin;
         vec3 direction = position - impact;

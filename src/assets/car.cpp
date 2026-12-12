@@ -76,8 +76,6 @@ void loadCar(CarModel& s, const Bytes& bytes, const std::string& name) {
         for (size_t i = 0; i < np; i++) {
             size_t p = parts + 24 * i;
             int kind = int8_t(f.u8(p + 23));
-            if (kind == 5 && (name == "SWEET" || name == "OUTLAW"))
-                continue;
             vec3 origin = f.point(p + 16);
             vec3 pivot = f.u8(p + 22) ? origin : vec3(0);
             p += damage * 8;
@@ -114,7 +112,7 @@ void loadCar(CarModel& s, const Bytes& bytes, const std::string& name) {
                 }
             }
             if ((name == "MINION" || name == "DARKSIDE") && kind >= 4)
-                kind = 2;
+                kind = kind == 4 ? 3 : 2;
             auto& ranges = damage ? s.damagedParts : s.parts;
             ranges.push_back({begin, s.car.size() - begin, pivot, kind, origin});
         }

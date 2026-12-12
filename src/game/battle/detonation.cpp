@@ -37,6 +37,10 @@ void Combat::detonate(Scene& s, std::span<Driver> drivers) {
             bool remote = shot.slot == Remote;
             specials.push_back({Effect::Blast, shot.owner, p + vec3(0, remote ? 32 : 0, 0), 40, 0, 0, -1,
                                 384, 2048, remote ? 1940 : 2000});
+            auto& ring = specials.back();
+            ring.texture = 0;
+            ring.height = 80;
+            ring.color = {96, 64, 16};
             auto burst = p + vec3(0, remote ? 0 : 200, 0);
             spawnParticle(s, burst, 1200, 0);
             spawnParticle(s, burst, 1200, 1, {});

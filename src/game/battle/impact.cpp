@@ -1,4 +1,5 @@
 #include "game/battle/impact.hpp"
+#include "game/battle/contact.hpp"
 #include <algorithm>
 #include <cmath>
 namespace tm3 {
@@ -37,7 +38,8 @@ int impactDamage(const DriveSettings& source, const DriveSettings& target, int t
     return 4 * ((coefficient * travel + 2048) >> 12);
 }
 } // namespace
-bool resolveImpact(const Scene& s, Driver& a, Driver& b, bool sustained) {
+bool resolveImpact(const Scene& s, Driver& a, Driver& b, bool sustained,
+                   std::span<SpecialEffect> effects) {
     if (!a.vitals.alive() || !b.vitals.alive())
         return false;
     auto& ma = s.models[a.model];
@@ -58,6 +60,10 @@ bool resolveImpact(const Scene& s, Driver& a, Driver& b, bool sustained) {
             normal = along < 0 ? -axis : axis;
         }
     }
+    bool preserve = contactAttack(s, a, b, effects);
+    preserve |= contactAttack(s, b, a, effects);
+    if (preserve)
+        return true;
     separate(s, a, -normal * (overlap * 0.5f));
     separate(s, b, normal * (overlap * 0.5f));
     float closing = glm::dot(a.velocity - b.velocity, normal);

@@ -143,6 +143,7 @@ void Driver::step(const Scene& s, Controls controls, bool jumpPaid) {
             suspension.fatal |= hit.surface == 7;
         }
     }
+    travel = position - previous;
     speed = glm::dot(velocity, forward());
     if (frozen)
         spin.fill(0);

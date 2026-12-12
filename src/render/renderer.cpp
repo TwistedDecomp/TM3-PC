@@ -4,6 +4,7 @@
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <epoxy/gl.h>
+#include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 #include <stdexcept>
@@ -223,6 +224,12 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
             continue;
         const auto& car = s.models[driver.model];
         auto model = matrix(driver);
+        if (driver.parts.roll != 0) {
+            auto center = driver.position + driver.up * (car.extent.y * .5f);
+            auto pivot = glm::translate(glm::mat4(1), center);
+            auto rotation = glm::rotate(pivot, driver.parts.roll, driver.parts.axis);
+            model = glm::translate(rotation, -center) * model;
+        }
         vec3 right = model[0], heading = -model[2];
         glUniform1i(layer, driver.model + 1);
         // Average four contact shades, then apply the health-dependent Q12 adjustment.
@@ -243,12 +250,25 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
             glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA);
         }
         for (auto& part : driver.vitals.damaged() ? car.damagedParts : car.parts) {
+            if (part.kind >= 4 && (car.name == "SWEET" || car.name == "OUTLAW") &&
+                part.kind != driver.parts.selection())
+                continue;
             auto local = glm::translate(model, part.pivot);
             if (part.kind >= 0 && part.kind < 4) {
                 local = glm::translate(local, vertical * driver.suspension.offset[part.kind]);
                 if (part.kind < 2)
                     local = glm::rotate(local, -driver.steering, vertical);
                 local = glm::rotate(local, driver.spin[part.kind], vec3(1, 0, 0));
+            } else if (part.kind >= 4) {
+                constexpr float unit = glm::two_pi<float>() / 4096;
+                if (car.name == "SWEET") {
+                    unsigned angle = ((driver.parts.frames / 2) * 17) & 4095;
+                    local = glm::rotate(local, -float(angle) * unit, vertical);
+                } else if (car.name == "AUGER")
+                    local = glm::rotate(local, driver.parts.drillAngle * unit, vec3(0, 0, -1));
+                else if (car.name == "AXEL" || car.name == "FIRE" || car.name == "GRIMM")
+                    local = glm::rotate(local, -driver.steering * (car.name == "AXEL" ? 1.f : 2.f),
+                                        vertical);
             }
             drawRange(vp * local, starts[driver.model] + part.first, part.count);
         }

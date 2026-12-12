@@ -54,6 +54,9 @@ void Combat::impact(Scene& s, Shot& shot, Driver* victim, const Hit& hit) {
         spawnParticle(s, p, 1024, 0);
         spawnParticle(s, p, 1024, 1);
         specials.push_back({Effect::Blast, shot.owner, p + vec3(0, 32, 0), 20, 0, 0, -1, 384, 760, 700});
+        specials.back().texture = 0;
+        specials.back().height = 80;
+        specials.back().color = {48, 0, 0};
     } else {
         if (victim && kind != 3 && kind != 4) {
             auto impulse = shot.heading * shot.impulse + vec3(0, def.lift, 0);
