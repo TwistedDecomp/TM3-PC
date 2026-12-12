@@ -55,6 +55,7 @@ class Effects {
                                                                                SDL_DestroyAudioStream};
     EffectMixer mixer;
     Bytes bank;
+    int prefillBytes = 0;
     bool paused = true;
 };
 } // namespace tm3

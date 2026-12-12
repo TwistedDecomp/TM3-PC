@@ -5,6 +5,9 @@
 
 namespace tm3 {
 namespace {
+constexpr int rate = 44100;
+constexpr int framesPerStep = rate / 60;
+static_assert(sizeof(Stereo) == 2 * sizeof(float));
 float play(const Sample& sample, double& position, float step, bool looping = true) {
     if (position >= sample.pcm.size())
         return 0;
@@ -49,17 +52,29 @@ void Effects::init(Disc& disc) {
         return;
     }
     bank = disc.read("TM3.VAB");
-    SDL_AudioSpec spec{SDL_AUDIO_F32, 2, 44100};
+    SDL_AudioSpec spec{SDL_AUDIO_F32, 2, rate};
     if (SDL_InitSubSystem(SDL_INIT_AUDIO))
         stream.reset(
             SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr));
-    if (!stream)
+    if (!stream) {
         SDL_Log("Continuing without effects: %s", SDL_GetError());
+        return;
+    }
+    // The hardware can request more than one simulation step at once.
+    // Queue one device buffer plus one step before starting or resuming.
+    SDL_AudioSpec device{};
+    int frames = 0;
+    int buffer = framesPerStep;
+    if (SDL_GetAudioDeviceFormat(SDL_GetAudioStreamDevice(stream.get()), &device, &frames) &&
+        device.freq > 0 && frames > 0)
+        buffer = int((int64_t(frames) * rate + device.freq - 1) / device.freq);
+    prefillBytes = (buffer + framesPerStep) * int(sizeof(Stereo));
 }
 
 void Effects::select(const Scene& scene) {
     if (!stream)
         return;
+    pause(true);
     mixer.reset();
     for (size_t i = 0; i < scene.models.size(); ++i)
         mixer.install(i, scene.models[i].specialSound);
@@ -71,8 +86,11 @@ void Effects::pause(bool pause) {
         return;
     if (pause)
         SDL_PauseAudioStreamDevice(stream.get());
-    else
+    else {
+        if (SDL_GetAudioStreamQueued(stream.get()) < prefillBytes)
+            return;
         SDL_ResumeAudioStreamDevice(stream.get());
+    }
     paused = pause;
 }
 
@@ -81,16 +99,23 @@ void Effects::step(const Scene& scene, const Match& match, const Camera& camera)
         return;
     // Render one block per simulation step, including catch-up frames. A
     // short-lived shot may begin and end between two window redraws.
-    static_assert(sizeof(Stereo) == 2 * sizeof(float));
-    std::array<Stereo, 44100 / 60> block;
+    std::array<Stereo, framesPerStep> block;
     mixer.step(bank, scene, match, camera);
     mixer.mix(block);
     int queued = SDL_GetAudioStreamQueued(stream.get());
-    if (queued >= 3 * int(sizeof(block)))
+    if (queued >= prefillBytes + 2 * int(sizeof(block)))
         return;
-    if (queued < 0 || !SDL_PutAudioStreamData(stream.get(), block.data(), sizeof(block))) {
-        SDL_Log("Disabling effects: %s", SDL_GetError());
-        stream.reset();
+    // Device and simulation clocks can drift. If the next device request
+    // would leave less than one step, continue the voices for another block.
+    int blocks = !paused && queued < prefillBytes - int(sizeof(block)) ? 2 : 1;
+    for (int i = 0; i < blocks; ++i) {
+        if (i)
+            mixer.mix(block);
+        if (queued < 0 || !SDL_PutAudioStreamData(stream.get(), block.data(), sizeof(block))) {
+            SDL_Log("Disabling effects: %s", SDL_GetError());
+            stream.reset();
+            return;
+        }
     }
 }
 } // namespace tm3
