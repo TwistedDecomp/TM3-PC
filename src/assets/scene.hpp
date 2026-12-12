@@ -4,6 +4,7 @@
 #include "assets/vab.hpp"
 #include "assets/vehicle.hpp"
 #include <array>
+#include <bitset>
 #include <glm/glm.hpp>
 
 namespace tm3 {
@@ -125,6 +126,8 @@ struct Scene {
     int shadeAt(vec3 position) const;
     vec3 horizon{50, 54, 55};
     std::vector<Face> collision;
+    std::bitset<64 * 64> missingTiles;
+    uint8_t boundarySurface = 7;
     std::vector<Breakable> objects;
     std::vector<Portal> portals;
     std::vector<Billboard> billboards;

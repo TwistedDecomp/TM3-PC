@@ -22,7 +22,7 @@ Turbo puts out a burning car and leaves a puff of smoke. Firestarter and Darksid
 
 Club Kid’s vortex pulls nearby opponents into a spin for six seconds. Drive clear before it bursts. The final shock wave can hit Club Kid too.
 
-Radar fires from the dish in Tokyo. In solo preview there’s no opponent for the dish to track. In Egypt, shoot the top off the pyramid to reveal Eye. Place a marker and drive clear before pressing fire again to call down the beam.
+Tokyo’s dish tracks the nearest opponent while you carry Radar. Fire when the dish points where you want the beam to go. Its aim stays fixed after launch. In solo preview there’s no opponent to track. In Egypt, shoot the top off the pyramid to reveal Eye. Place a marker and drive clear before pressing fire again to call down the beam.
 
 Outlaw’s special can connect to several nearby cars through walls. Lightning and Spaceship use locations built into the level. They can hit your own car too. Shoot breakable scenery to reveal hidden pickups. Some objects take several hits even with a powerful attack.
 

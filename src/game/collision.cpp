@@ -32,6 +32,19 @@ Hit trace(const Scene& s, vec3 from, vec3 to, Trace filter) {
     return hit;
 }
 
+Hit traceMapSegment(const Scene& s, vec3 from, vec3 to) {
+    auto hit = trace(s, from, to);
+    if (hit.found)
+        return hit;
+    // map_segment_collision.c tests the end tile in console coordinates.
+    // A missing cell returns the start point, as does leaving the Y range.
+    int x = (int(to.x) >> 10) + 32;
+    int z = (int(-to.z) >> 10) + 32;
+    if (x < 0 || x >= 64 || z < 0 || z >= 64 || s.missingTiles[z * 64 + x] || std::abs(to.y) > 0x4000)
+        return {0, {}, true, s.boundarySurface};
+    return hit;
+}
+
 float groundHeight(const Scene& s, vec3 from) {
     // traceMapGroundHeight traces to an absolute Y and truncates in PSX coordinates.
     constexpr float bottom = -16384.f;

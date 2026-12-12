@@ -79,7 +79,8 @@ struct Combat {
     std::vector<StreamSegment> streams;
     std::vector<ArcNode> arcs;
     std::vector<MapBeam> beams;
-    vec3 radarDirection{0, 0, -1}, beamTint{};
+    RotationQ12 radarDish;
+    vec3 beamTint{};
     std::vector<Vortex> vortices;
     std::vector<TriangleParticle> triangles;
     unsigned nextVoice = 1;

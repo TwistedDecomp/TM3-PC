@@ -19,8 +19,8 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Speed | 0 / 30 | 80 direct damage, short cooldown, Q12 steering and short trail | Compare launches during suspension travel |
 | Rain | 0 / 10 | Climb, fan, landings and tapered shadow checked below | Compare terrain clipping and ignition on slopes |
 | Mortar | 0 / 10 | 500 direct damage, delayed lateral tracking, high arc and slow ring | Compare lift with console footage |
-| Radar | 0 / 10 | Tokyo dish tracking, beam and impact tested | Compare angle rounding and tint |
-| Eye | 0 / 10 | Egypt marker, second press, ignition and shock wave tested | Ground placement on slopes |
+| Radar | 0 / 10 | Q12 dish tracking, launch, contact and tile exit tested | Compare tint with retail |
+| Eye | 0 / 10 | Egypt marker, signed beam steps, ignition, shock wave and tile exit tested | Ground placement on slopes |
 | Spaceship | 0 / 10 | Six Hangar 18 nodes, damage, lift and height gate tested | Lighting and contact impulse |
 | Lightning | 0 / 10 | Map nodes, height gate and activation tested | Screen tint and contact impulse |
 
@@ -203,7 +203,11 @@ The vortex pulls opponents within 2048 units. The owner is immune until the fina
 
 Tokyo’s mode 1 grid entity aims at the nearest vehicle other than the first Radar carrier. The beam launches from the first kind 2 target and keeps its original direction. Egypt’s Eye uses the same beam aimed at a ground marker. Only the second press launches it. Opponents can drive over the marker without setting it off.
 
-`tests/beams.cpp` checks the dish, marker, ammo, contact, terrain stop, destruction, timer and sound cleanup. The leading segment burns vehicles and deals 800 direct damage. The trail behind it is visual. A surface hit starts a fire and shock wave unless a non-destructible face uses material kind 7. `--check` uses the disc pickup records. Offscreen inspection covered a Tokyo test opponent, the Egypt marker, both beams and the impact effects. Console sound levels, fixed-point rounding and screen tint remain approximate.
+`tests/beams.cpp` checks the dish, marker, ammo, contact, terrain stop, destruction, timer and sound cleanup. The leading segment burns vehicles and deals 800 direct damage. The trail behind it is visual. A surface hit starts a fire and shock wave unless a non-destructible face uses material kind 7. The test also checks a diagonal shot, both rotated edges, signed coordinate wrap, the global launch sample and the quieter sound that follows the beam.
+
+`grid_entity_update.c`, `map_target_strip.c` and `map_strip_init.c` rebuild the Q12 rotation columns before launch. Each 30 Hz advance uses a second signed shift in `map_strip_update.c`. The strip is drawn in halves with shared integer seams, checked by `tests/projectile_render.cpp`. On leaving the tile grid or vertical range without hitting a face, the beam encounters the map’s last material. This is surface 7 in all 11 Rev 1 world files.
+
+The solo `--check` fixtures use spawn zero and the disc pickups. Radar stops after 20 ticks and Eye after 25, each leaving one ground fire. Offscreen inspection covered a Tokyo test opponent, the Egypt marker, both beams and the impact effects. Face intersections still use floating point. Sound levels and screen tint need comparison with retail.
 
 ### Electrical effects
 

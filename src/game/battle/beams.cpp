@@ -2,12 +2,21 @@
 #include "game/battle/combat.hpp"
 #include "game/battle/contact.hpp"
 #include "game/battle/fixed.hpp"
-#include "game/battle/flight.hpp"
 #include <algorithm>
 #include <limits>
 
 namespace tm3 {
 namespace {
+// buildTargetOrientation always seeds the right column from the horizontal
+// heading, even when one component is zero.
+RotationQ12 beamFrame(glm::ivec3 axis) {
+    RotationQ12 frame;
+    frame.forward = normalizeQ12(axis);
+    frame.right = {frame.forward.z, 0, -frame.forward.x};
+    frame.orthonormalize();
+    return frame;
+}
+
 void aimDish(Combat& combat, const Scene& s, std::span<Driver> cars) {
     // updateGridEntity uses the first carrier, even when Radar is unselected.
     auto carrier = std::find_if(cars.begin(), cars.end(),
@@ -18,11 +27,11 @@ void aimDish(Combat& combat, const Scene& s, std::span<Driver> cars) {
     for (auto& d : cars) {
         if (!d.vitals.alive() || &d == &*carrier)
             continue;
-        auto delta = d.pivot(s) - s.radarPivot;
-        int distance = distance3D(delta);
+        auto delta = consoleVector(d.pivot(s)) - consoleVector(s.radarPivot);
+        int distance = distance3D(vec3(delta));
         if (distance > 0 && distance < best) {
             best = distance;
-            combat.radarDirection = glm::normalize(delta);
+            combat.radarDish = beamFrame(delta);
         }
     }
 }
@@ -44,31 +53,38 @@ void launchBeam(Combat& combat, const Scene& s, int owner, const vec3* marker) {
     if (target == s.targets.end() || (!marker && s.radarDish.empty()))
         return;
     vec3 p = target->position;
-    auto axis = marker ? *marker - p : combat.radarDirection;
-    if (glm::length(axis) < .001f)
+    auto frame =
+        beamFrame(marker ? consoleVector(*marker) - consoleVector(p) : combat.radarDish.forward);
+    if (frame.forward == glm::ivec3{})
         return;
-    axis = glm::normalize(axis);
-    auto side = glm::cross(axis, vec3(0, 1, 0));
-    side = glm::length(side) < .001f ? vec3(1, 0, 0) : glm::normalize(side);
-    auto velocity = glm::round(glm::round(axis * 4096.f) * (30000.f / 4096));
+    // initializeMapStrip and updateMapStrip shift two separate products.
+    auto velocity = scaleQ12(frame.forward, 30000);
+    auto step = worldVector(scaleQ12(velocity, 0x88));
+    auto left = worldVector(scaleQ12(frame.right, -256));
+    auto right = worldVector(scaleQ12(frame.right, 256));
     unsigned id = combat.nextVoice++;
-    combat.beams.push_back({p, p, flightStep(velocity) * 2.f, side * 256.f, owner, id});
+    combat.beams.push_back({p, p, step, left, right, owner, id});
     combat.beamTint = s.beamTint;
-    combat.sounds.push_back({14, 0x49c, p, id});
-    combat.sounds.push_back({14, 4096, p});
+    combat.sounds.push_back({14, 0x49c, p, id, 0xa0});
+    combat.sounds.push_back({14, 0x51c, p, 0, 256, SoundKind::Global});
 }
 
 void advanceBeams(Combat& combat, Scene& s, std::span<Driver> cars) {
-    if (!s.radarDish.empty() && !(combat.tick & 1))
+    if (!s.radarDish.empty() && !(combat.tick & 1)) {
         aimDish(combat, s, cars);
+        // updateGridEntity rebuilds the columns at the end of every update.
+        combat.radarDish.orthonormalize();
+    }
     std::erase_if(combat.beams, [&](MapBeam& beam) {
         if (++beam.age & 1)
             return false;
         combat.beamTint = glm::max(vec3(0), combat.beamTint - vec3(12));
         auto from = beam.end;
-        beam.end += beam.step;
+        // EffectPosition stores the advancing endpoint as three signed shorts.
+        auto end = consoleVector(from + beam.step);
+        beam.end = worldVector({int16_t(end.x), int16_t(end.y), int16_t(end.z)});
         auto midpoint = glm::trunc((from + beam.end) * .5f);
-        auto hit = trace(s, from, beam.end);
+        auto hit = traceMapSegment(s, from, beam.end);
         bool stopped = hit.found && hit.entry < 0 && hit.surface == 7;
         if (!stopped) {
             if (hit.found)
@@ -85,7 +101,7 @@ void advanceBeams(Combat& combat, Scene& s, std::span<Driver> cars) {
         }
         // Retail checks age++ > 45 at the end of each console update.
         bool expired = stopped || beam.age / 2 > 46;
-        combat.sounds.push_back({14, expired ? 0 : 0x49c, midpoint, beam.voice});
+        combat.sounds.push_back({14, expired ? 0 : 0x49c, midpoint, beam.voice, 0xa0});
         if (expired)
             combat.beamTint = {};
         return expired;

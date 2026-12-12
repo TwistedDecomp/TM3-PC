@@ -116,7 +116,9 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
     size_t animations = faces + 76 * f.u16(h + 10);
     size_t materials = animations + f.u16(h + 34) + f.u32(h + 36);
     size_t stream = materials + 32 * f.u16(h + 14);
-    require(stream < end, "Invalid terrain layout");
+    require(stream < end && f.u16(h + 14), "Invalid terrain layout");
+    // traceMapSegment uses the last material for a missing end tile.
+    s.boundarySurface = f.u8(stream - 32);
     // MapFrame packet lists refer to offsets within the terrain stream.
     // The enabled flag in the terrain stream describes the initial frame
     // only. Keep later packets and collision faces for damage transitions.
@@ -160,6 +162,7 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
     s.hudRadar = sprite(8);
     for (int i = 0; i < 4096; i++) {
         unsigned tile = f.u16(base + 2 * i);
+        s.missingTiles[i] = tile == 0xffff;
         if (tile == 0xffff)
             continue;
         require(tile < count, "Invalid lighting tile");

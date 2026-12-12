@@ -77,13 +77,20 @@ void checkBeamPickups(Scene& s) {
         }
         if (combat.beams.size() != 1 || combat.beamTint == vec3(0))
             throw std::runtime_error("Missing beam");
-        for (int i = 0; i < 96; ++i) {
+        // Rev 1 solo spawn zero. Radar has no opponent to turn the dish.
+        if (s.boundarySurface != 7 || s.missingTiles.count() != (eye ? 3152u : 3115u))
+            throw std::runtime_error("Incorrect map boundary for beam");
+        int frames = 0;
+        while (frames < 96 && !combat.beams.empty()) {
+            ++frames;
             combat.beginFrame();
             combat.update(s, cars);
             for (auto& beam : combat.beams)
                 if (!std::isfinite(glm::length(beam.end)))
                     throw std::runtime_error("Invalid beam endpoint");
         }
+        if (frames != (eye ? 50 : 40) || combat.fires.size() != 1)
+            throw std::runtime_error("Incorrect beam impact or exit time");
         if (!combat.beams.empty() || combat.beamTint != vec3(0) ||
             inv.ammo[eye ? Eye : Radar] != item.amount - 1)
             throw std::runtime_error("Map beam did not expire or consume one round");

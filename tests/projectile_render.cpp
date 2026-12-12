@@ -1,6 +1,7 @@
 #include "game/battle/projectiles.hpp"
 #include "render/effects.hpp"
 #include "render/projectiles.hpp"
+#include "render/specials.hpp"
 #include "test.hpp"
 
 using namespace tm3;
@@ -86,4 +87,13 @@ void testProjectileRender() {
     shot.variant = 2;
     ranges = buildEffects(mesh, s, match, camera);
     expect(ranges.shadowEnd == ranges.opaqueEnd, "Power has no projected shadow");
+
+    s.effectSprites[7].push_back({{0, 0}, {32, 32}, 27});
+    combat.beams.push_back({{0, 0, 0}, {0, 0, -1995}, {}, {-256, 0, 0}, {256, 0, 0}, 0, 1});
+    mesh.clear();
+    drawSpecials(mesh, s, match, camera);
+    expect(mesh.size() == 12 && mesh[0].position == vec3(-256, 0, -997) &&
+               mesh[5].position == vec3(256, 0, -1995) && mesh[6].position == vec3(-256, 0, 0) &&
+               mesh[11].position == vec3(256, 0, -997) && mesh[11].texture == 27,
+           "map strip draws the far half first with a shared integer seam");
 }

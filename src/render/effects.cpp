@@ -21,9 +21,7 @@ EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const 
     auto right = glm::normalize(glm::cross(camera.forward, camera.up));
     auto up = glm::cross(right, camera.forward);
     if (!s.radarDish.empty()) {
-        auto forward = combat.radarDirection;
-        auto x = unit(glm::cross(forward, vec3(0, 1, 0)), vec3(1, 0, 0));
-        glm::mat3 rotation(x, glm::cross(x, forward), -forward);
+        auto rotation = combat.radarDish.worldBasis();
         for (auto v : s.radarDish) {
             v.position = s.radarPivot + rotation * v.position;
             mesh.push_back(v);

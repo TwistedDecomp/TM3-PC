@@ -4,7 +4,7 @@
 namespace tm3 {
 struct Combat;
 struct MapBeam {
-    vec3 start, end, step, side;
+    vec3 start, end, step, left, right;
     int owner;
     unsigned voice;
     int age = 0;
