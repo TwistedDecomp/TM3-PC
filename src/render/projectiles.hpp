@@ -3,5 +3,6 @@
 namespace tm3 {
 void drawProjectileShadow(Mesh&, const Scene&, const Shot&);
 void drawProjectile(Mesh&, const Scene&, const Shot&);
+void drawProjectileFlame(Mesh&, const Scene&, const Shot&, vec3 tint);
 void drawTrail(Mesh&, const Trail&);
 } // namespace tm3

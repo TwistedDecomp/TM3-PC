@@ -1,4 +1,5 @@
 #include "game/battle/combat.hpp"
+#include "game/battle/fixed.hpp"
 #include "game/battle/flight.hpp"
 #include <algorithm>
 namespace tm3 {
@@ -12,8 +13,10 @@ void Combat::updateDrop(Scene& s, Shot& shot) {
     auto end = shot.position;
     auto hit = trace(s, end - half * 2.f, end);
     shot.velocity.y -= 222;
-    if (!hit.found)
+    if (!hit.found) {
+        shot.frame.face(normalizeQ12(consoleVector(shot.velocity)));
         return;
+    }
     damageObject(s, hit.entry, 800, end);
     fires.push_back({end});
     spawnParticle(s, end, 800, 0, {0, 700, 0});

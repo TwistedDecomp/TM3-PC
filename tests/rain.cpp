@@ -61,9 +61,13 @@ void testRain() {
     for (size_t i = 0; i < std::size(spread); ++i)
         expect(combat.shots[i].velocity == spread[i], "Rain fan velocity");
     auto start = combat.shots[0].velocity;
+    auto initialAxis = combat.shots[0].frame.forward;
+    expect(initialAxis.y < 0 && initialAxis.x > 0, "Rain drop faces its launch velocity");
     other.position = combat.shots[0].position;
     step(false);
+    expect(combat.shots.at(0).frame.forward == initialAxis, "Rain holds its axis on the half step");
     step(false);
+    expect(combat.shots.at(0).frame.forward.y > initialAxis.y, "Rain tilts with gravity on full steps");
     expect(combat.shots.size() == 6 && combat.shots[0].velocity.y == start.y - 222 &&
                other.vitals.health == other.vitals.maximum,
            "Rain falls through vehicles");

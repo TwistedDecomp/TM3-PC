@@ -1,5 +1,6 @@
 #include "render/projectiles.hpp"
 #include "game/battle/fixed.hpp"
+#include <algorithm>
 #include <glm/gtc/matrix_transform.hpp>
 #include <numbers>
 
@@ -57,6 +58,26 @@ void drawProjectile(Mesh& mesh, const Scene& scene, const Shot& shot) {
     for (auto vertex : scene.effectModels[model]) {
         vertex.position = p + basis * vertex.position;
         mesh.push_back(vertex);
+    }
+}
+
+void drawProjectileFlame(Mesh& mesh, const Scene& scene, const Shot& shot, vec3 tint) {
+    // entity_render.c draws one plane for Rain drops and two for Napalm
+    // and Freeze. The frame counter advances before incrementing its timer.
+    const auto& frames = scene.effects[3];
+    if (frames.empty())
+        return;
+    int frame = shot.variant == 3 ? 0 : std::max(0, shot.age - 2) / 4;
+    auto& sprite = frames[frame % frames.size()];
+    int planes = shot.variant == -5 ? 1 : 2;
+    for (int plane = 0; plane < planes; ++plane) {
+        for (int i : {0, 1, 2, 2, 1, 3}) {
+            int side = i % 2 ? 70 : -70;
+            glm::ivec3 offset(plane ? 0 : side, plane ? -side : 0, i < 2 ? -400 : 0);
+            auto p = shot.position + worldVector(shot.frame.rotate(offset));
+            glm::vec2 uv(i % 2, i / 2);
+            mesh.push_back({p, sprite.uv + uv * sprite.size - .5f, tint, sprite.texture});
+        }
     }
 }
 

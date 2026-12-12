@@ -41,6 +41,27 @@ void testProjectileRender() {
            "seven pairs of quads reach seven integer color steps");
     shot = {};
 
+    s.effects[3] = {{{}, {32, 64}, 31}, {{}, {32, 64}, 32}};
+    shot.variant = 4;
+    shot.age = 5;
+    shot.frame.face({4096, 0, 0});
+    mesh.clear();
+    drawProjectileFlame(mesh, s, shot, vec3(1));
+    expect(mesh.size() == 12 && mesh[0].position == vec3(-400, 0, -70) &&
+               mesh[6].position == vec3(-400, -70, 0) && mesh[11].position == vec3(0, 70, 0) &&
+               mesh.front().texture == 31,
+           "Napalm crossed planes use projectile rotation and the first two full ticks");
+    shot.age = 6;
+    shot.variant = -5;
+    mesh.clear();
+    drawProjectileFlame(mesh, s, shot, vec3(1));
+    expect(mesh.size() == 6 && mesh.front().texture == 32, "Rain uses one animated plane");
+    shot.variant = 3;
+    mesh.clear();
+    drawProjectileFlame(mesh, s, shot, {0, 0, 1.25f});
+    expect(mesh.size() == 12 && mesh.front().texture == 31 && mesh.front().color.b == 1.25f,
+           "Freeze keeps the first crossed texture");
+    shot = {};
     shot.position = {0, 200, 0};
     shot.frame.face({0, 0, 4096});
     shot.slot = Rain;

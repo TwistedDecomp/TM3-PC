@@ -119,18 +119,11 @@ EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const 
         for (auto& shot : combat.shots) {
             if (shot.variant != -5 && shot.variant != 3 && shot.variant != 4)
                 continue;
-            auto dir = unit(shot.velocity, vec3(0, -1, 0));
-            auto side = unit(glm::cross(dir, vec3(0, 1, 0)), right);
             auto tint = shot.variant == 3 ? vec3(0, 0, 1.25f) : vec3(1);
             if (!s.effectSprites[0].empty())
                 quad(mesh, shot.position, right * (s.effectSizes[0].x * .5f),
                      up * (s.effectSizes[0].y * .5f), tint, s.effectSprites[0].front());
-            int age = shot.variant == -5 ? std::max(0, shot.age - 2) : shot.age;
-            auto frame = flames[shot.variant == 3 ? 0 : age / 4 % flames.size()];
-            quad(mesh, shot.position - dir * 200.f, side * 70.f, -dir * 200.f, tint, frame);
-            if (shot.variant != -5)
-                quad(mesh, shot.position - dir * 200.f, glm::cross(side, dir) * 70.f, -dir * 200.f, tint,
-                     frame);
+            drawProjectileFlame(mesh, s, shot, tint);
         }
         auto flame = [&](vec3 at, float width, float height, unsigned age) {
             quad(mesh, at + vec3(0, height * .5f, 0), right * (width * .5f), up * (height * .5f),
