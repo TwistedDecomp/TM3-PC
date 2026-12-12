@@ -1,6 +1,5 @@
 #include "game/battle/combat.hpp"
 #include "game/battle/vehicle_frame.hpp"
-#include <cmath>
 #include <limits>
 
 namespace tm3 {
@@ -20,10 +19,7 @@ vec3 rearContactCenter(const Driver& driver, const CarModel& car) {
 
 void Combat::placeMarker(const Scene& scene, const Driver& driver, int owner, int slot) {
     auto p = rearContactCenter(driver, scene.models[driver.model]);
-    // traceMapGroundHeight traces to an absolute Y and truncates in PSX coordinates.
-    constexpr float bottom = -16384.f;
-    auto hit = trace(scene, p, {p.x, bottom, p.z});
-    p.y = hit.found ? std::ceil(p.y + (bottom - p.y) * hit.fraction) : bottom;
+    p.y = groundHeight(scene, p);
     shots.push_back({p, {}, {}, owner, -1, slot, 0, std::numeric_limits<int>::max(), 0, 0, 0, -2});
     sounds.push_back({20, 0x366, p});
 }

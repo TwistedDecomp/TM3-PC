@@ -55,7 +55,11 @@ void testRain() {
            "Rain splits at the last full step when fired between ticks");
     for (auto& drop : combat.shots)
         expect(drop.velocity.y > 1500 && drop.damage == 0 && !drop.detonable(), "Rain falling effects");
-    expect(combat.shots[0].velocity.z < combat.shots[3].velocity.z, "Rain fan orientation");
+    // Tick ten, forward projection divided by eight and six 682-unit turns.
+    constexpr vec3 spread[] = {{385, 1589, -1416}, {-383, 1589, -1417}, {-768, 1589, -753},
+                               {-387, 1589, -87},  {381, 1589, -84},    {768, 1589, -746}};
+    for (size_t i = 0; i < std::size(spread); ++i)
+        expect(combat.shots[i].velocity == spread[i], "Rain fan velocity");
     auto start = combat.shots[0].velocity;
     other.position = combat.shots[0].position;
     step(false);
@@ -103,6 +107,21 @@ void testRain() {
     step(false);
     expect(!combat.active(0, Rain) && combat.shots.size() == 6 && car.inventory.ammo[Rain] == 1,
            "Rain splits on expiry");
+    prepare();
+    s.objects.resize(1);
+    s.objects[0].frames[0].threshold = 800;
+    s.collision.front().entry = 0;
+    combat.shots.push_back({{0, 20, 0}, {1024, -2048, -512}, {}, 0, -1, Rain, 0, 240, 0, 0, 0, -5});
+    step(false);
+    expect(!s.objects[0].damage && combat.fires.empty(), "Rain waits for the full movement step");
+    step(false);
+    constexpr vec3 end{34, -48, -17};
+    expect(s.objects[0].damage == 800 && s.objects[0].destroyed() && combat.shots.empty() &&
+               combat.fires.at(0).position == end && combat.sounds.back().position == end,
+           "Rain damages scenery and starts fire at the step endpoint");
+    expect(combat.particles.at(0).position == end && combat.particles[0].step.y == 11.5f,
+           "Rain impact burst rises from the endpoint");
+
     prepare();
     Controls rear;
     rear.secondary = rear.lookBack = true;

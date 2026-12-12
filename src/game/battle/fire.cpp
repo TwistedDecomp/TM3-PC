@@ -27,23 +27,23 @@ void Combat::burstAndTriangles(const Scene& s, vec3 p) {
     }
 }
 void Combat::updateDrop(Scene& s, Shot& shot) {
-    auto end = shot.position + bulletStep(shot.velocity);
-    auto hit = trace(s, shot.position, end);
-    ++shot.age;
-    if (!(shot.age & 1))
-        shot.velocity.y -= 222;
-    if (hit.found) {
-        auto p = glm::mix(shot.position, end, hit.fraction);
-        damageObject(s, hit.entry, 800, p);
-        // Moving effects have no direct vehicle collision callback. Their
-        // ground sprites ignite vehicles through refreshVehicleEffect.
-        fires.push_back({p});
-        spawnParticle(s, p, 800, 0);
-        sounds.push_back({0, 1000, p});
-        sounds.push_back({10, 1400, p});
-        shot.age = shot.duration;
-    }
-    shot.position = end;
+    // updateMovingEffect traces a complete step. Scenery, fire and the
+    // rising burst use the endpoint, even when the face lies partway along.
+    auto half = bulletStep(shot.velocity);
+    shot.position += half;
+    if (++shot.age & 1)
+        return;
+    auto end = shot.position;
+    auto hit = trace(s, end - half * 2.f, end);
+    shot.velocity.y -= 222;
+    if (!hit.found)
+        return;
+    damageObject(s, hit.entry, 800, end);
+    fires.push_back({end});
+    spawnParticle(s, end, 800, 0, {0, 700, 0});
+    sounds.push_back({10, 1400, end});
+    sounds.push_back({0, 1000, end});
+    shot.age = shot.duration;
 }
 
 void Combat::ignite(Driver& d) {

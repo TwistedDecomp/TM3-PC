@@ -68,6 +68,9 @@ struct Pilot {
             u.throttle = u.brake ? 0 : 15;
             u.turbo = !collecting && gap > 2000 && align > .9f;
         }
+        // Drive out of ground fires and extinguish the car when turbo is available.
+        if (p.burning && u.throttle)
+            u.turbo = true;
         return u;
     }
 };

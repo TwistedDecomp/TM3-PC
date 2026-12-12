@@ -17,7 +17,7 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Remote | 0 / 5 | Rear contacts, manual and proximity triggers, owner damage and 40 scenery rays tested | Distant contacts and slopes on console |
 | Ricochet | 0 / 3 | 400 damage, lift, midpoint contact, multiple faces and owner grace period | Compare oblique bounces and spin against captures |
 | Speed | 0 / 30 | 80 direct damage, short cooldown, Q12 steering and short trail | Moving launcher velocity |
-| Rain | 0 / 10 | See below. Unit, disc and rendered checks | Contact points and shadow |
+| Rain | 0 / 10 | Climb, fan, landings and tapered shadow checked below | Compare terrain clipping and ignition on slopes |
 | Mortar | 0 / 10 | 500 direct damage, delayed lateral tracking, high arc and slow ring | Compare lift with console footage |
 | Radar | 0 / 10 | Tokyo dish tracking, beam and impact tested | Compare angle rounding and tint |
 | Eye | 0 / 10 | Egypt marker, second press, ignition and shock wave tested | Ground placement on slopes |
@@ -96,11 +96,13 @@ See the [control table](README.md#special-energy-commands) for inputs and costs.
 
 `projectile_init.c` offsets the center mount's direction upward by 1600 in Q12. `steering_projectile.c` levels it each tick. Homing Rain is a cheat in `vehicle_weapons.c`. A second press, direct hit or expiry splits the missile. The first press arms it, and the split spends one round. A direct hit deals 200 damage. Manual splits and CPU proximity tests use the previous complete step if triggered during an interpolated frame.
 
-`projectile_fan.c` sends out six moving effects. `updateMovingEffect` in `entity_render.c` and the collision callback table distinguish these from direct hits. They damage scenery on contact and leave fire for eight seconds. Contact refreshes four seconds of burning. Turbo extinguishes it. The PC uses oriented bounds for contact and averages the eight impulses through the simplified chassis.
+`projectile_fan.c` sends out six moving effects. `updateMovingEffect` in `entity_render.c` and the collision callback table distinguish these from direct hits. They trace once per console tick. A hit deals 800 scenery damage and creates a rising burst and an eight-second fire at the end of that step. Contact refreshes four seconds of burning. Turbo extinguishes it. The PC uses oriented bounds for contact and averages the eight impulses through the simplified chassis.
 
 For a level stationary car, the first 30 Hz step adds 73 units of height and 186 units of forward travel. After ten ticks the missile has climbed 392 units and traveled 1947 units forward. These are calculated reference values. A console capture is still pending.
 
-`tests/rain.cpp` checks the first and tenth console steps, steering, held fire, manual split, all six landings, ignition, damage, extinguishing, cleanup, direct hits, timeout and rear launch. Hollywood inspection used Warthog, a second press after 20 PC steps, and chase and side views to check climb, trail, split, falling effects and fire.
+`tests/rain.cpp` checks the first and tenth console steps, steering, held fire, manual split, all six launch velocities, full-step contact, scenery damage, landings, ignition, damage, extinguishing, cleanup, direct hits, timeout and rear launch. Hollywood inspection used Warthog, a second press after 20 PC steps, and chase and side views to check climb, trail, split, falling effects and fire.
+
+`tests/projectile_render.cpp` checks the projected corners from `projectile_shadow.c` and the shadow draw range. Rain’s shadow tapers from 100 to 8 units over a length of 180. Sweet Tooth’s head casts a 128-unit square. Both were inspected from above in Hollywood. The depth buffer can clip the bottom of a burst against the ground.
 
 ## Vehicle specials
 
@@ -121,7 +123,7 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Outlaw | Multiple ribbons, wall penetration, range cutoff, repeated damage and initial lift tested | Loop balance and visual alignment |
 | Roadkill | Tumbling projectile with blast ring and corrected launch pitch | Contact effects |
 | Spectre | Direct hit beyond wall tested | Tracking and impact effect |
-| Sweet Tooth | Alternating CAR parts, manual burst, wall traversal, delayed contact and expiry tested | Launch pose, shadow and blending |
+| Sweet Tooth | Alternating CAR parts, manual burst, wall traversal, delayed contact and expiry tested | Compare launch pose and blending on console |
 | Thumper | 15 expanding waves, three textures, repeated contact and push | Console blending and clipping |
 | Warthog | Three mounts with red, white and blue trails. Volley and age damage tested | Spread and individual steering |
 | Darkside | Freeze plus forward stream. Center mount and combined status tested | Spacing on slopes |

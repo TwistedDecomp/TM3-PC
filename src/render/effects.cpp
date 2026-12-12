@@ -15,7 +15,7 @@ void quad(Mesh& mesh, vec3 center, vec3 x, vec3 y, vec3 tint, Sprite tex = {{}, 
                         tex.uv + corner * tex.size - .5f, tint, tex.texture});
 }
 } // namespace
-size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera& camera) {
+EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera& camera) {
     const auto& combat = match.combat;
     mesh.clear();
     auto right = glm::normalize(glm::cross(camera.forward, camera.up));
@@ -65,6 +65,9 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera
             mesh.push_back({p.position + glm::mat3(rotation) * offset, {}, vec3(36 / 255.f, 0, 0), ~0u});
     }
     size_t opaque = mesh.size();
+    for (const auto& shot : combat.shots)
+        drawProjectileShadow(mesh, s, shot);
+    size_t shadowEnd = mesh.size();
     drawSpecials(mesh, s, match, camera);
     for (auto& shot : combat.shots)
         drawTrail(mesh, shot.trail);
@@ -122,7 +125,8 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera
             if (!s.effectSprites[0].empty())
                 quad(mesh, shot.position, right * (s.effectSizes[0].x * .5f),
                      up * (s.effectSizes[0].y * .5f), tint, s.effectSprites[0].front());
-            auto frame = flames[shot.variant == 3 ? 0 : shot.age / 4 % flames.size()];
+            int age = shot.variant == -5 ? std::max(0, shot.age - 2) : shot.age;
+            auto frame = flames[shot.variant == 3 ? 0 : age / 4 % flames.size()];
             quad(mesh, shot.position - dir * 200.f, side * 70.f, -dir * 200.f, tint, frame);
             if (shot.variant != -5)
                 quad(mesh, shot.position - dir * 200.f, glm::cross(side, dir) * 70.f, -dir * 200.f, tint,
@@ -154,6 +158,6 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera
         float size = b.radius * (.5f + .5f * std::sin(b.age * .105f));
         quad(mesh, b.position, right * size, up * size, vec3(1), frame);
     }
-    return opaque;
+    return {opaque, shadowEnd};
 }
 } // namespace tm3

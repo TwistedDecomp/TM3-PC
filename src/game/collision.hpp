@@ -11,4 +11,5 @@ struct Hit {
 };
 enum class Trace { All, Road, Barrier };
 Hit trace(const Scene&, vec3 from, vec3 to, Trace filter = Trace::All);
+float groundHeight(const Scene&, vec3 from);
 } // namespace tm3

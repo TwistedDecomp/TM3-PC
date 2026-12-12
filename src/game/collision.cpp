@@ -1,4 +1,5 @@
 #include "game/collision.hpp"
+#include <cmath>
 namespace tm3 {
 // Front-face segment test against the authored convex collision polygons.
 // Like projectSegmentOntoFace mode 0, return only the nearest intersection.
@@ -31,4 +32,10 @@ Hit trace(const Scene& s, vec3 from, vec3 to, Trace filter) {
     return hit;
 }
 
+float groundHeight(const Scene& s, vec3 from) {
+    // traceMapGroundHeight traces to an absolute Y and truncates in PSX coordinates.
+    constexpr float bottom = -16384.f;
+    auto hit = trace(s, from, {from.x, bottom, from.z});
+    return hit.found ? std::ceil(from.y + (bottom - from.y) * hit.fraction) : bottom;
+}
 } // namespace tm3

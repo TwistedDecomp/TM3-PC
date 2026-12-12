@@ -1,31 +1,40 @@
 #include "render/projectiles.hpp"
+#include "game/battle/fixed.hpp"
 #include <glm/gtc/matrix_transform.hpp>
 #include <numbers>
 
 namespace tm3 {
 namespace {
 constexpr vec3 up{0, 1, 0};
-void shadow(Mesh& mesh, const Scene& scene, const Shot& shot, glm::mat3 basis) {
+} // namespace
+
+void drawProjectileShadow(Mesh& mesh, const Scene& scene, const Shot& shot) {
     bool rain = shot.variant == 7;
+    if (!rain && shot.variant != 16)
+        return;
+    auto forward = consoleVector(shot.heading * 4096.f);
+    auto right = normalizeQ12({forward.z, 0, -forward.x});
+    auto center = consoleVector(shot.position);
     std::array<vec3, 4> corners;
-    for (int i = 0; i < 4; i++) {
-        auto halfWidth = rain ? (i < 2 ? 50.f : 4.f) : 64.f;
-        auto halfLength = rain ? 90.f : 64.f;
+    for (int i = 0; i < 4; ++i) {
+        int halfWidth = rain ? (i < 2 ? 50 : 4) : 64;
+        int halfLength = rain ? 90 : 64;
+        int x = i % 2 ? halfWidth : -halfWidth;
+        int z = i < 2 ? -halfLength : halfLength;
         auto& p = corners[i];
-        p = shot.position +
-            basis * vec3(i % 2 ? halfWidth : -halfWidth, 0, i < 2 ? halfLength : -halfLength);
-        auto hit = trace(scene, p, p - up * 16384.f, Trace::Road);
-        if (!hit.found)
+        p = worldVector(center + ((right * x + forward * z) >> 12));
+        float ground = groundHeight(scene, p);
+        if (ground <= -16384)
             return;
-        p.y += 2 - 16384 * hit.fraction;
+        p.y = ground + 2; // OpenGL depth bias in world units
     }
     for (int i : {0, 1, 2, 2, 1, 3})
-        mesh.push_back({corners[i], {}, vec3(.06f), ~0u});
+        mesh.push_back({corners[i], {}, vec3(16 / 255.f), ~0u});
 }
-} // namespace
+
 void drawProjectile(Mesh& mesh, const Scene& scene, const Shot& shot) {
     int v = shot.variant;
-    if (v == 3 || v == 4)
+    if (v == 3 || v == 4 || v == 16)
         return;
     auto p = shot.position;
     glm::mat3 basis(1);
@@ -34,10 +43,6 @@ void drawProjectile(Mesh& mesh, const Scene& scene, const Shot& shot) {
         right = glm::length(right) > .001f ? glm::normalize(right) : vec3(1, 0, 0);
         basis = {right, glm::cross(right, shot.heading), -shot.heading};
     }
-    if (v == 7 || v == 16)
-        shadow(mesh, scene, shot, basis);
-    if (v == 16)
-        return;
     int model = shot.slot == Eye      ? 7
                 : shot.slot == Remote ? 5
                 : v == 5              ? 8

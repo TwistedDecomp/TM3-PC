@@ -14,7 +14,7 @@ Hold Ctrl for machine guns and press F for the selected slot. Hold B to aim a se
 
 Ricochet can bounce between walls and come back at you. You are safe from your own shot for just over half a second.
 
-For Remote, Rain and Sweet Tooth’s special, release and press fire again while the panel reads DETONATE. Rain climbs and levels out. Split it over an opponent to spread six fires across the ground. Remote drops behind your vehicle and can also detonate on contact with another car. Move clear of the blast before triggering it.
+For Remote, Rain and Sweet Tooth’s special, release and press fire again while the panel reads DETONATE. Rain climbs and levels out. Watch its shadow and split it over an opponent to spread six fires across the ground. Remote drops behind your vehicle and can also detonate on contact with another car. Move clear of the blast before triggering it.
 
 Turbo puts out a burning car. Firestarter and Darkside keep projecting flames as you steer. A rear attack with Darkside sends Freeze backward while the flames keep going forward. Thumper’s sound waves can hit several cars in a row.
 

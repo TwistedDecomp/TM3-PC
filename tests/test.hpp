@@ -13,6 +13,7 @@ void testArcs();
 void testBeams();
 void testRings();
 void testProjectileContact();
+void testProjectileRender();
 void testRain();
 void testStandard();
 void testSpecials();

@@ -84,6 +84,7 @@ if(BUILD_TESTING)
     tests/beams.cpp
     tests/rings.cpp
     tests/projectile_contact.cpp
+    tests/projectile_render.cpp
     tests/rain.cpp
     tests/standard.cpp
     tests/specials.cpp
@@ -94,7 +95,7 @@ if(BUILD_TESTING)
     tests/inventory.cpp
     tests/suspension.cpp
   )
-  target_link_libraries(tm3_tests PRIVATE tm3core)
+  target_link_libraries(tm3_tests PRIVATE tm3render)
   add_test(NAME unit COMMAND tm3_tests)
   add_test(NAME media COMMAND tm3 --check)
   add_executable(tm3_replay tests/replay.cpp)

@@ -310,16 +310,22 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
         glBufferData(GL_ARRAY_BUFFER, dynamicMesh.size() * sizeof(Vertex), dynamicMesh.data(),
                      GL_STREAM_DRAW);
     };
-    auto opaque = buildEffects(dynamicMesh, s, match, camera);
+    auto [opaque, shadowEnd] = buildEffects(dynamicMesh, s, match, camera);
     if (!dynamicMesh.empty()) {
         uploadDynamic();
         drawRange(vp, 0, opaque);
+        glEnable(GL_BLEND);
+        glDepthMask(GL_FALSE);
+        if (shadowEnd > opaque) {
+            // drawFlatQuad blend 4 selects the half-background, half-foreground mode.
+            glBlendColor(0, 0, 0, .5f);
+            glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA);
+            drawRange(vp, opaque, shadowEnd - opaque);
+        }
         // Explosion palettes include opaque black. The PSX adds these
         // texels to the scene, so they should contribute no light.
-        glEnable(GL_BLEND);
         glBlendFunc(GL_ONE, GL_ONE);
-        glDepthMask(GL_FALSE);
-        drawRange(vp, opaque, dynamicMesh.size() - opaque);
+        drawRange(vp, shadowEnd, dynamicMesh.size() - shadowEnd);
         glDepthMask(GL_TRUE);
         glDisable(GL_BLEND);
     }
