@@ -15,11 +15,19 @@ The Linux build launches into Hollywood with two computer drivers. A round ends 
 | Match | Hollywood win, loss, reserve lives and restart | Retail timing and presentation |
 | Verification | Synthetic physics, SDL virtual gamepad, keyboard and virtual-pad matches, media checks and offscreen OpenGL | Physical pad and listening tests |
 
+## Reproducing a round
+
+After setting `TM3_DATA`, run `./build/tm3` for the default Warthog match. The full replay test uses keyboard state and an SDL virtual controller, including a queued R key or Start button event after each outcome. The pilot seeks a pickup, fights both opponents, and must win within five simulated minutes. The second round leaves the car idle and requires the opponents to exhaust both reserves and destroy the last car. The test then drives again after the second restart. A vehicle leaving the arena fails the check.
+
+Use `./build/tm3_replay --render` to sample OpenGL frames during play, pickups, respawns, both outcomes and restarts. This requires a graphics context. The default CTest replay runs without a window.
+
+The first Linux release build from a clean source tree passed all three CTest checks with US Rev 1 data. Both control paths won after 134 simulated seconds with two pickups and two respawns, and lost after 95 seconds when idle. These timings describe the current replay. They can change as simulation accuracy improves. Offscreen OpenGL checks covered all 16 cars in Hollywood and all 11 world files in solo mode. Audio checks used SDL’s dummy device.
+
 ## Physics notes
 
 The simulation runs at 60 Hz. The jump uses one 30 Hz impulse along the car's up axis. J and D-pad down provide direct access while the original command sequence is pending. Terrain collision uses the material index stored in each face and the corresponding surface kind. A reduced chassis model combines four wheel springs and sweeps the body corners. The original simulates eight contact points and 28 spring pairs. Rollover, precise slip and suspension coupling still differ.
 
-The media check drives Warthog for ten seconds from every Hollywood spawn with steering and a jump request. Synthetic tests cover spring settling, takeoff, landing, partial contact, ice, fatal surfaces, ramp exits and a glancing wall impact.
+The media check drives Warthog for ten seconds from every Hollywood spawn with steering and a jump request. Synthetic tests cover spring settling, takeoff, landing, partial contact, ice, fatal surfaces, ramp exits, a glancing wall impact and a ram against a steep bank. Vehicle separation now checks terrain before pushing a chassis past the reach of its wheel probes.
 
 ## Vehicle state and inventory
 

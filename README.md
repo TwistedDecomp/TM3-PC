@@ -10,7 +10,7 @@ The automatic transmission uses each car's four forward gear ratios and changes 
 
 Each wheel samples the terrain for grip and suspension travel. You can jump with at least three grounded wheels. Jumping uses 400 special energy out of 4096 and energy refills by 60 per second.
 
-See [PORTING.md](PORTING.md) for progress toward a single-player Hollywood match. The preview starts directly in an arena. All 16 cars have working special attacks with approximate movement, timing and effects. Menus, complex scenery transitions outside Hollywood, movies, saves and multiplayer remain unported. Falling out of the world consumes a reserve life and starts a five-second respawn timer. Suspension, tire grip, collision, camera movement and shadows are approximate. Expect differences on slopes and near walls, occasional clipping and missing animated objects.
+See [PORTING.md](PORTING.md) for test results, implementation notes and remaining differences from the original game. The preview starts directly in an arena. All 16 cars have working special attacks with approximate movement, timing and effects. Menus, complex scenery transitions outside Hollywood, movies, saves and multiplayer remain unported. Falling out of the world consumes a reserve life and starts a five-second respawn timer. Suspension, tire grip, collision, camera movement and shadows are approximate. Expect differences on slopes and near walls, occasional clipping and missing animated objects.
 
 ## Build on Linux
 
@@ -101,10 +101,11 @@ ctest --test-dir build --output-on-failure
 ./build/tm3 --smoke-test
 ```
 
-The unit tests use synthetic game data and an SDL virtual controller. CTest skips the media and Hollywood replay tests unless you set `TM3_DATA`. The media check (`--check`) loads every world and car, drives from all eight Hollywood spawns, checks camera views, shifting, pickups, all 16 specials, sign destruction, teleporters and available engine sounds without opening a window. The Hollywood test (`./build/tm3_replay`) runs matches through keyboard state and an SDL virtual pad. It checks pickups, damage, respawns, victory, defeat and restarting. The smoke test needs game data and an OpenGL context. It renders all four views and look-back in a hidden window, checking each frame for errors and a nonuniform image. For a headless run, try
+The unit tests use synthetic game data and an SDL virtual controller. CTest skips the media and Hollywood replay tests unless you set `TM3_DATA`. The media check (`--check`) loads every world and car, drives from all eight Hollywood spawns, checks camera views, shifting, pickups, all 16 specials, sign destruction, teleporters and available engine sounds without opening a window. The Hollywood test (`./build/tm3_replay`) runs matches through keyboard state and an SDL virtual pad. It checks pickups, damage, respawns, victory, defeat and restarting. Run `./build/tm3_replay --render` to check OpenGL frames during the matches and on both restarts. The smoke test needs game data and an OpenGL context. It renders all four views and look-back in a hidden window, checking each frame for errors and a nonuniform image. For a headless run, try
 
 ```sh
 SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./build/tm3 --smoke-test
+SDL_VIDEODRIVER=offscreen ./build/tm3_replay --render
 ```
 
 The application entry point, command-line options and preview loop live in `src/app/`. The native code follows [TM3Decomp revision cc15ff0](https://github.com/TwistedDecomp/TM3Decomp/tree/cc15ff05ef60174dbf9546bb3d01bd08670b6b59). Useful starting points for continuing the port are listed below.

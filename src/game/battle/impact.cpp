@@ -13,6 +13,19 @@ struct Footprint {
                settings.halfLength * std::abs(glm::dot(forward, axis));
     }
 };
+// Pair separation happens after the suspension step. Keep a hard sideways
+// push from burying the chassis beyond the next tick's wheel probes.
+void separate(const Scene& scene, Driver& car, vec3 motion) {
+    vec3 start = car.position + vec3(0, 40, 0);
+    auto hit = trace(scene, start, start + motion);
+    if (hit.found) {
+        if (hit.normal.y >= .5f)
+            motion.y -= glm::dot(motion, hit.normal) * (1 - hit.fraction) / hit.normal.y;
+        else
+            motion *= hit.fraction;
+    }
+    car.position += motion;
+}
 int impactDamage(const DriveSettings& source, const DriveSettings& target, int travel) {
     int coefficient = (source.impactDealt * target.impactReceived + 2048) >> 12;
     return 4 * ((coefficient * travel + 2048) >> 12);
@@ -39,8 +52,8 @@ bool resolveImpact(const Scene& s, Driver& a, Driver& b, bool sustained) {
             normal = along < 0 ? -axis : axis;
         }
     }
-    a.position -= normal * (overlap * 0.5f);
-    b.position += normal * (overlap * 0.5f);
+    separate(s, a, -normal * (overlap * 0.5f));
+    separate(s, b, normal * (overlap * 0.5f));
     float closing = glm::dot(a.velocity - b.velocity, normal);
     if (closing <= 0)
         return true;

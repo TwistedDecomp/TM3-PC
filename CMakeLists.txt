@@ -39,18 +39,18 @@ add_library(tm3core
 )
 target_include_directories(tm3core PUBLIC src)
 target_link_libraries(tm3core PUBLIC glm::glm SDL3::SDL3 PRIVATE OpenSSL::Crypto)
-add_executable(tm3
-  src/app/main.cpp
-  src/app/check.cpp
-  src/app/run.cpp
+add_library(tm3render
   src/render/renderer.cpp
   src/render/hud.cpp
   src/render/effects.cpp
   src/render/specials.cpp
 )
-target_link_libraries(tm3 PRIVATE tm3core PkgConfig::EPOXY)
+target_link_libraries(tm3render PUBLIC tm3core PRIVATE PkgConfig::EPOXY)
+add_executable(tm3 src/app/main.cpp src/app/check.cpp src/app/run.cpp)
+target_link_libraries(tm3 PRIVATE tm3render)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(tm3core PRIVATE -Wall -Wextra -Wpedantic)
+  target_compile_options(tm3render PRIVATE -Wall -Wextra -Wpedantic)
   target_compile_options(tm3 PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 include(CTest)
@@ -69,7 +69,7 @@ if(BUILD_TESTING)
   add_test(NAME unit COMMAND tm3_tests)
   add_test(NAME media COMMAND tm3 --check)
   add_executable(tm3_replay tests/replay.cpp)
-  target_link_libraries(tm3_replay PRIVATE tm3core)
+  target_link_libraries(tm3_replay PRIVATE tm3render)
   add_test(NAME hollywood COMMAND tm3_replay)
   set_tests_properties(media hollywood PROPERTIES SKIP_RETURN_CODE 2 WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 endif()

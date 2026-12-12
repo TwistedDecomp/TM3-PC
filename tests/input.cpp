@@ -1,6 +1,5 @@
 #include "input/input.hpp"
 #include "test.hpp"
-#include <iostream>
 using namespace tm3;
 void testInput() {
     SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
@@ -23,41 +22,38 @@ void testInput() {
     expect(pad.action(event) == Action::Camera, "keyboard camera");
     event.key.repeat = true;
     expect(pad.action(event) == Action::None, "ignore key repeat");
-    if (pad.active(id)) {
-        event.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
-        event.gbutton.button = SDL_GAMEPAD_BUTTON_DPAD_UP;
-        event.gbutton.which = id;
-        expect(pad.action(event) == Action::Camera, "gamepad camera");
-        event.gbutton.which = 0;
-        expect(pad.action(event) == Action::None, "ignore inactive gamepad");
-        SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTX, -32768);
-        SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767);
-        SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, -32768);
-        SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_WEST, true);
-        SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_DPAD_DOWN, true);
-        SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_LEFT_STICK, true);
-        SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_RIGHT_STICK, true);
-        SDL_UpdateGamepads();
-        auto input = pad.read();
-        expect(input.steer == -16 && input.throttle == 15 && input.reverse == 0 && input.brake &&
-                   input.turbo && input.lookBack && input.jump,
-               "gamepad input");
-        SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTX, 1024);
-        SDL_UpdateGamepads();
-        expect(pad.read().steer == 0, "stick dead zone");
-    } else {
-        // A physical controller may already occupy the first slot.
-        expect(SDL_IsGamepad(id) && SDL_HasGamepad(), "virtual gamepad mapping");
-        std::cout << "Other controller active, skipping virtual axis assertions\n";
-    }
+    pad.open(id);
+    expect(pad.active(id), "open virtual gamepad");
+    event.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+    event.gbutton.button = SDL_GAMEPAD_BUTTON_DPAD_UP;
+    event.gbutton.which = id;
+    expect(pad.action(event) == Action::Camera, "gamepad camera");
+    event.gbutton.which = 0;
+    expect(pad.action(event) == Action::None, "ignore inactive gamepad");
+    SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTX, -32768);
+    SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767);
+    SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, -32768);
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_WEST, true);
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_DPAD_DOWN, true);
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_LEFT_STICK, true);
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_RIGHT_STICK, true);
+    SDL_UpdateGamepads();
+    auto input = pad.read();
+    expect(input.steer == -16 && input.throttle == 15 && input.reverse == 0 && input.brake &&
+               input.turbo && input.lookBack && input.jump,
+           "gamepad input");
+    SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTX, 1024);
+    SDL_UpdateGamepads();
+    expect(pad.read().steer == 0, "stick dead zone");
     SDL_CloseJoystick(joy);
     expect(SDL_DetachVirtualJoystick(id), "remove gamepad");
     pad.refresh();
     expect(!pad.active(id), "disconnect");
+    Pad keyboard;
     bool keys[SDL_SCANCODE_COUNT]{};
     keys[SDL_SCANCODE_W] = keys[SDL_SCANCODE_D] = true;
     keys[SDL_SCANCODE_LSHIFT] = keys[SDL_SCANCODE_B] = keys[SDL_SCANCODE_J] = true;
-    expect(pad.read(keys).turbo && pad.read(keys).lookBack && pad.read(keys).jump,
+    expect(keyboard.read(keys).turbo && keyboard.read(keys).lookBack && keyboard.read(keys).jump,
            "keyboard turbo and look-back");
-    expect(pad.read(keys).throttle == 15 && pad.read(keys).steer == 16, "keyboard fallback");
+    expect(keyboard.read(keys).throttle == 15 && keyboard.read(keys).steer == 16, "keyboard fallback");
 }

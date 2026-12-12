@@ -1,9 +1,12 @@
+#include "app/window.hpp"
 #include "game/battle/match.hpp"
 #include "input/input.hpp"
+#include "render/renderer.hpp"
 #include "test.hpp"
 #include <cmath>
 #include <cstdlib>
 #include <iostream>
+#include <optional>
 
 using namespace tm3;
 namespace {
@@ -74,11 +77,18 @@ Controls read(Pad& pad, SDL_Joystick* stick, Controls u) {
     keys[SDL_SCANCODE_F] = u.secondary;
     return pad.read(keys);
 }
-void replay(Scene& scene, SDL_Joystick* stick) {
+void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer) {
     Pad pad;
     if (stick)
         pad.open(SDL_GetJoystickID(stick));
     Match match(scene);
+    Camera camera;
+    auto render = [&] {
+        if (!renderer)
+            return;
+        renderer->draw(scene, match, camera, 1280, 720);
+        renderer->checkFrame(1280, 720);
+    };
     for (auto expected : {Outcome::Victory, Outcome::Defeat}) {
         Pilot pilot;
         int pickups = 0, damage = 0, seconds = 0, respawns = 0;
@@ -92,6 +102,16 @@ void replay(Scene& scene, SDL_Joystick* stick) {
                        actual.secondary == input.secondary,
                    "input mismatch");
             match.step(scene, actual);
+            for (const auto& car : match.drivers)
+                expect(!car.fallen && std::isfinite(glm::length(car.position)),
+                       "vehicle left the arena");
+            const auto& player = match.drivers.front();
+            if (match.respawned || match.teleported)
+                camera.reset();
+            camera.update(scene, player, actual.lookBack);
+            if (frame % 120 == 0 || match.collected || match.respawned || match.teleported ||
+                player.vitals.respawn == 290 || match.outcome != Outcome::Playing)
+                render();
             if (before && !match.drivers.front().vitals.alive())
                 expect(!match.messages.lines().empty() && !match.combat.debris.empty(),
                        "player destruction");
@@ -113,32 +133,63 @@ void replay(Scene& scene, SDL_Joystick* stick) {
             expect(respawns == 2, "two reserve lives");
         SDL_Event event{};
         if (stick) {
-            event.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
-            event.gbutton.which = SDL_GetJoystickID(stick);
-            event.gbutton.button = SDL_GAMEPAD_BUTTON_START;
+            expect(SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_START, true), "press Start");
+            SDL_UpdateGamepads();
+            expect(SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_GAMEPAD_BUTTON_DOWN,
+                                  SDL_EVENT_GAMEPAD_BUTTON_DOWN) == 1,
+                   "Start event");
+            SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_START, false);
+            SDL_UpdateGamepads();
         } else {
             event.type = SDL_EVENT_KEY_DOWN;
             event.key.scancode = SDL_SCANCODE_R;
+            expect(SDL_PushEvent(&event), "press R");
+            expect(SDL_PeepEvents(&event, 1, SDL_GETEVENT, SDL_EVENT_KEY_DOWN, SDL_EVENT_KEY_DOWN) == 1,
+                   "R event");
         }
         expect(pad.action(event) == Action::Respawn, "restart input");
         match.restart(scene);
+        camera.reset();
+        camera.update(scene, match.drivers.front(), false);
+        render();
         expect(match.outcome == Outcome::Playing && match.opponents() == 2 &&
                    match.drivers[0].vitals.reserves == 2 && match.combat.shots.empty() &&
                    match.combat.debris.empty() && match.messages.lines().empty(),
                "clean restart");
+        if (expected == Outcome::Defeat) {
+            Controls input;
+            input.throttle = 15;
+            auto origin = match.drivers.front().position;
+            for (int i = 0; i < 60; i++)
+                match.step(scene, read(pad, stick, input));
+            expect(match.outcome == Outcome::Playing &&
+                       glm::distance(origin, match.drivers.front().position) > 10,
+                   "drive again after defeat");
+        }
     }
 }
 } // namespace
-int main() {
+int main(int argc, char** argv) {
+    if (argc > 2 || (argc == 2 && std::string_view(argv[1]) != "--render")) {
+        std::cerr << "Usage: tm3_replay [--render]\n";
+        return 1;
+    }
     auto path = std::getenv("TM3_DATA");
     if (!path || !*path)
         return 2;
     try {
         Disc disc(path);
         auto s = loadScene(disc, 0, 0, true);
-        replay(s, nullptr);
+        bool render = argc == 2;
         SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
-        expect(SDL_Init(SDL_INIT_GAMEPAD), "SDL gamepad init");
+        expect(SDL_Init(SDL_INIT_GAMEPAD | (render ? SDL_INIT_VIDEO : 0)), "SDL init");
+        std::optional<Window> window;
+        std::optional<Renderer> renderer;
+        if (render) {
+            window.emplace(true);
+            renderer.emplace().upload(s);
+        }
+        replay(s, nullptr, render ? &*renderer : nullptr);
         SDL_VirtualJoystickDesc desc;
         SDL_INIT_INTERFACE(&desc);
         desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
@@ -148,7 +199,9 @@ int main() {
         auto id = SDL_AttachVirtualJoystick(&desc);
         auto stick = SDL_OpenJoystick(id);
         expect(stick, "virtual gamepad");
-        replay(s, stick);
+        replay(s, stick, render ? &*renderer : nullptr);
+        renderer.reset();
+        window.reset();
         SDL_CloseJoystick(stick);
         SDL_DetachVirtualJoystick(id);
         SDL_Quit();

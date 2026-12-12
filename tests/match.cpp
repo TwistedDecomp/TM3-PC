@@ -59,6 +59,21 @@ void testMatch() {
         {{0, 1, 0}, {{{-5000, 0, 5000}, {5000, 0, 5000}, {5000, 0, -5000}, {-5000, 0, -5000}}}, 4});
     for (float x : {0.f, 500.f, -3500.f, 3600.f})
         s.spawns.push_back({{x, 0, 0}, {0, 0, -1}});
+    // Overlapping vehicles on a 45-degree bank. At this displacement the
+    // original flat separation would put every wheel below the probe limit.
+    Scene bank;
+    bank.models.front().extent = {120, 110, 130};
+    bank.models.front().vehicle.halfTrack = 100;
+    bank.models.front().vehicle.halfLength = 130;
+    bank.collision.push_back(
+        {glm::normalize(vec3(-1, 1, 0)),
+         {{{-500, -500, 500}, {500, 500, 500}, {500, 500, -500}, {-500, -500, -500}}},
+         4});
+    Driver low, high;
+    high.position = {5, 5, 0};
+    expect(resolveImpact(bank, low, high, false) && high.position.x > 64 &&
+               high.position.x - high.position.y <= 40.01f,
+           "ram stays on bank");
     Match m(s);
     auto& a = m.drivers[0];
     auto& b = m.drivers[1];
