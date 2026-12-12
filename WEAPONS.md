@@ -14,7 +14,7 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Power | 0 / 5 | 800 direct damage, unguided, terrain occlusion and automatic cycling | Contact impulse |
 | Freeze | 0 / 10 | 200 direct damage, three seconds frozen, brake and crossed sprites | Ice blending and sound |
 | Napalm | 1 / 10 | 600 direct damage and contact burn. Ground hits leave three fires and a fast ring | Placement on uneven terrain |
-| Remote | 0 / 5 | Road placement behind car, second press or enemy contact, area damage including owner | Scenery rays and distant contacts on console |
+| Remote | 0 / 5 | Rear contacts, manual and proximity triggers, owner damage and 40 scenery rays tested | Distant contacts and slopes on console |
 | Ricochet | 0 / 3 | 400 damage, lift, midpoint contact, multiple faces and owner grace period | Compare oblique bounces and spin against captures |
 | Speed | 0 / 30 | 80 direct damage, short cooldown, Q12 steering and short trail | Moving launcher velocity |
 | Rain | 0 / 10 | See below. Unit, disc and rendered checks | Contact points and shadow |
@@ -55,6 +55,8 @@ The eligible sector determines the attack and its direction. Forward and rear sh
 The CAR loader measures all undamaged high-detail vertices with their part offsets. Projectile tests use the original minimum and maximum on each axis. Homing, electricity and ring damage use the vehicle pivot half a model height above its origin. Swept intersections still use floating-point arithmetic. Face order, rounding and simultaneous collisions can differ from the console.
 
 Rings, ground effects and pickups use strict sphere overlap with integer pivots. `tests/rings.cpp` checks tangent contact, growth, damage, radial push and vertical lift. Each component uses its own signed falloff in `ring_contact_damage.c`. At 2,048 units the response reaches zero. Beyond that distance a large ring can pull a driver inward and restore health up to the maximum. Tests cover this source behavior. Confirmation against a console recording is pending.
+
+Remote and Eye use scaled rear corners, including the offsets on asymmetric models. The ground trace ends at console Y = 16,384. The Remote test hits breakable scenery at the end of a ray and checks 500 damage. As in `ground_effect_rays.c`, debris and sound use the first endpoint on the spoke indexed by elevation. The Hollywood test driver waits until clear of the damaging radius before pressing fire again.
 
 Hollywood frame checks covered Axel’s moving wave, Roadkill’s projectile, Sweet Tooth’s second press and Remote knockback.
 

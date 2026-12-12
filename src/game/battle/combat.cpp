@@ -2,10 +2,8 @@
 #include "game/battle/projectiles.hpp"
 #include <algorithm>
 #include <cmath>
-#include <limits>
 namespace tm3 {
 namespace {
-constexpr vec3 vertical{0, 1, 0};
 // Sweep a point through the victim's oriented model bounds.
 float intercept(const Scene& s, const Driver& d, vec3 start, vec3 motion) {
     auto right = glm::normalize(glm::cross(d.forward(), d.up));
@@ -133,14 +131,7 @@ void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t inde
     } else if (slot == Radar) {
         launchBeam(*this, s, index, nullptr);
     } else if (slot == Remote || slot == Eye) {
-        auto heading = d.aimAxis();
-        auto source = d.pivot(s) - heading * model.vehicle.halfLength;
-        auto ground = trace(s, source, source - vertical * 16384.f, Trace::Road);
-        if (ground.found)
-            source.y -= 16384 * ground.fraction;
-        shots.push_back(
-            {source, {}, {}, int(index), -1, slot, 0, std::numeric_limits<int>::max(), 0, 0, 0, -2});
-        sounds.push_back({20, 0x366, source});
+        placeMarker(s, d, int(index), slot);
     } else if (slot == Ship || slot == Lightning || (slot == Special && model.name == "OUTLAW")) {
         startArc(*this, s, d, slot);
     } else if (slot == Special && model.name == "CLUBKID") {

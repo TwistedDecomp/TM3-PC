@@ -30,6 +30,7 @@ add_library(tm3core
   src/game/battle/contact.cpp
   src/game/battle/debris.cpp
   src/game/battle/detonation.cpp
+  src/game/battle/ground.cpp
   src/game/battle/fixed.cpp
   src/game/battle/flight.cpp
   src/game/battle/projectiles.cpp

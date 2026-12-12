@@ -93,11 +93,12 @@ void testBeams() {
     s.collision.push_back(
         {{0, 1, 0}, {{{-3000, 0, 3000}, {3000, 0, 3000}, {3000, 0, -3000}, {-3000, 0, -3000}}}, 4});
     setup(Eye);
+    carrier.yaw = glm::radians(90.f);
     press();
     expect(c.active(0, Eye) && carrier.inventory.ammo[Eye] == 2 && c.beams.empty(),
            "Eye first press arms");
     auto marker = c.shots.front().position;
-    expect(marker.y == 0 && marker.z > carrier.position.z, "marker follows road behind car");
+    expect(marker == vec3(-110, 0, 750), "marker follows road behind car");
     near.position = marker;
     carrier.position = {2500, 0, 1000};
     step(10);

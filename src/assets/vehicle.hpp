@@ -26,6 +26,7 @@ struct DriveSettings {
     std::array<int, 3> targetDistances{500, 4000, 6000};
     std::array<std::array<uint8_t, 16>, 12> actions{};
     int nearDistance = 1000, farDistance = 3000;
+    int lowerBoundScale = 4096, widthAdjustment = 4096, lengthAdjustment = 4096;
     float halfTrack = 48, halfLength = 84;
 };
 } // namespace tm3

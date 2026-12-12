@@ -83,14 +83,35 @@ void testStandard() {
         expect(c.specials.at(0).radius == (slot == Napalm ? 384 : 128), "blast growth");
         expect(c.fires.size() == (slot == Napalm ? 3 : 0), "Napalm leaves ground fire");
     }
+    // Asymmetric rear corners, each scaled before taking their midpoint.
+    auto& car = s.models.front();
+    car.bounds = {{-65, 0, -90}, {81, 120, 155}};
+    car.vehicle.widthAdjustment = 0;
+    car.vehicle.lengthAdjustment = 2048;
     fire(Remote, {0, 0, -1000});
     auto p = c.shots.at(0).position;
-    expect(p.z > 0 && std::abs(p.y) < .01f && c.active(0, Remote), "Remote placed on road behind car");
+    expect(p == vec3(4, 0, 116) && c.active(0, Remote), "Remote uses adjusted rear contacts");
+    // The third elevation ends exactly on this wall. The debris uses the
+    // first elevation of the third spoke, independently of the struck face.
+    s.objects.resize(1);
+    s.objects[0].frames[0].threshold = 500;
+    s.collision.push_back({{-1, 0, 0},
+                           {{{1954, 590, 110}, {1954, 590, 122}, {1954, 604, 122}, {1954, 604, 110}}},
+                           4,
+                           0,
+                           0,
+                           0});
     advance(2);
     expect(c.active(0, Remote), "owner does not trigger Remote");
     target.position = p;
     advance(1);
     expect(!c.active(0, Remote) && player.inventory.ammo[Remote] == 1, "opponent triggers Remote");
+    expect(s.objects.front().damage == 500 && s.objects.front().destroyed() &&
+               c.bursts.back().position == p + vec3(0, -974, 1203) &&
+               c.sounds.back().position == c.bursts.back().position,
+           "Remote casts integer scenery rays with the original debris origin");
+    s.collision.pop_back();
+    car.bounds = {};
     advance(2);
     auto hp = target.vitals.health;
     expect(hp < target.vitals.maximum && player.vitals.health < player.vitals.maximum,

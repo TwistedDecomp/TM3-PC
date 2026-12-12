@@ -45,19 +45,8 @@ void Combat::detonate(Scene& s, std::span<Driver> drivers) {
             ring.radiusScale = remote ? 0x555 : 0x400;
             ring.color = remote ? vec3(128) : vec3(96, 64, 16);
             burstAndTriangles(s, p + vec3(0, remote ? 0 : 200, 0));
-            if (remote) {
-                for (int i = 0; i < 8; i++) {
-                    float a = i * std::numbers::pi_v<float> / 4;
-                    for (int j = 1; j <= 5; j++) {
-                        float elevation = (1024 - j * 409) * (2 * std::numbers::pi_v<float> / 4096);
-                        auto dir =
-                            vec3(std::cos(a), -std::sin(elevation), std::sin(a)) * std::cos(elevation);
-                        auto ray = trace(s, p, p + dir * 2048.f);
-                        if (ray.entry >= 0)
-                            damageObject(s, ray.entry, 500, p + dir * (2048 * ray.fraction));
-                    }
-                }
-            }
+            if (remote)
+                castGroundRays(s, p);
         }
     }
     std::erase_if(shots, [](auto& shot) { return shot.age >= shot.duration; });

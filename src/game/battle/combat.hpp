@@ -104,6 +104,8 @@ struct Combat {
     void freeze(const Scene&, std::span<Driver>, size_t);
     void fireSelected(const Scene&, std::span<Driver>, size_t, bool rear, int target);
     bool active(int owner, int slot) const;
+    void placeMarker(const Scene&, const Driver&, int owner, int slot);
+    void castGroundRays(Scene&, vec3 center);
     void detonate(Scene&, std::span<Driver>);
     void update(Scene&, std::span<Driver>);
     void damageObject(Scene&, int entry, int damage, vec3 point);

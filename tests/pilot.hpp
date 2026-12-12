@@ -27,7 +27,9 @@ struct Pilot {
         if (match.combat.active(0, p.inventory.selected)) {
             u.secondary = false;
             for (const auto& shot : match.combat.shots)
-                if (!shot.owner && shot.detonable() && shot.age >= 12)
+                // Drive clear before triggering a planted bomb.
+                if (!shot.owner && shot.detonable() && shot.age >= 12 &&
+                    (shot.slot != Remote || glm::distance(shot.position, p.position) > 2048))
                     u.secondary = true;
         } else if (p.inventory.cooldown() > 0 || p.triggerHeld)
             u.secondary = false;

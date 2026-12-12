@@ -133,8 +133,11 @@ void loadCar(CarModel& s, const Bytes& bytes, const std::string& name) {
     // setupVehicleContacts applies the CAR width and length adjustments
     // to the box corners, including on vehicles with fewer visible wheels.
     auto span = maximum - minimum;
-    drive.halfTrack = span.x * (4096 + f.i16(settings + 46)) / 16384.f;
-    drive.halfLength = span.z * (4096 + f.i16(settings + 48)) / 16384.f;
+    drive.lowerBoundScale = f.i16(settings + 44);
+    drive.widthAdjustment = f.i16(settings + 46);
+    drive.lengthAdjustment = f.i16(settings + 48);
+    drive.halfTrack = span.x * (4096 + drive.widthAdjustment) / 16384.f;
+    drive.halfLength = span.z * (4096 + drive.lengthAdjustment) / 16384.f;
     require(drive.halfTrack > 0 && drive.halfLength > 0, "Invalid contact bounds");
 }
 
