@@ -58,7 +58,7 @@ void Combat::advanceRicochet(Scene& s, Shot& shot, std::span<Driver> cars) {
     velocity.y += 512;
     shot.velocity = worldVector(velocity);
     shot.position = worldVector(end);
-    shot.ricochetCenter = worldVector((start + end) / 2) + vec3(0, 64, 0);
+    shot.contactCenter = worldVector((start + end) / 2) + vec3(0, 64, 0);
     int spin = (std::max(0, speed - 1024) / 1024) * 64 + 32;
     shot.ricochetAngle = (shot.ricochetAngle + spin) & 4095;
 
@@ -68,7 +68,7 @@ void Combat::advanceRicochet(Scene& s, Shot& shot, std::span<Driver> cars) {
         auto& car = cars[i];
         if (!car.vitals.alive() || (int(i) == shot.owner && shot.age < 32))
             continue;
-        if (!car.touches(s, shot.ricochetCenter, 80))
+        if (!car.touches(s, shot.contactCenter, 80))
             continue;
         shot.position = car.position;
         impact(s, shot, &car, {});

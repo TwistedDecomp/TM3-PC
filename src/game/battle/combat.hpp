@@ -24,8 +24,9 @@ struct Shot {
     float speed = 0;
     vec3 heading{};
     Trail trail{};
-    vec3 ricochetCenter{};
-    int ricochetAngle = 0;
+    vec3 contactCenter{};
+    int ricochetAngle = 0, pendingVehicle = -1;
+    vec3 triggerPosition() const;
     bool detonable() const { return slot == Remote || slot == Eye || variant == 7 || variant == 16; }
 };
 struct Fragment {
@@ -75,7 +76,8 @@ struct Combat {
     uint32_t spreadSeed = 1;
     void advanceRicochet(Scene&, Shot&, std::span<Driver>);
     void steer(const Scene&, Shot&, std::span<Driver>);
-    void impact(Scene&, Shot&, Driver*, const Hit&);
+    void advanceHead(const Scene&, Shot&, std::span<Driver>);
+    void impact(const Scene&, Shot&, Driver*, const Hit&);
     std::vector<SpecialEffect> specials;
     std::vector<StreamSegment> streams;
     std::vector<ArcNode> arcs;

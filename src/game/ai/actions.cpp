@@ -142,7 +142,7 @@ Command Pursuit::chooseAction(const Scene& s, Driver& car, std::span<const Drive
         if (bomb && remoteDelay > 0)
             --remoteDelay;
         auto trigger = spec.proximity[bomb ? 0 : slot == Rain ? 1 : 2];
-        auto position = bomb ? remotePosition : it->position;
+        auto position = bomb ? remotePosition : it->triggerPosition();
         if (distance2D(position - car.position) <= trigger.distance)
             continue;
         int zone = bomb ? remoteRegion : region;

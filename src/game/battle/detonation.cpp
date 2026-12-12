@@ -1,7 +1,16 @@
 #include "game/battle/combat.hpp"
 #include "game/battle/fixed.hpp"
+#include "game/battle/flight.hpp"
 #include <algorithm>
 namespace tm3 {
+// A second press and the AI proximity test both use the last completed
+// 30 Hz endpoint. A head with a pending contact is already at that point.
+vec3 Shot::triggerPosition() const {
+    if ((variant == 7 || variant == 16) && (age & 1) && pendingVehicle < 0)
+        return position - bulletStep(velocity);
+    return position;
+}
+
 bool Combat::active(int owner, int slot) const {
     return std::any_of(shots.begin(), shots.end(), [&](auto& shot) {
         return shot.owner == owner && shot.slot == slot && shot.detonable();
@@ -21,7 +30,7 @@ void Combat::detonate(Scene& s, std::span<Driver> drivers) {
         }
         if (shot.slot == Eye)
             continue;
-        vec3 p = shot.position;
+        vec3 p = shot.variant == 16 ? shot.contactCenter : shot.position;
         if (shot.slot == Rain) {
             spawnParticle(s, p, 512, 0);
             sounds.push_back({0, 1000, p});

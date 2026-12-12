@@ -88,7 +88,7 @@ See the [control table](README.md#special-energy-commands) for inputs and costs.
 
 ### Rain
 
-`projectile_init.c` offsets the center mount's direction upward by 1600 in Q12. `steering_projectile.c` levels it each tick. Homing Rain is a cheat in `vehicle_weapons.c`. A second press, direct hit or expiry splits the missile. The first press arms it, and the split spends one round. A direct hit deals 200 damage.
+`projectile_init.c` offsets the center mount's direction upward by 1600 in Q12. `steering_projectile.c` levels it each tick. Homing Rain is a cheat in `vehicle_weapons.c`. A second press, direct hit or expiry splits the missile. The first press arms it, and the split spends one round. A direct hit deals 200 damage. Manual splits and CPU proximity tests use the previous complete step if triggered during an interpolated frame.
 
 `projectile_fan.c` sends out six moving effects. `updateMovingEffect` in `entity_render.c` and the collision callback table distinguish these from direct hits. They damage scenery on contact and leave fire for eight seconds. Contact refreshes four seconds of burning. Turbo extinguishes it. The PC uses oriented bounds for contact and averages the eight impulses through the simplified chassis.
 
@@ -97,6 +97,8 @@ For a level stationary car, the first 30 Hz step adds 73 units of height and 186
 `tests/rain.cpp` checks the first and tenth console steps, steering, held fire, manual split, all six landings, ignition, damage, extinguishing, cleanup, direct hits, timeout and rear launch. Hollywood inspection used Warthog, a second press after 20 PC steps, and chase and side views to check climb, trail, split, falling effects and fire.
 
 ## Vehicle specials
+
+Sweet Tooth’s head passes through scenery. Its burst appears at the model position. The ring starts at the last segment midpoint, with debris 200 units above that point. On vehicle contact, `ring_projectile_update.c` applies the impulse, advances once more and then creates the ring. The ring deals the damage. `tests/specials.cpp` checks these positions separately for a second press, direct contact and expiry. Hollywood side views covered launch, manual detonation and ring expansion.
 
 The initial disc test activates each of the 16 entries in `vehicle_special_handlers.c` and checks for sound events and finite motion. The second pass added individual synthetic checks in `tests/specials.cpp` and a dedicated Hollywood round for each car in `tests/arsenal.cpp`. Launch frames were inspected in solo Hollywood and with an opponent placed nearby in a separate local harness. All 16 still need comparison with console footage. The tests cover the listed behaviors. A successful round alone cannot establish damage or timing parity. The normal Hollywood match starts Warthog against Club Kid and Thumper.
 
@@ -113,7 +115,7 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Outlaw | Multiple ribbons, wall penetration, range cutoff, repeated damage and initial lift tested | Loop balance and visual alignment |
 | Roadkill | Tumbling projectile with blast ring and corrected launch pitch | Contact effects |
 | Spectre | Direct hit beyond wall tested | Tracking and impact effect |
-| Sweet Tooth | Rotating head, alternating CAR parts, second press with repeated sound and impact beyond wall tested | Launch, explosion geometry and blending |
+| Sweet Tooth | Alternating CAR parts, manual burst, wall traversal, delayed contact and expiry tested | Launch pose, shadow and blending |
 | Thumper | 15 expanding waves, three textures, repeated contact and push | Console blending and clipping |
 | Warthog | Three mounts with red, white and blue trails. Volley and age damage tested | Spread and individual steering |
 | Darkside | Freeze plus forward stream. Center mount and combined status tested | Spacing on slopes |

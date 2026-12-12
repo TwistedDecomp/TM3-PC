@@ -3,31 +3,6 @@
 #include <algorithm>
 #include <cmath>
 namespace tm3 {
-namespace {
-// Sweep a point through the victim's oriented model bounds.
-float intercept(const Scene& s, const Driver& d, vec3 start, vec3 motion) {
-    auto right = glm::normalize(glm::cross(d.forward(), d.up));
-    auto inverse = glm::transpose(glm::mat3(right, d.up, glm::cross(right, d.up)));
-    auto bounds = s.models[d.model].collisionBox();
-    vec3 local = inverse * (start - d.position) - (bounds.low + bounds.high) * .5f;
-    vec3 step = inverse * motion;
-    vec3 half = bounds.size() * .5f;
-    float lo = 0, hi = 1;
-    for (int k = 0; k < 3; k++) {
-        if (std::abs(step[k]) < 1e-5f) {
-            if (std::abs(local[k]) > half[k])
-                return 2;
-            continue;
-        }
-        float a = (-half[k] - local[k]) / step[k], b = (half[k] - local[k]) / step[k];
-        lo = std::max(lo, std::min(a, b));
-        hi = std::min(hi, std::max(a, b));
-        if (lo > hi)
-            return 2;
-    }
-    return lo;
-}
-} // namespace
 void Combat::beginFrame() {
     sounds.clear();
     ++tick;
@@ -121,8 +96,13 @@ void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t inde
                     launchBeam(*this, s, index, &shot.position);
         inventory.cooldown() = 60;
         for (auto& shot : shots)
-            if (shot.owner == int(index) && shot.slot == slot && shot.detonable())
+            if (shot.owner == int(index) && shot.slot == slot && shot.detonable()) {
+                shot.position = shot.triggerPosition();
+                if (shot.variant == 16)
+                    impact(s, shot, shot.pendingVehicle < 0 ? nullptr : &drivers[shot.pendingVehicle],
+                           {});
                 shot.duration = shot.age;
+            }
         return;
     }
     constexpr int variants[]{0, 1, 2, 3, 4, -1, 5, 6, 7, 8};
@@ -206,18 +186,22 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
             }
             continue;
         }
+        if (shot.variant == 16) {
+            advanceHead(s, shot, drivers);
+            continue;
+        }
         if (shot.slot == Ricochet) {
             advanceRicochet(s, shot, drivers);
             continue;
         }
         vec3 motion = bulletStep(v);
-        auto hit = (shot.variant == 15 || shot.variant == 16) ? Hit{} : trace(s, p, p + motion);
+        auto hit = shot.variant == 15 ? Hit{} : trace(s, p, p + motion);
         float fraction = hit.fraction;
         int victim = -1;
         for (size_t j = 0; j < drivers.size(); j++) {
             if (int(j) == shot.owner || !drivers[j].vitals.alive())
                 continue;
-            float time = intercept(s, drivers[j], p, motion);
+            float time = vehicleIntercept(s, drivers[j], p, motion);
             if (time < fraction) {
                 fraction = time;
                 victim = j;

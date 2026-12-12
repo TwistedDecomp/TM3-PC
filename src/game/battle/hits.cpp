@@ -2,7 +2,7 @@
 #include "game/battle/projectiles.hpp"
 #include <cmath>
 namespace tm3 {
-void Combat::impact(Scene& s, Shot& shot, Driver* victim, const Hit& hit) {
+void Combat::impact(const Scene& s, Shot& shot, Driver* victim, const Hit& hit) {
     auto p = shot.position;
     int kind = shot.variant;
     if (victim && kind != 16) {

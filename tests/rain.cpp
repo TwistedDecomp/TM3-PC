@@ -50,6 +50,9 @@ void testRain() {
     step(true);
     expect(combat.shots.size() == 6 && car.inventory.ammo[Rain] == 1 && car.inventory.cooldown() == 60,
            "Rain fan consumes one round");
+    expect(combat.shots.front().position == shot.position &&
+               combat.sounds.at(0).position == shot.position,
+           "Rain splits at the last full step when fired between ticks");
     for (auto& drop : combat.shots)
         expect(drop.velocity.y > 1500 && drop.damage == 0 && !drop.detonable(), "Rain falling effects");
     expect(combat.shots[0].velocity.z < combat.shots[3].velocity.z, "Rain fan orientation");

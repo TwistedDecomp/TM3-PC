@@ -56,6 +56,8 @@ void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant
     auto& shot =
         combat.shots.emplace_back(Shot{start, velocity, tint, int(d.model), target, slot, 0, duration,
                                        def.damage, def.turn, float(def.impulse), variant});
+    if (variant == 7 || variant == 16)
+        shot.contactCenter = shot.position = worldVector(consoleVector(start));
     shot.speed = speed;
     shot.heading = worldVector(normalizeQ12(direction)) / 4096.f;
     if (def.trailWidth) {

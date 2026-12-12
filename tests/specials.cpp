@@ -196,12 +196,39 @@ void testSpecials() {
     volley("SPECTRE", {15});
     advance(12);
     expect(target.vitals.health == 3696, "Spectre passes wall");
+    s.effects[0].resize(8);
     volley("SWEET", {16});
-    advance(10);
+    advance(3);
+    combat.fire(s, cars, 0, {});
+    combat.fire(s, cars, 0, request);
+    advance(1);
+    expect(combat.specials.at(0).position == vec3(0, 60, -183) &&
+               combat.particles.at(0).position.z == -266 && combat.particles.front().size == 256 &&
+               combat.triangles.at(0).position == vec3(0, 260, -183),
+           "manual head burst at endpoint, ring and debris at last complete midpoint");
+    volley("SWEET", {16});
+    advance(8);
+    expect(combat.shots.at(0).position == vec3(0, 60, -764) &&
+               combat.shots.front().pendingVehicle == 1 && target.vitals.health == 4096,
+           "head records contact at the end of the step beyond the wall");
+    advance(2);
+    expect(combat.particles.at(0).position == vec3(0, 60, -764) &&
+               combat.specials.at(0).position == vec3(0, 60, -847) && target.vitals.health == 4096 &&
+               target.velocity.z < 0,
+           "head impact pushes without direct damage and advances before ring creation");
     expect(!combat.active(0, Special) && combat.specials.size() == 1 &&
                owner.inventory.ammo[Special] == 1,
            "Sweet Tooth contact burst beyond wall");
     expect(owner.parts.selection() == 5, "alternate CAR part after three ticks");
     advance(2);
     expect(owner.parts.selection() == 4, "restore first CAR part");
+    expect(target.vitals.health < 4096, "Sweet Tooth damage comes from the expanding ring");
+    volley("SWEET", {16});
+    target.position.x = 2000;
+    advance(121);
+    expect(combat.active(0, Special), "head remains active through the last half step");
+    advance(1);
+    expect(!combat.active(0, Special) && combat.specials.at(0).position.z == -10143 &&
+               combat.particles.at(0).position.z == -10226,
+           "head expires at tick 61 with distinct ring and impact positions");
 }

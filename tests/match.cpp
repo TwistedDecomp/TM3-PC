@@ -42,6 +42,19 @@ void testMatch() {
     combat.shots.push_back({{600, 0, 0}, {}, {}, 1, -1, Remote, 0, 36000, 800, 0, 0, -2});
     cpu.chooseAction(arena, actor, drivers, combat, action);
     expect(action.secondary && actor.inventory.selected == Remote, "proximity before action timer");
+    for (int slot : {Rain, Special}) {
+        auto& shot = combat.shots.front();
+        shot.slot = slot;
+        shot.variant = slot == Rain ? 7 : 16;
+        shot.age = 3;
+        shot.position = {802, 0, 0};
+        shot.velocity = {6144, 0, 0};
+        spec.proximity[slot == Rain ? 1 : 2] = {500, 25};
+        action = {};
+        cpu.chooseAction(arena, actor, drivers, combat, action);
+        expect(action.secondary && actor.inventory.selected == slot,
+               "CPU checks the completed endpoint before triggering a moving shot");
+    }
     Navigation nav;
     nav.nodes.resize(4);
     for (auto& node : nav.nodes)
