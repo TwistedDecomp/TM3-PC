@@ -57,7 +57,13 @@ void testStandard() {
             expect(target.velocity.y > 0, "Ricochet lift");
         if (slot == Fire) {
             expect(c.fading.size() == 1, "Fire trail retained on contact");
-            advance(60);
+            auto& trail = c.fading.front().trail;
+            expect(trail.index == 0 && trail.samples == 1, "impact preserves the last flight sample");
+            advance(2);
+            expect(trail.index == 0 && trail.samples == 2, "countdown continues the trail phase");
+            advance(57);
+            expect(!c.fading.empty(), "trail retained through the final half tick");
+            advance(1);
             expect(c.fading.empty(), "Fire trail cleanup");
         }
     }
@@ -79,7 +85,7 @@ void testStandard() {
     s.effects[5].resize(8);
     s.effectSizes[0] = {128, 128};
     for (auto slot : {Napalm, Mortar}) {
-        expect(tracking(slot) == 0 && c.shots.at(0).heading.x > 0, "delayed lateral tracking");
+        expect(tracking(slot) == 0 && c.shots.at(0).frame.forward.x > 0, "delayed lateral tracking");
         auto spark = c.particles.at(0);
         auto offset = spark.position - c.shots.at(0).position;
         expect(spark.sequence == 5 && spark.size == 128 && spark.duration == 16 &&

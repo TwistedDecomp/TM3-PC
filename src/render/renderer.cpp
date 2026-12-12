@@ -286,8 +286,7 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
         auto part = std::find_if(parts.begin(), parts.end(), [](auto& p) { return p.kind == 4; });
         if (part == parts.end())
             continue;
-        auto right = glm::normalize(glm::cross(shot.heading, vertical));
-        auto basis = glm::mat3(right, glm::cross(right, shot.heading), -shot.heading);
+        auto basis = shot.frame.worldBasis();
         auto world = glm::translate(glm::mat4(1), shot.position) * glm::mat4(basis);
         glUniform1i(layer, shot.owner + 1);
         glUniform1f(light, 1);

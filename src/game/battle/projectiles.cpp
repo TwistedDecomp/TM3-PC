@@ -59,11 +59,12 @@ void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant
     if (variant == 7 || variant == 16)
         shot.contactCenter = shot.position = worldVector(consoleVector(start));
     shot.speed = speed;
-    shot.heading = worldVector(normalizeQ12(direction)) / 4096.f;
+    shot.frame.face(direction);
     if (def.trailWidth) {
         shot.trail.width = def.trailWidth;
-        shot.trail.color = tint;
         shot.trail.count = variant == 6 ? 4 : 8;
+        shot.trail.index = shot.trail.count - 1;
+        shot.trail.colorStep = glm::ivec3(glm::round(tint * 255.f)) / shot.trail.count;
         shot.trail.points.fill({start, start, start});
     }
     if (!rear)

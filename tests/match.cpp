@@ -148,7 +148,7 @@ void testMatch() {
         attack.lookBack = true;
         probe.combat.fire(s, probe.drivers, 1, attack);
         expect(probe.combat.shots.size() == 3 && cpu.cooldown() == 60 &&
-                   probe.combat.shots.back().heading.z > 0,
+                   probe.combat.shots.back().frame.forward.z < 0,
                "CPU rear action bypasses cooldown");
     }
     {

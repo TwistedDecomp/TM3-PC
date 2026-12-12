@@ -94,6 +94,10 @@ See the [control table](README.md#special-energy-commands) for inputs and costs.
 
 ### Impact effects and trails
 
+`projectile_init.c` and `rotation_columns.c` build three Q12 axes. The PC uses those columns for lateral steering, the model, projected shadows and both trail ribbons. `tests/projectile_render.cpp` checks a sloped turn, three transformed trail points and the two faces of each segment. The color increment is the integer channel value divided by the number of stored points. `tests/standard.cpp` checks that impact preserves the sampling phase through the 30-tick countdown.
+
+Hollywood inspection covered Power, Freeze, Warthog, Minion, Primeval, Roadkill and Spectre. Exact axis-aligned turns can still differ if the old side axis is parallel to the new direction. The PC supplies a perpendicular axis in that case.
+
 `src/game/battle/particles.cpp` follows `burst_particle.c`, `scattered_effect_spawn.c`, `vehicle_explode.c` and `model_debris.c`. Sprite sets 1, 3 and 5 place the center half a sprite above the origin. The normal 12 fps request gives two console ticks per frame by integer division. Scattered sparks request 30 fps. Sweet Tooth’s trail uses the same sprite set at the slower rate. Napalm, Mortar and Roadkill scatter sparks using the TER width. Turbo extinguishes a burning car with a silent smoke puff.
 
 Unit tests check the two trail rates, vertical offsets, impact sounds, wreck and debris bursts, smoke cleanup and extinguishing. Hollywood frame inspection covered Sweet Tooth, Rain, Napalm and a vehicle breakup. Particle random draws are independent of the driver simulation. Additive blending, sound mixing and random pitch still need comparison against console output.

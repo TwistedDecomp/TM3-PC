@@ -1,4 +1,6 @@
+#include "game/battle/projectiles.hpp"
 #include "render/effects.hpp"
+#include "render/projectiles.hpp"
 #include "test.hpp"
 
 using namespace tm3;
@@ -11,9 +13,36 @@ void testProjectileRender() {
     Match match(s);
     Mesh mesh;
     Camera camera;
-    auto& shot = match.combat.shots.emplace_back();
+    auto& combat = match.combat;
+    launch(combat, s, match.drivers[0], Fire, 0, -1, false);
+    auto& shot = combat.shots.front();
+    auto& trail = shot.trail;
+    expect(trail.index == 7 && trail.colorStep == glm::ivec3(31, 31, 4),
+           "Fire initializes integer color steps at the end of the ring");
+    shot.frame.face({2048, -2048, 2896});
+    expect(shot.frame.forward == glm::ivec3(2052, -2052, 2901) &&
+               shot.frame.down == glm::ivec3(1184, 3551, 1673) &&
+               shot.frame.right == glm::ivec3(3353, -1, -2373),
+           "oblique projectile orientation uses two signed Q12 cross products");
+    trail.sample({}, shot.frame);
+    const auto& section = trail.points.front();
+    expect(trail.index == 0 && section.left == vec3(-14, -5, 2) && section.top == vec3(-3, -13, 3) &&
+               section.right == vec3(3, -5, 13),
+           "ribbon points use the transformed local offsets");
+    trail.sample({0, 0, -100}, shot.frame);
+    expect(trail.index == 0 && section.top.z == -97, "second tick replaces the head sample");
+    trail.sample({0, 0, -200}, shot.frame);
+    expect(trail.index == 1, "next pair advances one sample");
+    drawTrail(mesh, trail);
+    expect(mesh.size() == 84 && mesh.front().color == vec3{} &&
+               mesh.at(73).position == trail.points[1].top &&
+               mesh.at(77).position == trail.points[1].right &&
+               glm::distance(mesh.back().color * 255.f, vec3(217, 217, 28)) < .001f,
+           "seven pairs of quads reach seven integer color steps");
+    shot = {};
+
     shot.position = {0, 200, 0};
-    shot.heading = {0, 0, -1};
+    shot.frame.face({0, 0, 4096});
     shot.slot = Rain;
     shot.variant = 7;
     auto ranges = buildEffects(mesh, s, match, camera);

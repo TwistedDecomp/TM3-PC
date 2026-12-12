@@ -19,7 +19,7 @@ void Combat::beginFrame() {
     }
     std::erase_if(fading, [](Shot& shot) {
         if (!(++shot.age & 1))
-            shot.trail.sample(shot.position, shot.heading, shot.age / 2);
+            shot.trail.sample(shot.position, shot.frame);
         return shot.age >= shot.duration;
     });
     std::erase_if(particles, [](Particle& part) {

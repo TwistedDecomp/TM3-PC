@@ -110,7 +110,8 @@ void testSpecials() {
         auto center = combat.shots.at(1).position;
         expect(glm::distance(freeze.position, center + owner.up * 200.f) < .001f &&
                    freeze.trail.points.front().top == freeze.position &&
-                   combat.sounds.at(1).position == freeze.position && (freeze.heading.z > 0) == rear,
+                   combat.sounds.at(1).position == freeze.position &&
+                   (freeze.frame.forward.z < 0) == rear,
                "Minion raised Freeze launch follows the slope in either direction");
         start("PRIMEVAL", rear, {0, .8f, .6f});
         expect(combat.shots.at(0).position == center, "Primeval uses the regular center mount");

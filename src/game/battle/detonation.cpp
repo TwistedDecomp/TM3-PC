@@ -36,7 +36,7 @@ void Combat::detonate(Scene& s, std::span<Driver> drivers) {
             sounds.push_back({0, 1000, p});
             // spawnProjectileFan uses the forward projection and a truncated
             // angle step of 682 in a 4096-unit turn. PSX +Z maps to PC -Z.
-            auto forward = consoleVector(shot.heading * 4096.f);
+            auto forward = shot.frame.forward;
             int projection = dotQ12(consoleVector(shot.velocity), forward);
             auto base = scaleQ12(forward, projection / 8);
             for (int i = 1; i <= 6; i++) {

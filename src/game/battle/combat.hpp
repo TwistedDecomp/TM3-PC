@@ -1,6 +1,7 @@
 #pragma once
 #include "game/battle/arcs.hpp"
 #include "game/battle/beams.hpp"
+#include "game/battle/projectile_frame.hpp"
 #include "game/battle/streams.hpp"
 #include "game/battle/vortex.hpp"
 #include "game/drive.hpp"
@@ -11,9 +12,9 @@ struct Trail {
         vec3 left, top, right;
     };
     std::array<Section, 8> points{};
-    vec3 color{};
-    int width = 0, count = 0, index = 0;
-    void sample(vec3 p, vec3 heading, int age);
+    glm::ivec3 colorStep{};
+    int width = 0, count = 0, index = 0, samples = 0;
+    void sample(vec3 p, const ProjectileFrame&);
 };
 struct Shot {
     vec3 position, velocity, color;
@@ -22,7 +23,7 @@ struct Shot {
     float impulse;
     int variant;
     float speed = 0;
-    vec3 heading{};
+    ProjectileFrame frame{};
     Trail trail{};
     vec3 contactCenter{};
     int ricochetAngle = 0, pendingVehicle = -1;

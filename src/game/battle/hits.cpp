@@ -49,7 +49,8 @@ void Combat::impact(const Scene& s, Shot& shot, Driver* victim, const Hit& hit) 
         specials.back().color = {48, 0, 0};
     } else {
         if (victim && kind != 3 && kind != 4) {
-            auto impulse = shot.heading * shot.impulse + vec3(0, def.lift, 0);
+            auto impulse =
+                worldVector(shot.frame.forward) * (shot.impulse / 4096.f) + vec3(0, def.lift, 0);
             contactImpulse(s.models[victim->model], *victim, impulse);
         }
         if (kind == 7)

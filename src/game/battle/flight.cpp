@@ -27,16 +27,30 @@ vec3 bulletStep(vec3 velocity) {
     return worldVector(scaleQ12(consoleVector(velocity), 136)) * .5f;
 }
 
-void Trail::sample(vec3 p, vec3 heading, int age) {
+void ProjectileFrame::face(glm::ivec3 direction) {
+    // updateEffectFacing and orthonormalizeRotationColumns(2, 0). Retain
+    // the previous side on an axis crossing unless it becomes parallel.
+    auto cross = [](glm::ivec3 a, glm::ivec3 b) {
+        return glm::ivec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) >> 12;
+    };
+    if (direction.x && direction.z)
+        right = {direction.z, 0, -direction.x};
+    forward = normalizeQ12(direction);
+    auto normal = cross(forward, right);
+    if (normal == glm::ivec3{})
+        normal = cross(forward, forward.x ? glm::ivec3(0, 0, -4096) : glm::ivec3(4096, 0, 0));
+    down = normalizeQ12(normal);
+    right = cross(down, forward);
+}
+
+void Trail::sample(vec3 p, const ProjectileFrame& frame) {
     if (!count)
         return;
-    if (!(age % 2))
+    // sampleProjectileTrail runs before incrementing the projectile age.
+    if (!(samples++ % 2))
         index = (index + 1) % count;
-    auto right = glm::cross(heading, vec3(0, 1, 0));
-    right = glm::length(right) > .001f ? glm::normalize(right) : vec3(1, 0, 0);
-    auto up = glm::cross(right, heading);
-    auto base = p - heading * float(width);
-    points[index] = {base - right * float(width), base + up * float(width), base + right * float(width)};
+    auto point = [&](int x, int y) { return p + worldVector(frame.rotate({x, y, -width})); };
+    points[index] = {point(-width, 0), point(0, width), point(width, 0)};
 }
 
 void Combat::steer(const Scene& s, Shot& shot, std::span<Driver> cars) {
@@ -45,23 +59,22 @@ void Combat::steer(const Scene& s, Shot& shot, std::span<Driver> cars) {
         return;
     auto& def = projectile(shot.variant);
     auto& v = shot.velocity;
-    auto& axis = shot.heading;
     auto pos = shot.position;
     int age = shot.age / 2 - 1;
     bool tracking = shot.target >= 0 && cars[shot.target].vitals.alive();
     glm::ivec3 delta{};
     if (tracking)
         delta = consoleVector(cars[shot.target].pivot(s)) - consoleVector(pos);
-    auto forward = consoleVector(axis * 4096.f);
+    auto forward = shot.frame.forward;
     if (shot.variant == 4 || shot.variant == 8 || shot.variant == 17) {
         // Lateral tracking moves along the previous matrix column. The
         // corrected column controls velocity on the following console tick.
         v = worldVector(scaleQ12(forward, int(shot.speed)));
-        auto right = normalizeQ12({forward.z, 0, -forward.x});
+        auto right = shot.frame.right;
         int offset = (delta.x * right.x + delta.z * right.z) >> 12;
         auto correction = scaleQ12(right, std::clamp(offset, -shot.turn, shot.turn));
         correction.y += 222;
-        axis = worldVector(normalizeQ12(normalizeQ12(forward + correction))) / 4096.f;
+        shot.frame.face(normalizeQ12(forward + correction));
     } else if (shot.variant == 7 || (tracking && shot.turn)) {
         auto heading = normalizeQ12(consoleVector(v));
         glm::ivec3 correction;
@@ -84,10 +97,10 @@ void Combat::steer(const Scene& s, Shot& shot, std::span<Driver> cars) {
         auto velocity = scaleQ12(normalizeQ12(heading + correction), int(shot.speed));
         v = worldVector(velocity);
         // updateEffectFacing normalizes velocity and then rebuilds the basis.
-        axis = worldVector(normalizeQ12(normalizeQ12(velocity))) / 4096.f;
+        shot.frame.face(normalizeQ12(velocity));
     }
     if (shot.variant == 7 || shot.variant == 23)
         spawnParticle(s, pos, 128, 2, {int(v.x) / 4, 256, int(v.z) / 4});
-    shot.trail.sample(pos, axis, age);
+    shot.trail.sample(pos, shot.frame);
 }
 } // namespace tm3
