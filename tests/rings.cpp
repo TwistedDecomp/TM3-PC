@@ -11,6 +11,26 @@ void testRings() {
                vectorLength({65536, 3, -4}) == 5,
            "ring distance uses the GTE input widths and integer root");
     Scene s;
+    // At the same center distance one pair spans two tiles, the other three.
+    auto reaches = [&](int x, int dx, std::optional<int> y = 0) {
+        return areaOverlap(s, {x, 0, 0}, 3072, {x + dx, 0, 0}, 130, y);
+    };
+    expect(reaches(0, 2049) && !reaches(1023, 2049) && reaches(-1, -2049) && !reaches(-1024, -2049),
+           "only neighboring cells and their diagonals can dispatch a ring hit");
+    expect(!reaches(0, 2049, std::nullopt) && !reaches(0, 2049, 3000),
+           "missing or vertically distant corners cannot forward contact");
+    expect(!reaches(0, 3202) && !areaOverlap(s, {}, 1918, {2048, 0, 0}, 130, 0),
+           "a corner cannot extend the real sphere to a tangent");
+    s.missingTiles[32 * 64 + 32] = true;
+    expect(reaches(0, 2500), "a valid corner survives a missing center tile");
+    s.missingTiles[31 * 64 + 33] = true;
+    expect(reaches(0, 2500), "one corner suffices");
+    s.missingTiles[33 * 64 + 33] = true;
+    expect(!reaches(0, 2500), "absent tiles cannot register corners");
+    s.missingTiles.reset();
+    s.missingTiles[32 * 64 + 34] = true;
+    expect(!reaches(0, 2500), "a car outside the grid cannot receive a ring hit");
+    s.missingTiles.reset();
     s.models.front().extent = {60, 120, 100};
     std::array<Driver, 5> cars;
     Combat combat;

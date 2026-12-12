@@ -14,7 +14,7 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Power | 0 / 5 | 800 direct damage, terrain occlusion, recoil, eight-contact knockback and automatic cycling | Wall and slope response |
 | Freeze | 0 / 10 | 200 direct damage, three seconds frozen, brake and crossed sprites | Ice blending and sound |
 | Napalm | 1 / 10 | 600 direct damage and contact burn. Ground hits leave three fires and a fast ring | Placement on uneven terrain |
-| Remote | 0 / 5 | Rear contacts, manual and proximity triggers, owner damage and 40 scenery rays tested | Distant contacts and slopes on console |
+| Remote | 0 / 5 | Rear contacts, manual and proximity triggers, owner damage, tile boundaries and 40 scenery rays tested | Distant contacts and slopes on console |
 | Ricochet | 0 / 3 | 400 damage, lift, midpoint contact, multiple faces and owner grace period | Compare oblique bounces and spin against captures |
 | Speed | 0 / 30 | 80 direct damage, short cooldown, Q12 steering and short trail | Compare launches during suspension travel |
 | Rain | 0 / 10 | Climb, fan, slope impacts, sustained burning and tapered shadow checked below | Compare flame blending and timing in console footage |
@@ -82,11 +82,15 @@ The CAR loader measures all undamaged high-detail vertices with their part offse
 
 `tests/projectile_contact.cpp` checks edge crossings, an inside endpoint, reversed and rotated projections, a sloped mount, two vehicles and a moving target beside a wall. As in `vehicle_contact_test.c`, a second local candidate is compared to the previous world hit before rotation. PC roster order can differ from the original collision grid. Hollywood frame checks covered machine guns, Power, Freeze and Warthog’s volley. The three volley hits dealt 143, 145 and 147 damage in that run.
 
-Rings, ground effects and pickups use strict sphere overlap with integer pivots. `tests/rings.cpp` checks tangent contact, growth, damage, radial push and vertical lift. Each component uses its own signed falloff in `ring_contact_damage.c`. At 2,048 units the response reaches zero. Beyond that distance a large ring can pull a driver inward and restore health up to the maximum. Tests cover this source behavior. Confirmation against a console recording is pending.
+Rings, ground effects and pickups use strict sphere overlap with integer pivots. `tests/rings.cpp` checks tangent contact, growth, damage, radial push and vertical lift. Each component uses its own signed falloff in `ring_contact_damage.c`. At 2,048 units the response reaches zero. Beyond that distance a large ring can pull a driver inward and restore health up to the maximum. A separate test checks that a strong upward impulse retains its low bit through contact mass scaling.
+
+The collision grid limits which spheres can meet. A stationary blast registers its center and four corners one tile away on each diagonal. A corner must overlap the car before it can request a test against the real sphere. For example, a horizontal separation of 2,049 units can span two or three tiles depending on the starting position. Only the first case can reach the car. A vortex keeps its corners at the original launch height after its center moves to the ground. Axel replaces his corners during each update, so only the moving center registers. Wreck and terrain beam blasts have no attacker. A direct beam hit still credits the firing car.
+
+A local Linux comparison compiled the TM3Decomp ring, entity list, collision grid and contact routines as C. It checked 2,000 synthetic cases each for Remote, Sweet Tooth, Napalm, Mortar, Roadkill, Axel, wrecks, beam impacts and the vortex burst. All 350,000 updates matched for age, position, radius, hit history, damage and impulse. The comparison used the port’s vector length and normalization helpers on both sides and supplied test doubles for allocation, sound and vehicle response. It covers the ring logic in isolation. Full console timing and appearance remain open.
 
 Remote and Eye use scaled rear corners, including the offsets on asymmetric models. The ground trace ends at console Y = 16,384. The Remote test hits breakable scenery at the end of a ray and checks 500 damage. As in `ground_effect_rays.c`, debris and sound use the first endpoint on the spoke indexed by elevation. The Hollywood test driver waits until clear of the damaging radius before pressing fire again.
 
-Hollywood frame checks covered Axel’s moving wave, Roadkill’s projectile, Sweet Tooth’s second press and Remote knockback.
+Hollywood frame checks covered Axel’s moving wave, Roadkill’s projectile, Sweet Tooth’s second press, Remote knockback and a wreck blast. Mesh tests check the signed sine rounding, closure of all 32 segments and the peak on a banked Axel launch.
 
 `tests/combat.cpp` covers an asymmetric model, a miss on the narrow side, a fatal gun hit, blast position and size, delayed ring contact, damage falloff, lift and expiry. In a local Hollywood test a gun hit destroyed Club Kid. Warthog took damage once as the ring expanded and the ring disappeared while debris was still moving. The main replay also enters the Freeze command through the keyboard and virtual gamepad during a winning round.
 
@@ -177,7 +181,7 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Car | Current behavior | Next comparison |
 | --- | --- | --- |
 | Auger | CAR face test, moving pivot, rotating hitbox, 15 damage per tick, release and spin-down | Independent contacts, release motion and hardware listening |
-| Axel | Textured shock ring follows the launch orientation and inherits forward motion in integer steps. Growth, single hit, lift and owner immunity tested | Ground alignment and clipping |
+| Axel | Shock wave keeps the body offset, bank and forward speed at launch. Mesh, growth, single hit, lift and owner immunity tested | Ground alignment and clipping |
 | Club Kid | Ground placement, rotating TER model, pull, pitch ramp and final shock wave | Suspended cars, impulse distribution and sound balance |
 | Firestarter | 32 flame emissions, forward speed, ignition and growing paired sprites | Contact bounds and timing on slopes |
 | Flower Power | Spinning flower, 340 damage and moving target guidance tested | Compare turns near impact |

@@ -20,6 +20,8 @@ For Remote, Rain and Sweet Tooth’s special, release and press fire again while
 
 A burning car can set nearby cars on fire. Use turbo or drive through water at speed to put out the flames. Staying on a burning patch costs 150 health per second. Firestarter and Darkside keep projecting flames as you steer. A rear attack with Darkside sends Freeze backward while the flames keep going forward. Thumper’s sound waves can hit several cars in a row.
 
+Axel’s shock wave starts just above the body and keeps its launch angle. Fire while driving forward to send the wave ahead of you. Axel is immune to his own wave.
+
 Club Kid’s vortex pulls nearby opponents into a spin for six seconds. Drive clear before it bursts. The final shock wave can hit Club Kid too.
 
 Tokyo’s dish tracks the nearest opponent while you carry Radar. Fire when the dish points where you want the beam to go. Its aim stays fixed after launch. In solo preview there’s no opponent to track. In Egypt, shoot the top off the pyramid to reveal Eye. Place a marker and drive clear before pressing fire again to call down the beam.

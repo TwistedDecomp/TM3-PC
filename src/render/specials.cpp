@@ -35,13 +35,14 @@ void drawRing(Mesh& mesh, const Scene& s, const SpecialEffect& e) {
     if (e.texture >= 0 && !s.effectSprites[e.texture].empty())
         sprite = s.effectSprites[e.texture].front();
     tone /= sprite.texture == ~0u ? 255.f : 128.f;
-    auto z = glm::cross(e.right, e.normal);
+    auto basis = e.frame.worldBasis();
     auto edge = [&](int i, int radius) {
         auto point = cosSinQ12(i * 128) * radius;
-        return e.right * float(roundQ12(point.x)) + z * float(roundQ12(point.y));
+        // initializeMovingRing negates sine before the signed Q12 rounding.
+        return basis * worldVector({roundQ12(point.x), 0, roundQ12(-point.y)});
     };
     int inner = roundQ12(e.radiusScale * e.radius);
-    auto center = e.position + e.normal * float(e.height);
+    auto center = e.position + basis[1] * float(e.height);
     for (int i = 0; i < 32; ++i) {
         vec3 points[]{e.position + edge(i, e.radius), e.position + edge(i + 1, e.radius),
                       center + edge(i, inner), center + edge(i + 1, inner)};

@@ -50,20 +50,29 @@ void advanceRing(Combat& combat, const Scene& s, std::span<Driver> cars, Special
     int lateGrowth = std::max(16, ring.growth / 4);
     ring.radius += ring.age / 2 >= ring.duration / 8 ? lateGrowth : ring.growth;
 
+    auto center = consoleVector(ring.position);
+    for (int j = 0; j < 3; ++j)
+        center[j] = int16_t(center[j]); // entity header, independent of the drawing transform
+    // updateEntityList walks the saved head. Axel replaces its corners
+    // during every update, before the old ones can register in the grid.
+    auto cornerY = ring.kind == Effect::Ring ? std::nullopt : std::optional(center.y);
     for (size_t i = 0; i < cars.size(); ++i) {
         auto& car = cars[i];
         if (!car.vitals.alive() || (int(i) == ring.owner && !ring.affectsOwner) ||
-            (ring.touched & (1u << i)) || !car.touches(s, ring.position, ring.radius))
+            (ring.touched & (1u << i)))
+            continue;
+        auto pivot = consoleVector(car.pivot(s));
+        if (!areaOverlap(s, center, ring.radius, pivot, car.collisionRadius(s), cornerY))
             continue;
         ring.touched |= 1u << i;
-        auto delta = consoleVector(car.pivot(s)) - consoleVector(ring.position);
+        auto delta = pivot - center;
         int distance = vectorLength(delta);
         // applyRingContactDamage attenuates all three values independently.
         // Beyond 2048 the signed result reverses and health caps at maximum.
         auto attenuate = [distance](int value) { return value - value * distance / 2048; };
         auto push = normalizeQ12(delta) * attenuate(ring.radial);
         push.y -= 4096 * attenuate(ring.lift);
-        contactImpulse(s.models[car.model], car, worldVector(push) / 4096.f);
+        contactImpulseQ12(s.models[car.model], car, push);
         int damage = attenuate((ring.radial + ring.lift) / 4);
         car.takeDamage(damage, ring.owner);
     }

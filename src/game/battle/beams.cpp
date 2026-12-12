@@ -39,8 +39,10 @@ void impact(Combat& combat, Scene& s, const MapBeam& beam, vec3 point, const Hit
     combat.damageObject(s, hit.entry, 800, beam.end);
     combat.startFire(point);
     combat.spawnParticle(s, point, 768, 0, {0, 700, 0});
+    // map_strip_update.c passes no owner for the surface burst. Direct
+    // beam contacts still use the firing vehicle.
     auto& ring = combat.specials.emplace_back(
-        SpecialEffect{Effect::Blast, beam.owner, point, 40, 0, 0, -1, 384, 3072, 3072});
+        SpecialEffect{Effect::Blast, -1, point, 40, 0, 0, -1, 384, 3072, 3072});
     ring.texture = 5;
     ring.color = vec3(128);
     ring.height = 80;

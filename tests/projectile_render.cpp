@@ -126,6 +126,33 @@ void testProjectileRender() {
         }
     }
 
+    combat.specials.push_back({Effect::Blast, -1, {}, 40});
+    combat.specials.back().radius = 2048;
+    mesh.clear();
+    drawSpecials(mesh, s, match, camera);
+    expect(mesh.size() == 32 * 6 && mesh[1].position == vec3(2009, 0, 399) &&
+               mesh[2].position == vec3(512, 32, 0) && mesh[31 * 6 + 1].position == mesh[0].position,
+           "ring rounds negative sine before reversing Z and closes all 32 segments");
+    combat.specials.clear();
+    auto& driver = match.drivers.front();
+    s.models[0].name = "AXEL";
+    driver.position = {1.4f, 2.6f, 3.1f};
+    driver.response.active = true;
+    driver.response.origin = {5, -2, 1};
+    driver.response.basis = glm::mat3(vec3(0, 1, 0), vec3(-1, 0, 0), vec3(0, 0, 1));
+    driver.velocity = {0, 0, -1200};
+    beginSpecial(combat, s.models[0], driver, 0, false);
+    auto& wave = combat.specials.back();
+    expect(wave.position == vec3(6, 21, 4) && wave.step == vec3(0, 0, -39),
+           "Axel inherits the shifted body origin and front contact speed");
+    driver.response = {};
+    wave.radius = 200;
+    mesh.clear();
+    drawSpecials(mesh, s, match, camera);
+    expect(mesh.at(0).position == vec3(6, 221, 4) && mesh[2].position == vec3(-34, 21, 4),
+           "Axel holds the original bank angle and peak after the car levels");
+    combat.specials.clear();
+
     s.effectSprites[7].push_back({{0, 0}, {32, 32}, 27});
     combat.beams.push_back({{0, 0, 0}, {0, 0, -1995}, {}, {-256, 0, 0}, {256, 0, 0}, 0, 1});
     mesh.clear();

@@ -3,6 +3,7 @@
 #include "game/battle/contact.hpp"
 #include "game/battle/fixed.hpp"
 #include "game/battle/flight.hpp"
+#include "game/battle/vehicle_frame.hpp"
 #include <algorithm>
 namespace tm3 {
 void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, bool rear) {
@@ -15,10 +16,10 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
     if (name == "AXEL") {
         start(Effect::Ring, 15);
         auto& ring = combat.specials.back();
-        ring.position.y += 20;
-        ring.normal = d.bodyBasis()[1];
-        ring.right = d.bodyBasis()[0];
-        auto axis = consoleVector(d.aimAxis() * 4096.f);
+        VehicleFrame frame(d);
+        ring.position = worldVector(frame.origin) + vec3(0, 20, 0);
+        ring.frame = frame;
+        auto axis = frame.forward;
         int speed = projectedSpeed(d, axis);
         ring.step = worldVector(scaleQ12(scaleQ12(axis, speed), 136));
         ring.growth = 200;

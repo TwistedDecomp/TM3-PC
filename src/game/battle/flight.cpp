@@ -29,19 +29,24 @@ vec3 mountPosition(const CarModel& car, const Driver& driver, Mount mount) {
     return worldVector(VehicleFrame(driver).world(p));
 }
 
-static void applyImpulse(const CarModel& car, Driver& driver, vec3 impulse) {
-    if (impulse != vec3{})
-        driver.velocity += driver.response.apply(car.vehicle, driver.chassisBasis(), impulse);
+static void applyImpulse(const CarModel& car, Driver& driver, glm::ivec3 force) {
+    if (force != glm::ivec3{})
+        driver.velocity += driver.response.applyQ12(car.vehicle, driver.chassisBasis(), force);
+}
+
+void contactImpulseQ12(const CarModel& car, Driver& driver, glm::ivec3 force) {
+    driver.impulseFeedback(worldVector(force) / 4096.f);
+    applyImpulse(car, driver, force);
 }
 
 void contactImpulse(const CarModel& car, Driver& driver, vec3 impulse) {
     driver.impulseFeedback(impulse);
-    applyImpulse(car, driver, impulse);
+    applyImpulse(car, driver, consoleVector(impulse * 4096.f));
 }
 
 void applyPendingImpulse(const CarModel& car, Driver& driver) {
     // Each launch has already requested feedback for its own recoil.
-    applyImpulse(car, driver, driver.pendingImpulse);
+    applyImpulse(car, driver, consoleVector(driver.pendingImpulse * 4096.f));
     driver.pendingImpulse = {};
 }
 

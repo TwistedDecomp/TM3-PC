@@ -18,7 +18,7 @@ struct ContactResponse {
     bool halfStep = false;
 
     // Return the common change in world velocity for driving and collision.
-    vec3 apply(const DriveSettings&, const glm::mat3& chassis, vec3 impulse);
+    vec3 applyQ12(const DriveSettings&, const glm::mat3& chassis, glm::ivec3 force);
     void advance(const CarModel&, const std::array<bool, 4>& supported = {});
     float wheelTravel(int part) const;
 };

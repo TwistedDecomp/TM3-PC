@@ -7,13 +7,14 @@
 #include <numbers>
 namespace tm3 {
 void startVortex(Combat& combat, const Scene& scene, const Driver& d) {
-    auto p = d.bodyOrigin();
+    auto origin = consoleVector(d.bodyOrigin());
+    auto p = worldVector(origin);
     // The PC origin can sit one suspension stroke below the road.
     float ground = groundHeight(scene, p + vec3(0, 12, 0));
     if (ground > -16384)
         p.y = ground;
     auto id = combat.nextVoice++;
-    combat.vortices.push_back({p, int(d.model), id});
+    combat.vortices.push_back({p, int(d.model), id, origin.y});
     combat.sounds.push_back({4, 1200, p, id, 255});
 }
 void updateVortices(Combat& combat, const Scene& s, std::span<Driver> cars) {
@@ -43,12 +44,15 @@ void updateVortices(Combat& combat, const Scene& s, std::span<Driver> cars) {
         };
         vortex.color = {0, component(std::cos(vortex.yaw)), component(std::sin(vortex.yaw))};
         combat.sounds.push_back({4, 1200 + 40 * age, vortex.position, vortex.voice, 255});
+        auto center = consoleVector(vortex.position);
         for (auto& d : cars) {
-            if (!d.vitals.alive() || int(d.model) == vortex.owner ||
-                !d.touches(s, vortex.position, 2048))
+            if (!d.vitals.alive() || int(d.model) == vortex.owner)
+                continue;
+            auto pivot = consoleVector(d.pivot(s));
+            if (!areaOverlap(s, center, 2048, pivot, d.collisionRadius(s), vortex.cornerY))
                 continue;
             auto& car = s.models[d.model];
-            auto delta = consoleVector(vortex.position) - consoleVector(d.pivot(s));
+            auto delta = center - pivot;
             auto dir = worldVector(normalizeQ12(delta)) / 4096.f;
             int strength = 0x1f00 / std::max(1, vectorLength(delta)) + 256;
             if (vortex.owner && d.model)

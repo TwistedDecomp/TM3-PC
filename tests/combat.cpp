@@ -38,8 +38,9 @@ void testDestructionRing() {
     scene.effects[2].resize(10);
     combat.explode(scene, victim);
     auto& ring = combat.specials.at(0);
-    expect(ring.position == *victim.fatalImpact && ring.radiusScale == 0x555 && ring.texture == 5 &&
-               combat.particles.at(0).size == 318 && combat.particles[0].position == ring.position &&
+    expect(ring.owner == -1 && ring.position == *victim.fatalImpact && ring.radiusScale == 0x555 &&
+               ring.texture == 5 && combat.particles.at(0).size == 318 &&
+               combat.particles[0].position == ring.position &&
                combat.particles.at(1).position == ring.position + vec3(0, 159, 0) &&
                combat.particles[1].sequence == 2,
            "impact-centered blast and CAR diagonal");
@@ -51,8 +52,12 @@ void testDestructionRing() {
     advance(60);
     expect(combat.specials.empty() && cars[0].vitals.health == 3871, "single contact and ring expiry");
     victim.fatalImpact.reset();
+    victim.yaw = 0;
+    victim.response.active = true;
+    victim.response.origin = {5.6f, -2.3f, 7.8f};
     combat.explode(scene, victim);
-    expect(combat.specials.front().position == victim.position, "other deaths use car origin");
+    expect(combat.specials.front().position == vec3(6, -2, -322),
+           "non-projectile deaths use the integer sprung body origin");
 }
 } // namespace
 void testCombat() {

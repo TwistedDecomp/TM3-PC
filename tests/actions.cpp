@@ -68,6 +68,33 @@ void testRetaliation() {
     expect(car.playerHits.empty(), "fatal hits do not request pursuit");
 }
 
+void testRampApproach() {
+    Scene s;
+    s.models.resize(2);
+    s.navigation.nodes = {{{0, 0}, 3, 0, 600, true, {{1, 1}}},
+                          {{0, -4480}, 4, 0, 1200, true, {{2, 1}}},
+                          {{0, -12448}, 0, 0, 600, true, {}}};
+    std::array<Driver, 2> cars;
+    auto& car = cars[1];
+    car.model = 1;
+    car.speed = 3400;
+    Pursuit cpu;
+    cpu.route = {0, 1, 2};
+    auto u = cpu.update(s, car, cars);
+    expect(cpu.turbo == 240 && u.throttle && !u.brake, "aligned turbo node starts a ramp run");
+    car.position.z = -3600;
+    u = cpu.update(s, car, cars);
+    expect(cpu.route.front() == 2 && u.throttle && !u.brake,
+           "passing the direction marker keeps turbo through takeoff");
+    cpu.opponent = 0;
+    cars[0].position.z = -11000;
+    u = cpu.update(s, car, cars);
+    expect(cpu.route.empty() && u.throttle && !u.brake, "acquiring a distant target preserves turbo");
+    cars[0].position.z = -4400;
+    u = cpu.update(s, car, cars);
+    expect(u.brake, "a close target still permits braking");
+}
+
 void testPursuit() {
     Scene s;
     s.models.resize(3);
@@ -143,6 +170,7 @@ void testPursuit() {
 
 void testActions() {
     testRetaliation();
+    testRampApproach();
     testPursuit();
     Scene s;
     s.models.resize(2);

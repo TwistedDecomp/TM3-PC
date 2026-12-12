@@ -12,6 +12,11 @@ void testResponse() {
     car.mounts[2] = {0, 75, -140};
     Driver d;
     auto& response = d.response;
+    // The low bit of a strong upward blast can be lost in a float.
+    contactImpulseQ12(car, d, {6400216, -17163117, -2083454});
+    expect(consoleVector(d.velocity * 4096.f).y == -12204697,
+           "ring impulse stays in Q12 through contact mass scaling");
+    d = {};
     // A Power hit on a level car sends the lighter body forward twice as
     // fast as the wheels. The next launch reads the upper contact velocity.
     contactImpulse(car, d, {0, 0, -1780});

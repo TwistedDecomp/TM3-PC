@@ -15,11 +15,11 @@ struct SpecialEffect {
     int growth = 384, radial = 2048, lift = 1940;
     int radius = 0;
     bool affectsOwner = true, reverse = false;
-    vec3 step{}, normal{0, 1, 0};
+    vec3 step{};
     int texture = -1, height = 32;
     vec3 color{32};
     int radiusScale = 0x400;
-    vec3 right{1, 0, 0};
+    RotationQ12 frame{};
 };
 void beginSpecial(Combat&, const CarModel&, Driver&, int owner, bool rear);
 void advanceRing(Combat&, const Scene&, std::span<Driver>, SpecialEffect&);

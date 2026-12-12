@@ -121,6 +121,18 @@ Controls Pursuit::update(const Scene& s, Driver& car, std::span<const Driver> dr
         stalled = 0;
         controls.jump = !direct;
     }
+    // adjustActorSpeedControls holds throttle before the predicted braking
+    // distance. A boost spans several nodes and can continue into pursuit.
+    // Applying the PC cornering cap here cancels turbo on launch ramps.
+    float remaining = glm::length(delta);
+    if (!route.empty())
+        remaining -= s.navigation.nodes[route.front()].arrival;
+    if (turbo && glm::dot(delta, heading) > 0 &&
+        (direct ? distance >= settings.nearDistance
+                : remaining >= car.speed * settings.prediction / 30.f)) {
+        controls.throttle = settings.throttle;
+        return controls;
+    }
     float limit = std::min(float(settings.pathSpeed), 2300.f / (1 + 1.6f * std::abs(angle)));
     if (car.speed > limit + 150)
         controls.brake = true;

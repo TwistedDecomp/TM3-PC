@@ -59,7 +59,8 @@ void testBeams() {
     auto voice = c.sounds.front().voice;
     step(2);
     expect(c.beams.front().end == vec3(997, 60, 0) && near.vitals.health == 3296 &&
-               near.burnTicks == 121 && c.beamTint == vec3(243, 108, 108),
+               near.playerHits == std::vector<int>{800} && near.burnTicks == 121 &&
+               c.beamTint == vec3(243, 108, 108),
            "leading half-length sphere ignites and inflicts 800 damage");
     near.position = {0, 0, 2500};
     far.position = {500, 0, 0};
@@ -120,7 +121,8 @@ void testBeams() {
     press();
     step(2);
     expect(s.objects[0].destroyed() && !c.beams.empty() && c.fires.size() == 1 &&
-               c.specials.at(0).texture == 5 && c.specials.front().radial == 3072,
+               c.specials.at(0).owner == -1 && c.specials.at(0).texture == 5 &&
+               c.specials.front().radial == 3072,
            "entry damage takes precedence over surface stop");
     s.collision.clear();
     s.collision.push_back(

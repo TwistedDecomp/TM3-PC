@@ -117,8 +117,7 @@ void pose(ContactResponse& response, const Vectors& rest) {
 }
 } // namespace
 
-vec3 ContactResponse::apply(const DriveSettings& settings, const glm::mat3& chassis, vec3 impulse) {
-    auto force = consoleVector(impulse * 4096.f);
+vec3 ContactResponse::applyQ12(const DriveSettings& settings, const glm::mat3& chassis, ivec3 force) {
     int wheelMass = settings.wheelMass, bodyMass = settings.bodyMass;
     auto wheel = scale(force, accelerationScale(wheelMass), 18);
     auto body = scale(force, accelerationScale(bodyMass), 18);

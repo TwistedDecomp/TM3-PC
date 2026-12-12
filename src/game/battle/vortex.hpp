@@ -8,6 +8,7 @@ struct Vortex {
     vec3 position;
     int owner;
     unsigned voice;
+    int cornerY;
     int age = 0, angularSpeed = 0xa000, angle = 0;
     float yaw = 0, scale = .125f;
     vec3 color{};

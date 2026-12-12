@@ -7,7 +7,7 @@
 namespace tm3 {
 void Combat::explode(const Scene& scene, const Driver& d) {
     const auto& car = scene.models[d.model];
-    vec3 impact = d.fatalImpact.value_or(d.position);
+    vec3 impact = d.fatalImpact.value_or(worldVector(consoleVector(d.bodyOrigin())));
     auto basis = d.bodyBasis();
     // Keep the visual random stream independent of opponent decisions.
     auto roll = [&]() {
@@ -45,9 +45,9 @@ void Combat::explode(const Scene& scene, const Driver& d) {
                           radius,
                           2 * (1 + roll() % 4)});
     }
-    // explodeVehicle launches a stationary ring. It can hit any survivor.
-    auto& ring = specials.emplace_back(
-        SpecialEffect{Effect::Blast, int(d.model), impact, 60, 0, 0, -1, 128, 512, 512});
+    // explodeVehicle supplies no attacker for the wreck ring.
+    auto& ring =
+        specials.emplace_back(SpecialEffect{Effect::Blast, -1, impact, 60, 0, 0, -1, 128, 512, 512});
     ring.texture = 5;
     ring.color = vec3(128);
     ring.height = 80;

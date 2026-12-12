@@ -28,11 +28,46 @@ int fraction(const Face& face, const CollisionGrid::Plane& plane, ivec3 start, i
 
 glm::ivec2 cellAt(ivec3 p) { return {(p.x >> 10) + 32, (p.z >> 10) + 32}; }
 bool inside(glm::ivec2 cell) { return unsigned(cell.x) < 64 && unsigned(cell.y) < 64; }
+bool occupied(const Scene& scene, glm::ivec2 cell) {
+    return inside(cell) && !scene.missingTiles[cell.y * 64 + cell.x];
+}
 } // namespace
 
 bool outsideMap(const Scene& scene, vec3 point) {
-    auto cell = cellAt(consoleVector(point));
-    return !inside(cell) || scene.missingTiles[cell.y * 64 + cell.x];
+    return !occupied(scene, cellAt(consoleVector(point)));
+}
+
+bool areaOverlap(const Scene& scene, ivec3 center, int radius, ivec3 pivot, int carRadius,
+                 std::optional<int> cornerY) {
+    auto carCell = cellAt(pivot);
+    if (!occupied(scene, carCell))
+        return false;
+    auto overlaps = [&](ivec3 at, int extent) {
+        auto delta = narrow(pivot - at);
+        int reach = extent + carRadius;
+        return dot(delta, delta) < int64_t(reach) * reach;
+    };
+    // checkEntityPairCollision retests the real sphere after a corner hit.
+    // Reject that miss first so no proxy can extend the damage radius.
+    if (!overlaps(center, radius))
+        return false;
+    auto nearby = [&](ivec3 at) {
+        auto cell = cellAt(at);
+        auto gap = glm::abs(cell - carCell);
+        return gap.x <= 1 && gap.y <= 1 && occupied(scene, cell);
+    };
+    if (nearby(center))
+        return true;
+    if (!cornerY)
+        return false;
+    // spawnCollisionCorners places a proxy one tile away on each diagonal.
+    for (int dx : {-1024, 1024})
+        for (int dz : {-1024, 1024}) {
+            auto corner = narrow({center.x + dx, *cornerY, center.z + dz});
+            if (nearby(corner) && overlaps(corner, 0xb85))
+                return true;
+        }
+    return false;
 }
 
 Hit traceMapSegment(const Scene& scene, vec3 from, vec3 to) {
