@@ -12,6 +12,7 @@ void testActions();
 void testArcs();
 void testBeams();
 void testRings();
+void testProjectileContact();
 void testRain();
 void testStandard();
 void testSpecials();

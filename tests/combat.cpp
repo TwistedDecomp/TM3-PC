@@ -7,13 +7,14 @@ void testDestructionRing() {
     scene.models.resize(2);
     auto& model = scene.models[1];
     model.extent = {100, 120, 180};
-    model.bounds = {{-40, 0, -180}, {100, 120, 80}};
+    model.bounds = {{-100, 0, -80}, {40, 120, 180}};
     scene.models[0].extent = {60, 120, 100};
     std::array<Driver, 2> cars;
     auto& victim = cars[1];
     victim.model = 1;
     victim.vitals.health = 10;
     victim.position = {0, 0, -330};
+    victim.yaw = glm::radians(180.f);
     Combat combat;
     auto advance = [&](int frames) {
         while (frames--) {
@@ -23,6 +24,8 @@ void testDestructionRing() {
     };
     auto fire = [&](float x) {
         combat.shots.push_back({{x, 60, -180}, {0, 0, -6144}, {}, 0, -1, -1, 0, 360, 10, 0, 0, -1});
+        advance(3);
+        expect(victim.vitals.alive(), "vehicle hits resolve on the next console tick");
         advance(1);
     };
     fire(-55);

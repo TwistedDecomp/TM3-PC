@@ -130,7 +130,7 @@ void testSpecials() {
     volley("RDKILL", {17});
     expect(combat.sounds.front().pitch == 1000, "Roadkill special pitch");
     target.position.z = -235;
-    advance(1);
+    advance(4);
     expect(target.vitals.health == 3396 && combat.specials.at(0).kind == Effect::Blast,
            "Roadkill hit and blast");
     start("AXEL");

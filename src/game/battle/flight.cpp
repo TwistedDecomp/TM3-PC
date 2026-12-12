@@ -2,37 +2,13 @@
 #include "game/battle/combat.hpp"
 #include "game/battle/fixed.hpp"
 #include "game/battle/projectiles.hpp"
+#include "game/battle/vehicle_frame.hpp"
 #include <algorithm>
 #include <cmath>
 namespace tm3 {
-// Sweep a point through the victim's oriented model bounds.
-float vehicleIntercept(const Scene& s, const Driver& d, vec3 start, vec3 motion) {
-    auto right = glm::normalize(glm::cross(d.forward(), d.up));
-    auto inverse = glm::transpose(glm::mat3(right, d.up, glm::cross(right, d.up)));
-    auto bounds = s.models[d.model].collisionBox();
-    vec3 local = inverse * (start - d.position) - (bounds.low + bounds.high) * .5f;
-    vec3 step = inverse * motion;
-    vec3 half = bounds.size() * .5f;
-    float lo = 0, hi = 1;
-    for (int k = 0; k < 3; k++) {
-        if (std::abs(step[k]) < 1e-5f) {
-            if (std::abs(local[k]) > half[k])
-                return 2;
-            continue;
-        }
-        float a = (-half[k] - local[k]) / step[k], b = (half[k] - local[k]) / step[k];
-        lo = std::max(lo, std::min(a, b));
-        hi = std::min(hi, std::max(a, b));
-        if (lo > hi)
-            return 2;
-    }
-    return lo;
-}
-
 vec3 mountPosition(const CarModel& car, const Driver& driver, Mount mount) {
-    auto right = glm::normalize(glm::cross(driver.forward(), driver.up));
-    auto basis = glm::mat3(right, driver.up, glm::cross(right, driver.up));
-    return driver.position + basis * car.mounts[size_t(mount)];
+    auto p = consoleVector(car.mounts[size_t(mount)]);
+    return worldVector(VehicleFrame(driver).world(p));
 }
 
 void contactImpulse(const CarModel& car, Driver& driver, vec3 impulse) {

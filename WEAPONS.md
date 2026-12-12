@@ -8,7 +8,7 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 
 | Item | Ammo | Implementation and checks | Open differences |
 | --- | --- | --- | --- |
-| Machine guns | Unlimited | Alternating CAR mounts, four-tick cadence, line gradient, 10 vehicle and 20 scenery damage. Unit, sign, rendered and match checks | Edge intersections, line width and sound mixing |
+| Machine guns | Unlimited | Alternating CAR mounts, four-tick cadence, line gradient, 10 vehicle and 20 scenery damage. Unit, sign, rendered and match checks | Line width and sound mixing |
 | Fire | 2 / 10 | 300 direct damage, Q12 steering, yellow trail and recoil | Moving launcher velocity |
 | Homing | 0 / 10 | 400 direct damage, Q12 steering, target loss and purple trail | Close turns |
 | Power | 0 / 5 | 800 direct damage, unguided, terrain occlusion and automatic cycling | Contact impulse |
@@ -52,7 +52,9 @@ The eligible sector determines the attack and its direction. Forward and rear sh
 
 ### Hits and destruction
 
-The CAR loader measures all undamaged high-detail vertices with their part offsets. Projectile tests use the original minimum and maximum on each axis. Homing, electricity and ring damage use the vehicle pivot half a model height above its origin. Swept intersections still use floating-point arithmetic. Face order, rounding and simultaneous collisions can differ from the console.
+The CAR loader measures all undamaged high-detail vertices with their part offsets. Projectile tests use the original minimum and maximum on each axis. Homing, electricity and ring damage use the vehicle pivot half a model height above its origin. The PC converts the chassis axes to Q12 for mount transforms and contact projections. Direct shots clip a complete tick of travel to terrain. A sphere at the segment midpoint uses half of the truncated length. Surviving vehicles are checked against unscaled model faces in both directions. On the first missed face, a strictly interior endpoint counts. Terrain wins a distance tie. Damage and impact effects resolve one console tick later.
+
+`tests/projectile_contact.cpp` checks edge crossings, an inside endpoint, reversed and rotated projections, a sloped mount, two vehicles and a moving target beside a wall. As in `vehicle_contact_test.c`, a second local candidate is compared to the previous world hit before rotation. PC roster order can differ from the original collision grid. Terrain still uses a floating-point trace before Q12 interpolation. Hollywood frame checks covered machine guns, Power, Freeze and Warthog’s volley. The three volley hits dealt 143, 145 and 147 damage in that run.
 
 Rings, ground effects and pickups use strict sphere overlap with integer pivots. `tests/rings.cpp` checks tangent contact, growth, damage, radial push and vertical lift. Each component uses its own signed falloff in `ring_contact_damage.c`. At 2,048 units the response reaches zero. Beyond that distance a large ring can pull a driver inward and restore health up to the maximum. Tests cover this source behavior. Confirmation against a console recording is pending.
 
@@ -153,4 +155,4 @@ Hollywood checks used the player's car facing an opponent. Firestarter, Darkside
 
 Use the [build and data instructions](README.md). Run `ctest --test-dir build --output-on-failure` with `TM3_DATA` set for synthetic tests, media checks and full Hollywood rounds. Run `./build/tm3_replay --render` to check sampled frames through victory, defeat and restart. The replay covers the default roster with unmodified inventories.
 
-`./build/tm3_arsenal --render` samples frames in 27 more complete Hollywood matches. The player uses only machine guns in the first match. The next ten start Warthog with one of the standard items selected and at least one round. The last 16 use each vehicle’s normal special inventory. The test checks activation, ammo use, finite motion, arena bounds and match completion within six simulated minutes. It accepts wins and losses. Radar, Eye, Spaceship and Lightning are outside this test.
+`./build/tm3_arsenal --render` samples frames in 27 more complete Hollywood matches. The player uses only machine guns in the first match. The next ten start Warthog with one of the standard items selected and at least one round. The last 16 use each vehicle’s normal special inventory. The test checks activation, ammo use, finite motion, arena bounds and match completion within six simulated minutes. If the test driver remains within 600 units of one position for ten seconds while pursuing a distant opponent, it backs out and turns. The test accepts wins and losses. Radar, Eye, Spaceship and Lightning are outside this test.

@@ -6,7 +6,7 @@ namespace tm3 {
 // A second press and the AI proximity test both use the last completed
 // 30 Hz endpoint. A head with a pending contact is already at that point.
 vec3 Shot::triggerPosition() const {
-    if ((variant == 7 || variant == 16) && (age & 1) && pendingVehicle < 0)
+    if ((variant == 7 || variant == 16) && (age & 1) && !pending())
         return position - bulletStep(velocity);
     return position;
 }

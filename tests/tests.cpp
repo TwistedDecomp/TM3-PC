@@ -28,6 +28,7 @@ int main() {
         testArcs();
         testBeams();
         testRings();
+        testProjectileContact();
         testRain();
         testStandard();
         testSpecials();

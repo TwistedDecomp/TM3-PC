@@ -1,5 +1,5 @@
 #include "game/battle/combat.hpp"
-#include "game/battle/fixed.hpp"
+#include "game/battle/vehicle_frame.hpp"
 #include <cmath>
 #include <limits>
 
@@ -12,14 +12,8 @@ vec3 rearContactCenter(const Driver& driver, const CarModel& car) {
     auto adjust = [](int extent, int adjustment) { return roundQ12(extent * (4096 + adjustment) / 2); };
     int y = roundQ12(-int(bounds.high.y) * settings.lowerBoundScale);
     int z = adjust(-int(bounds.high.z), settings.lengthAdjustment);
-    auto right = glm::normalize(glm::cross(driver.forward(), driver.up));
-    auto xAxis = consoleVector(right * 4096.f);
-    auto yAxis = consoleVector(driver.up * -4096.f);
-    auto zAxis = consoleVector(driver.aimAxis() * 4096.f);
-    auto corner = [&](int x) {
-        x = adjust(x, settings.widthAdjustment);
-        return consoleVector(driver.position) + ((xAxis * x + yAxis * y + zAxis * z) >> 12);
-    };
+    VehicleFrame frame(driver);
+    auto corner = [&](int x) { return frame.world({adjust(x, settings.widthAdjustment), y, z}); };
     return worldVector((corner(int(bounds.low.x)) + corner(int(bounds.high.x))) / 2);
 }
 } // namespace

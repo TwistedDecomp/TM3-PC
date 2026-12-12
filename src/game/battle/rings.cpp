@@ -1,6 +1,7 @@
 #include "game/battle/combat.hpp"
 #include "game/battle/fixed.hpp"
 #include "game/battle/flight.hpp"
+#include "game/battle/projectile_contact.hpp"
 #include <algorithm>
 
 namespace tm3 {
@@ -32,17 +33,9 @@ void Combat::advanceHead(const Scene& s, Shot& shot, std::span<Driver> cars) {
         return;
     }
     // The head retains its zero initial contact radius.
-    float closest = 2;
-    for (size_t i = 0; i < cars.size(); ++i) {
-        auto& car = cars[i];
-        if (int(i) == shot.owner || !car.vitals.alive() || !car.touches(s, shot.contactCenter, 0))
-            continue;
-        float time = vehicleIntercept(s, car, start, motion);
-        if (time < closest) {
-            closest = time;
-            shot.pendingVehicle = int(i);
-        }
-    }
+    auto contact =
+        traceVehicles(s, cars, shot.owner, consoleVector(start), consoleVector(shot.position), 0);
+    shot.pendingVehicle = contact.index;
 }
 
 void advanceRing(Combat& combat, const Scene& s, std::span<Driver> cars, SpecialEffect& ring) {

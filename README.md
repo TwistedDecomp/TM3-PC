@@ -158,6 +158,7 @@ The application entry point, command-line options and preview loop live in `src/
 | `src/assets/placements.cpp`, `src/assets/terrain.cpp` | `src/tile_map.c`, `src/map_entry_fragments.c`, `src/apply_vehicle_transform_trigger.c`, `src/textured_quad_effect_draw.c` |
 | `src/game/battle/` | `src/vehicle_pair_collision.c`, `src/vehicle_spawn.c`, `src/elimination_round.c` |
 | `src/game/battle/aim.cpp`, `src/game/battle/fixed.cpp` | `src/vehicle_aim_target.c`, `src/prepare_weapon_aim_target.c`, `src/norm_register_core.c` |
+| `src/game/battle/projectile_contact.cpp`, `src/game/battle/vehicle_frame.hpp` | `src/vehicle_contact_test.c`, `src/vehicle_bounds_faces.c`, `src/intersect_segment_with_face.c`, `src/bullet_flight.c` |
 | `src/game/battle/projectiles.cpp`, `src/game/battle/flight.cpp` | `src/projectile_init.c`, `src/bullet_flight.c`, `src/homing_projectile.c`, `src/steering_projectile.c` |
 | `src/game/battle/combat.cpp`, `src/render/effects.cpp` | `src/vehicle_frame.c`, `src/weapon_tables_init.c`, `src/terrain_loader.c` |
 | `src/game/battle/ground.cpp` | `src/toggle_remote_bomb.c`, `src/entity_render.c`, `src/ground_effect_rays.c`, `src/trace_map_ground_height.c` |

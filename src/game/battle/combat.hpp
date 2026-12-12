@@ -26,6 +26,9 @@ struct Shot {
     Trail trail{};
     vec3 contactCenter{};
     int ricochetAngle = 0, pendingVehicle = -1;
+    Hit pendingTerrain{};
+    vec3 hitPosition{};
+    bool pending() const { return pendingVehicle >= 0 || pendingTerrain.found; }
     vec3 triggerPosition() const;
     bool detonable() const { return slot == Remote || slot == Eye || variant == 7 || variant == 16; }
 };
@@ -76,6 +79,7 @@ struct Combat {
     uint32_t spreadSeed = 1;
     void advanceRicochet(Scene&, Shot&, std::span<Driver>);
     void steer(const Scene&, Shot&, std::span<Driver>);
+    void advanceProjectile(Scene&, Shot&, std::span<Driver>);
     void advanceHead(const Scene&, Shot&, std::span<Driver>);
     void impact(const Scene&, Shot&, Driver*, const Hit&);
     std::vector<SpecialEffect> specials;

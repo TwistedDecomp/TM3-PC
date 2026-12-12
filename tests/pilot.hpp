@@ -6,6 +6,8 @@ namespace tm3 {
 struct Pilot {
     int backing = 0, slow = 0, elapsed = 0;
     bool gotPickup = false;
+    vec3 checkpoint{};
+    int confined = 0, detour = 0;
     Controls decide(const Match& match) {
         auto& p = match.drivers.front();
         Controls u;
@@ -34,10 +36,24 @@ struct Pilot {
         } else if (p.inventory.cooldown() > 0 || p.triggerHeld)
             u.secondary = false;
         u.steer = std::abs(side) > 35 ? (side > 0 ? 16 : -16) : 0;
+        // A car pushing into a wall can have wheel speed and make no
+        // progress. Back out, then cross the obstruction at an angle.
+        if (gap < 2000 || glm::distance(p.position, checkpoint) > 600) {
+            checkpoint = p.position;
+            confined = 0;
+        } else if (++confined >= 600) {
+            confined = slow = 0;
+            backing = 75;
+            detour = 90;
+        }
         if (backing > 0) {
             u.reverse = 15;
-            u.steer = -u.steer;
+            u.steer = detour ? -16 : -u.steer;
             --backing;
+        } else if (detour > 0) {
+            --detour;
+            u.throttle = 15;
+            u.steer = detour > 60 ? 16 : 0;
         } else {
             if (std::abs(p.speed) < 100)
                 slow++;

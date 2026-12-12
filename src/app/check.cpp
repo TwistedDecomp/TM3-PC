@@ -199,6 +199,11 @@ void checkLinkedPickups(Scene& s) {
             if (!aimed)
                 throw std::runtime_error("No damageable face for linked pickup");
             auto prior = obj.damage;
+            for (int frame = 0; frame < 3; ++frame) {
+                match.step(s, {});
+                if (obj.damage != prior)
+                    throw std::runtime_error("Premature scenery damage");
+            }
             match.step(s, {});
             if (obj.damage != prior + 20)
                 throw std::runtime_error("Scenery did not receive gun damage");
@@ -234,11 +239,11 @@ void checkScenery(Scene& s, Match& match) {
     d.yaw = std::atan2(-face->normal.x, face->normal.z);
     Controls controls;
     controls.primary = true;
-    for (int i = 0; i < 19; ++i) {
+    for (int i = 0; i < 22; ++i) {
         match.combat.beginFrame();
         match.combat.fire(s, match.drivers, 0, controls);
         match.combat.update(s, match.drivers);
-        if (i == 12 && s.objects[0].damage != 40)
+        if (i == 15 && s.objects[0].damage != 40)
             throw std::runtime_error("Sign damage mismatch");
     }
     if (!s.objects[0].destroyed() || match.combat.fragments.empty() || trace(s, start, end).found)
@@ -270,9 +275,9 @@ void checkHollywood(Scene& s) {
     std::array<bool, 3> arrived{};
     bool tookDamage = false, chasedCPU = false;
     std::array<bool, 3> pursued{};
-    // The first pursuer may reclaim its slot before the second driver's
-    // detour ends. Allow a handoff across the first player respawn.
-    for (int i = 0; i < 60 * 90; ++i) {
+    // One driver can regain the pursuit slot after a respawn. Observe
+    // through a second life if necessary, including every intervening frame.
+    for (int i = 0; i < 60 * 180 && match.outcome == Outcome::Playing; ++i) {
         match.step(s, {});
         int pursuers = 0;
         for (size_t j = 1; j < match.drivers.size(); ++j) {
@@ -288,6 +293,9 @@ void checkHollywood(Scene& s) {
         for (auto& d : match.drivers)
             if (glm::distance(d.position, match.drivers[0].position) < 1200)
                 arrived[d.model] = true;
+        if (i >= 60 * 90 && pursued[1] && pursued[2] && chasedCPU && arrived[1] && arrived[2] &&
+            tookDamage)
+            break;
     }
     if (!arrived[1] || !arrived[2] || !tookDamage)
         throw std::runtime_error("Hollywood approach or player damage failed");

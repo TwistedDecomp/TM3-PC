@@ -34,6 +34,7 @@ add_library(tm3core
   src/game/battle/fixed.cpp
   src/game/battle/flight.cpp
   src/game/battle/projectiles.cpp
+  src/game/battle/projectile_contact.cpp
   src/game/battle/ricochet.cpp
   src/game/battle/rings.cpp
   src/game/battle/fire.cpp
@@ -82,6 +83,7 @@ if(BUILD_TESTING)
     tests/arcs.cpp
     tests/beams.cpp
     tests/rings.cpp
+    tests/projectile_contact.cpp
     tests/rain.cpp
     tests/standard.cpp
     tests/specials.cpp

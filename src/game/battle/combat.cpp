@@ -1,4 +1,5 @@
 #include "game/battle/combat.hpp"
+#include "game/battle/fixed.hpp"
 #include "game/battle/projectiles.hpp"
 #include <algorithm>
 #include <cmath>
@@ -47,10 +48,11 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
     if (!input.primary)
         d.gunDelay = 0;
     else if (!d.gunDelay) {
-        auto heading = d.aimAxis();
+        auto heading = consoleVector(d.aimAxis() * 4096.f);
         auto p = mountPosition(model, d, d.rightSide ? Mount::Right : Mount::Left);
-        float speed = std::max(1.f, 6144 + glm::dot(d.velocity, heading));
-        shots.push_back({p, heading * speed, {1, 1, 0}, int(index), -1, -1, 0, 360, 10, 0, 0, -1});
+        int speed = 6144 + dotQ12(consoleVector(d.velocity), heading);
+        auto velocity = worldVector(scaleQ12(heading, speed));
+        shots.push_back({p, velocity, {1, 1, 0}, int(index), -1, -1, 0, 360, 10, 0, 0, -1});
         sounds.push_back({8, 0x6f4, p});
         d.rightSide = !d.rightSide;
         d.gunDelay = 8;
@@ -165,7 +167,6 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
         updateStreams(*this, s, drivers);
     for (auto& shot : shots) {
         auto& p = shot.position;
-        auto& v = shot.velocity;
         if (shot.age >= shot.duration)
             continue;
         if (shot.variant == -5) {
@@ -194,32 +195,7 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
             advanceRicochet(s, shot, drivers);
             continue;
         }
-        vec3 motion = bulletStep(v);
-        auto hit = shot.variant == 15 ? Hit{} : trace(s, p, p + motion);
-        float fraction = hit.fraction;
-        int victim = -1;
-        for (size_t j = 0; j < drivers.size(); j++) {
-            if (int(j) == shot.owner || !drivers[j].vitals.alive())
-                continue;
-            float time = vehicleIntercept(s, drivers[j], p, motion);
-            if (time < fraction) {
-                fraction = time;
-                victim = j;
-            }
-        }
-        p += motion * fraction;
-        ++shot.age;
-        if (victim < 0 && !hit.found) {
-            steer(s, shot, drivers);
-            if (glm::any(glm::greaterThan(glm::abs(p), vec3(32767))))
-                shot.age = shot.duration;
-            if (shot.age < shot.duration)
-                continue;
-        }
-        if (victim < 0 && hit.found)
-            damageObject(s, hit.entry, shot.slot < 0 ? 20 : shot.damage, p);
-        impact(s, shot, victim >= 0 ? &drivers[victim] : nullptr, hit);
-        shot.age = shot.duration;
+        advanceProjectile(s, shot, drivers);
     }
     detonate(s, drivers);
 }

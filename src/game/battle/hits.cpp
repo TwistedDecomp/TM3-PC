@@ -1,15 +1,11 @@
 #include "game/battle/combat.hpp"
 #include "game/battle/projectiles.hpp"
-#include <cmath>
 namespace tm3 {
 void Combat::impact(const Scene& s, Shot& shot, Driver* victim, const Hit& hit) {
     auto p = shot.position;
     int kind = shot.variant;
     if (victim && kind != 16) {
-        int damage = shot.damage;
-        if (kind == 14)
-            damage += int(std::round(130.f * ((shot.age - 1) / 2) / 60));
-        if (victim->vitals.damage(damage))
+        if (victim->vitals.damage(shot.damage))
             victim->fatalImpact = kind == 5 ? victim->position : p;
     }
     if (kind == -1) {

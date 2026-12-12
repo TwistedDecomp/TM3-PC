@@ -42,6 +42,11 @@ void testStandard() {
         fire(slot, {0, 0, -235});
         expect(player.velocity.z > 0 && player.inventory.ammo[slot] == 1, "recoil and ammo");
         expect(c.sounds.front().pitch == pitches[slot], "launch sound pitch");
+        if (slot != Ricochet) {
+            advance(3);
+            expect(c.shots.at(0).pendingVehicle == 1 && target.vitals.health == target.vitals.maximum,
+                   "first segment records contact before resolving it");
+        }
         advance(1);
         expect(c.shots.empty() && target.vitals.maximum - target.vitals.health == damage[slot],
                "direct hit base damage");
