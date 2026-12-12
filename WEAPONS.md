@@ -36,6 +36,8 @@ A local MIPS comparison ran the US Rev 1 weapon table initializer, projectile in
 
 Repeating the comparison with unequal front contact velocities gave another 2,160 matching states. A high-speed rear run checked 20 states per variant and found a difference in Ricochet spin. After correcting the unsigned speed limit all 360 states matched.
 
+A separate comparison triggered Rain and Sweet Tooth’s head after 1, 10, 31 and 58 ticks in each of the three launch orientations. All 24 cases matched the disc routines for position, velocity and rotation at detonation. Rain also matched all six drop velocities in each case, and Sweet Tooth matched the center of the expanding ring.
+
 The harness emulated the required GTE operations, supplied target positions and disabled terrain, vehicle impacts, recoil and sound. It compared guidance in open space. The normal PC game uses separate random streams, so the timing of spread draws in a full match can differ. Sweet Tooth’s head, machine guns and map pickups use separate checks. The harness and executable stay outside the source distribution.
 
 ### Terrain contacts
