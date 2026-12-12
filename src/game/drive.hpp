@@ -33,6 +33,7 @@ struct Driver {
     vec3 bodyOrigin() const;
     glm::mat3 bodyBasis() const;
     Suspension suspension;
+    bool waterSplash();
     static constexpr int energyLimit = 4096;
     int specialEnergy = energyLimit;
     bool jumpHeld = false, fallen = false;
@@ -53,8 +54,10 @@ struct Driver {
     std::optional<vec3> fatalImpact;
     vec3 pivot(const Scene&) const;
     int turboDelay = -1;
-    int invisible = 0, frozen = 0, burning = 0, gunDelay = 0;
-    unsigned burnVoice = 0;
+    int invisible = 0, frozen = 0, gunDelay = 0;
+    // Sprite lifetime and animation advance independently at 30 Hz.
+    int burnTicks = 0;
+    unsigned burnAge = 0, burnVoice = 0;
     bool rightSide = false, triggerHeld = false;
     std::array<float, 4> spin{};
     size_t spawn = 0, model = 0;

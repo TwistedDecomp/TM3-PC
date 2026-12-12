@@ -145,6 +145,7 @@ struct Scene {
     CollisionGrid grid;
     std::bitset<64 * 64> missingTiles;
     uint8_t boundarySurface = 7;
+    std::vector<bool> wheelSprites; // MapEffectEntry::spriteEnabled by TER material
     std::vector<Breakable> objects;
     std::vector<Portal> portals;
     std::vector<Billboard> billboards;

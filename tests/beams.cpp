@@ -59,7 +59,7 @@ void testBeams() {
     auto voice = c.sounds.front().voice;
     step(2);
     expect(c.beams.front().end == vec3(997, 60, 0) && near.vitals.health == 3296 &&
-               near.burning == 240 && c.beamTint == vec3(243, 108, 108),
+               near.burnTicks == 121 && c.beamTint == vec3(243, 108, 108),
            "leading half-length sphere ignites and inflicts 800 damage");
     near.position = {0, 0, 2500};
     far.position = {500, 0, 0};
@@ -79,7 +79,7 @@ void testBeams() {
                            [&](auto& e) { return e.voice == voice && e.sample == 14 && !e.pitch; }),
            "expiry and sound stop");
     expect(near.burnVoice && near.burnVoice != voice && c.sounds.front().voice == near.burnVoice &&
-               c.sounds.front().position == near.position && c.sounds.front().pitch == 1400,
+               c.sounds.front().position == near.pivot(s) && c.sounds.front().pitch == 1400,
            "the victim's fire continues independently of the beam");
 
     setup(Radar);
@@ -142,7 +142,7 @@ void testBeams() {
                c.beams.front().step == vec3(-145, -73, 983),
            "second press targets stored marker");
     step(3);
-    expect(near.burning && near.vitals.health <= 3296 && !c.fires.empty(),
+    expect(near.burnTicks && near.vitals.health <= 3296 && !c.fires.empty(),
            "beam reaches marker and ignites ground");
     setup(Eye);
     press();

@@ -135,6 +135,9 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
     require(stream < end && f.u16(h + 14), "Invalid terrain layout");
     // traceMapSegment uses the last material for a missing end tile.
     s.boundarySurface = f.u8(stream - 32);
+    s.wheelSprites.resize(f.u16(h + 14));
+    for (size_t i = 0; i < s.wheelSprites.size(); ++i)
+        s.wheelSprites[i] = f.u8(materials + 32 * i + 18) != 0;
     // MapFrame packet lists refer to offsets within the terrain stream.
     // The enabled flag in the terrain stream describes the initial frame
     // only. Keep later packets and collision faces for damage transitions.

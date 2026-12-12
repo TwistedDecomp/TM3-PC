@@ -54,7 +54,7 @@ void testStandard() {
         expect(c.shots.empty() && target.vitals.maximum - target.vitals.health == damage[slot],
                "direct hit base damage");
         expect(target.frozen == (slot == Freeze ? 180 : 0) &&
-                   target.burning == (slot == Napalm ? 240 : 0),
+                   target.burnTicks == (slot == Napalm ? 121 : 0),
                "status on impact");
         if (slot == Ricochet)
             expect(target.velocity.y > 0, "Ricochet lift");

@@ -181,7 +181,7 @@ void testSpecials() {
     for (auto name : {"FIRE", "DARKSIDE"}) {
         start(name);
         advance(32);
-        expect(target.vitals.health < 4096 && target.burning, "stream ignites opponent");
+        expect(target.vitals.health < 4096 && target.burnTicks, "stream ignites opponent");
         expect(bool(target.frozen) == (s.models[0].name == "DARKSIDE"), "combined freeze and flame");
     }
     start("THUMPER");

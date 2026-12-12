@@ -21,6 +21,7 @@ void testProjectileContact();
 void testProjectileRender();
 void testRumble();
 void testRain();
+void testFire();
 void testStandard();
 void testSpecials();
 void testContactSpecials();

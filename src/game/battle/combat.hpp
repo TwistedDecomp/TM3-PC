@@ -54,8 +54,7 @@ struct Debris {
 };
 struct FirePatch {
     vec3 position;
-    int age = 0;
-    int duration = 480;
+    unsigned age = 0; // completed 30 Hz sprite updates
     int width = 128;
     unsigned voice = 0;
 };
@@ -104,6 +103,7 @@ struct Combat {
                        int fps = 12);
     void scatterParticle(const Scene&, vec3 origin, int size);
     void wreckBurst(const Scene&, vec3 origin, int radius);
+    void checkFireContacts(const Scene&, std::span<Driver>);
     void updateFire(const Scene&, std::span<Driver>);
     void updateDrop(Scene&, Shot&);
     void beginFrame();

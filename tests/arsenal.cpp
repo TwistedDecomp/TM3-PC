@@ -46,7 +46,50 @@ void rainLaunch(Disc& disc, size_t car, Renderer* renderer) {
         }
     }
     expect(shots.empty() && match.combat.fires.size() == 6, "Rain failed to land all six fires");
-    std::cout << " landed six fires\n";
+    // Park on an actual drop after the bursts clear. Holding contact must
+    // not cancel periodic damage, even with overlapping patches.
+    while (match.combat.tick < 120)
+        match.step(scene, {});
+    driver.position = match.combat.fires.front().position;
+    driver.position.y = groundHeight(scene, driver.position + vec3(0, 500, 0));
+    driver.velocity = {};
+    auto health = driver.vitals.health;
+    auto checkFrame = [&] {
+        if (!renderer)
+            return;
+        camera.reset();
+        camera.update(scene, driver, false);
+        renderer->draw(scene, match, camera, 960, 540);
+        renderer->checkFrame(960, 540);
+    };
+    for (int i = 0; i < 60; ++i)
+        match.step(scene, {});
+    expect(driver.burnTicks == 120 && driver.vitals.health == health - 150,
+           "one second on a Rain patch must cost 150 health");
+    checkFrame();
+    match.step(scene, {.turbo = true});
+    expect(!driver.burnTicks && !driver.burnVoice, "turbo failed to extinguish Rain");
+    checkFrame();
+    if (!car) {
+        // Start far enough from the island to put all four wheels in water.
+        auto water = std::find_if(scene.collision.begin(), scene.collision.end(), [&](auto& face) {
+            return face.surface == 3 && face.normal.y > .75f && scene.wheelSprites.at(face.material);
+        });
+        expect(water != scene.collision.end(), "Hollywood water material");
+        auto& v = water->vertices;
+        driver.reset(scene, 0);
+        driver.position = v[0] + (v[1] - v[0]) * .3f + (v[3] - v[0]) * .55f;
+        driver.yaw = 0;
+        driver.velocity.z = -2500;
+        driver.speed = 2500;
+        match.combat.ignite(driver);
+        match.step(scene, {});
+        match.step(scene, {});
+        expect(!driver.burnTicks && !driver.burnVoice && driver.vitals.health == driver.vitals.maximum,
+               "Hollywood water failed to extinguish a moving car");
+        checkFrame();
+    }
+    std::cout << " landed six fires, burned and extinguished\n";
 }
 
 // The unmodified inventory replay is in replay.cpp. Stock one round of a

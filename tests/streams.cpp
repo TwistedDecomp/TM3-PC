@@ -34,7 +34,7 @@ void testStreams() {
     step(1);
     auto first = combat.streams.at(0);
     expect(first.step == vec3(0, 0, -132) && first.position == vec3(0, 60, -232) && first.frame == 1 &&
-               first.width() == 132 && !cars[0].burning,
+               first.width() == 132 && !cars[0].burnTicks,
            "wave center mount, step and texture");
     expect(cars[1].vitals.health == 4080 && cars[1].velocity.z < 0, "wave contact damage");
     expect(cars[1].playerHits == std::vector<int>{16}, "traveling wave credits the player");
@@ -56,7 +56,7 @@ void testStreams() {
                first.position.x == 0 && first.position.z >= -206 && first.position.z <= -191 &&
                first.width() == 88 && first.frame == 13,
            "flame longitudinal jitter and inherited motion");
-    expect(cars[1].vitals.health == 4092 && cars[1].burning == 240 && cars[1].turboDelay == -1,
+    expect(cars[1].vitals.health == 4092 && cars[1].burnTicks == 121 && cars[1].turboDelay == -1,
            "initial flame hit");
     step(1);
     expect(cars[1].playerHits.empty(), "flame contact has no credited attacker");

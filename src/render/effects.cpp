@@ -126,13 +126,13 @@ EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const 
         }
         auto flame = [&](vec3 at, float width, float height, unsigned age) {
             quad(mesh, at + vec3(0, height * .5f, 0), right * (width * .5f), up * (height * .5f),
-                 vec3(.375f), flames[age / 4 % flames.size()]);
+                 vec3(.375f), flames[(age ? (age - 1) / 2 : 0) % flames.size()]);
         };
         for (auto& fire : combat.fires)
             flame(fire.position, fire.width, fire.width * 1.5f, fire.age);
         for (auto& d : match.drivers)
-            if (d.vitals.alive() && d.burning)
-                flame(d.bodyOrigin() + d.bodyBasis()[1] * 64.f, 120, 120, combat.tick);
+            if (d.vitals.alive() && d.burnTicks)
+                flame(d.pivot(s), 120, 120, d.burnAge);
     }
     for (auto& light : s.billboards) {
         float phase = (combat.tick * light.phaseStep % 8192) * .00076699f;

@@ -3,7 +3,7 @@
 #include <cmath>
 
 namespace tm3 {
-float Transmission::step(const DriveSettings& car, Controls controls, float speed) {
+float Transmission::step(const DriveSettings& car, Controls controls, float speed, bool computer) {
     // Gear selection and hysteresis from updateVehicleContactRecovery.
     if (controls.reverse > controls.throttle)
         gear = 0;
@@ -25,9 +25,10 @@ float Transmission::step(const DriveSettings& car, Controls controls, float spee
     auto perWheel = 0x40000000 / std::max<int64_t>(1, scaled) / 8;
     shiftInput = int(std::min(4096.f, std::round(std::abs(gearSpeed) * perWheel / 65536.f)));
 
-    // The console consumes 20 units each 30 Hz tick. The PC step is 60 Hz.
-    boosting = controls.turbo && energy >= 10 && !controls.brake;
-    if (controls.turbo && !controls.brake)
+    // vehicle_drive_update.c drains 20 per tick only for player vehicles.
+    // A CPU can still extinguish itself after a long pursuit.
+    boosting = controls.turbo && energy >= (computer ? 1 : 10) && !controls.brake;
+    if (!computer && controls.turbo && !controls.brake)
         energy = std::max(0, energy - 10);
     auto pedal = std::abs(controls.throttle - controls.reverse);
     auto torque = car.baseTorque + (((int64_t(car.initialTorque) - car.baseTorque) * pedal + 8) >> 4);

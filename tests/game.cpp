@@ -72,6 +72,10 @@ void testTurbo() {
     for (int i = 0; i < 409; i++)
         t.step(settings, turbo, 0);
     expect(t.energy == 0 && !t.boosting && t.step(settings, turbo, 0) == 0, "empty turbo");
+    Transmission cpu;
+    for (int i = 0; i < 600; ++i)
+        cpu.step(settings, turbo, 0, true);
+    expect(cpu.boosting && cpu.energy == Transmission::capacity, "CPU turbo does not deplete");
     t.shiftInput = 0x4cc;
     t.step(settings, {}, 0);
     expect(t.gear == 3, "upshift boundary");

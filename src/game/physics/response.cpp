@@ -88,10 +88,6 @@ void removeRigidMotion(ContactResponse& response, const Vectors& rest, const Dri
     }
 }
 
-// The original wheel contacts run clockwise from front left. CAR parts
-// and the PC suspension probes use the left rear before the right rear.
-constexpr int wheelPart[]{0, 1, 3, 2};
-
 // Keep the PC steering angle. The upper face supplies the independent
 // pitch, roll and origin shift used by vehicle_wheel_update.c.
 void pose(ContactResponse& response, const Vectors& rest) {

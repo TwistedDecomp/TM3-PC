@@ -17,7 +17,7 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Remote | 0 / 5 | Rear contacts, manual and proximity triggers, owner damage and 40 scenery rays tested | Distant contacts and slopes on console |
 | Ricochet | 0 / 3 | 400 damage, lift, midpoint contact, multiple faces and owner grace period | Compare oblique bounces and spin against captures |
 | Speed | 0 / 30 | 80 direct damage, short cooldown, Q12 steering and short trail | Compare launches during suspension travel |
-| Rain | 0 / 10 | Climb, fan, landings and tapered shadow checked below | Compare terrain clipping and ignition on slopes |
+| Rain | 0 / 10 | Climb, fan, slope impacts, sustained burning and tapered shadow checked below | Compare flame blending and timing in console footage |
 | Mortar | 0 / 10 | 500 direct damage, delayed lateral tracking, high arc and slow ring | Compare lift with console footage |
 | Radar | 0 / 10 | Q12 dish tracking, launch, contact and tile exit tested | Compare tint with retail |
 | Eye | 0 / 10 | Egypt marker, signed beam steps, ignition, shock wave and tile exit tested | Ground placement on slopes |
@@ -146,15 +146,25 @@ Unit tests check the two trail rates, vertical offsets, impact sounds, wreck and
 
 `projectile_init.c` offsets the center mount's direction upward by 1600 in Q12. `steering_projectile.c` levels it each tick. Homing Rain is a cheat in `vehicle_weapons.c`. A second press, direct hit or expiry splits the missile. The first press arms it, and the split spends one round. A direct hit deals 200 damage. Manual splits and CPU proximity tests use the previous complete step if triggered during an interpolated frame.
 
-`projectile_fan.c` sends out six moving effects. `updateMovingEffect` in `entity_render.c` and the collision callback table distinguish these from direct hits. They trace once per console tick. A hit deals 800 scenery damage and creates a rising burst and an eight-second fire at the end of that step. Contact refreshes four seconds of burning. Turbo extinguishes it. The PC uses oriented bounds for contact and applies recoil to all eight contacts.
+`projectile_fan.c` sends out six moving effects. `updateMovingEffect` in `entity_render.c` and the collision callback table distinguish these from direct hits. They trace once per console tick. A hit deals 800 scenery damage and creates a rising burst and an eight-second fire at the end of that step. Contact refreshes four seconds of burning. Turbo extinguishes it. The grid uses a strict sphere overlap for ignition. Launch recoil reaches all eight vehicle contacts.
 
 For a level stationary car, the first 30 Hz step adds 73 units of height and 186 units of forward travel. After ten ticks the missile has climbed 392 units and traveled 1947 units forward. These are calculated reference values. A console capture is still pending.
 
 `tests/rain.cpp` checks the first and tenth console steps, steering, held fire, manual split, all six launch velocities, full-step contact, scenery damage, landings, ignition, damage, extinguishing, cleanup, direct hits, timeout and rear launch. Side views in Hollywood showed all 16 vehicles launching Rain and leaving six fires. The chase view also showed the trail, split and falling effects.
 
-`tm3_arsenal` repeats the solo launch for each car at Hollywood spawn zero, measuring from the center mount on the launch frame. With the suspension active, the current PC build gains 73 units after one tick and 390 after ten. The test presses fire again after 20 PC steps and checks that one round produces six drops and six fires. These measurements guard against a low launch across the roster. The stationary calculation above isolates the projectile from vehicle motion.
+`tm3_arsenal` repeats the solo launch for each car at Hollywood spawn zero, measuring from the center mount on the launch frame. With the suspension active, the current PC build gains 73 units after one tick and 390 after ten. The test presses fire again after 20 PC steps and checks that one round produces six drops and six fires. These measurements guard against a low launch across the roster. The stationary calculation above isolates the projectile from vehicle motion. The same test parks each car on its first landing. One second costs exactly 150 health and turbo stops the burn.
+
+A local comparison ran the disc’s `initMovingEffect`, `updateMovingEffect` and map trace routines with the same starting points and velocities as the PC drops. All 246 landings agreed on the tick and the position supplied to the burst. This covered six directions on nine synthetic planes and four split times at each of Hollywood’s eight spawns. Across 5,303 steps the position and velocity matched, as did the rotation on airborne steps. The comparison intercepted damage, burst and removal calls. It did not simulate a complete console match. `tests/rain.cpp` keeps the first drop’s uphill, level and downhill contacts at ticks 16, 22 and 28.
 
 `tests/projectile_render.cpp` checks the projected corners from `projectile_shadow.c` and the shadow draw range. Rain’s shadow tapers from 100 to 8 units over a length of 180. Sweet Tooth’s head casts a 128-unit square. Both were inspected from above in Hollywood. The depth buffer can clip the bottom of a burst against the ground.
+
+### Burning and extinguishing
+
+The original grid checks contacts from the previous tick. A vehicle flame has radius 60 at the car’s pivot. It can ignite another vehicle. Its own car keeps taking five damage per tick without extending the lifetime. A different flame refreshes the timer and schedules the computer driver’s turbo response. Repeated contacts do not interrupt damage or restart animation. Ground fires use half their sprite width as the radius.
+
+The Rev 1 `updateSpriteEffect` routine requests removal on update 121 for the attached flame and 241 for a ground fire. Both emit 121 sparks, including the final update. Their first texture change is on update three. `tests/fire.cpp` checks these counts, the pivot, contact boundaries, vehicle-to-vehicle spread, damage during a refresh, lethal damage and voice cleanup.
+
+Turbo and fast water contact both extinguish the car. `vehicle_wheel_update.c` checks the wheel contact speed against 0x601 on surfaces with the wheel sprite flag. The disc’s `gteVecLength` returns 1536 at an axial speed of 1541 and 1541 at 1542. Five further eligible ticks must pass before the same wheel can trigger again. Tests cover this threshold, a disabled material, an unsupported wheel and the rear contact order. A Hollywood run put out Warthog’s fire in water before the next damage tick. OpenGL inspection covered that crossing, sustained Rain contact and a turbo escape. Full wheel motion, splash visuals and simultaneous contact order still need console comparison.
 
 ## Vehicle specials
 

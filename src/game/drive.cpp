@@ -169,7 +169,7 @@ void Driver::step(const Scene& s, Controls controls, bool jumpPaid) {
     int angle = (controls.steer * 0x998000 + 0x20000) >> 18;
     float target = angle * (2 * std::numbers::pi_v<float> / 4096);
     steering += std::clamp(target - steering, -0.085f, 0.085f);
-    float acceleration = transmission.step(car, controls, speed);
+    float acceleration = transmission.step(car, controls, speed, model != 0);
     // vehicle_wheel_update.c saves the previous transform for contacts.
     // Two PC steps span that interval, including intervening pair corrections.
     auto origin = bodyOrigin();

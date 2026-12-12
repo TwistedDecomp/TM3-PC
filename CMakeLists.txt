@@ -101,6 +101,7 @@ if(BUILD_TESTING)
     tests/projectile_render.cpp
     tests/rumble.cpp
     tests/rain.cpp
+    tests/fire.cpp
     tests/standard.cpp
     tests/specials.cpp
     tests/streams.cpp

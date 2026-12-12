@@ -66,10 +66,11 @@ struct Pilot {
             // Ease off in a tight turn to avoid orbiting a slower opponent.
             u.brake = align < .5f && p.speed > 800;
             u.throttle = u.brake ? 0 : 15;
-            u.turbo = !collecting && gap > 2000 && align > .9f;
+            // Reserve one second of turbo for getting out of a fire.
+            u.turbo = !collecting && gap > 2000 && align > .9f && p.transmission.energy > 600;
         }
         // Drive out of ground fires and extinguish the car when turbo is available.
-        if (p.burning && u.throttle)
+        if (p.burnTicks && u.throttle)
             u.turbo = true;
         return u;
     }

@@ -2,7 +2,36 @@
 #include "test.hpp"
 #include <cmath>
 using namespace tm3;
+namespace {
+void testSlope(int slope, int ticks, vec3 landing) {
+    // First drop after splitting on tick ten. Tilt the road about both
+    // axes and keep the point (0, 0, -2048) fixed.
+    Scene scene;
+    auto vertex = [slope](int x, int z) {
+        return worldVector({x, slope * (x + 2 * (z - 2048)) / 4, z});
+    };
+    auto normal = glm::normalize(worldVector({slope, -4, 2 * slope}));
+    scene.collision.push_back(
+        {normal,
+         {{vertex(-8192, -8192), vertex(8192, -8192), vertex(8192, 8192), vertex(-8192, 8192)}},
+         4});
+    Combat combat;
+    combat.shots.push_back({{0, 467, -2087}, {385, 1589, -1416}, {}, 0, -1, Rain, 0, 240, 0, 0, 0, -5});
+    for (int i = 1; i <= ticks * 2; ++i) {
+        combat.beginFrame();
+        combat.update(scene, {});
+        if (i < ticks * 2)
+            expect(combat.fires.empty(), "Rain drop has not reached the bank");
+    }
+    expect(combat.shots.empty() && combat.fires.size() == 1 && combat.fires.front().position == landing,
+           "Rain ignition tick and endpoint on a bank");
+}
+} // namespace
+
 void testRain() {
+    testSlope(-1, 16, {192, 435, -2839});
+    testSlope(0, 22, {264, -64, -3121});
+    testSlope(1, 28, {336, -828, -3403});
     Scene s;
     auto& model = s.models.front();
     model.extent = {60, 120, 110};
@@ -82,20 +111,33 @@ void testRain() {
     patch.age = 0;
     match.combat.fires.push_back(patch);
     player.position = patch.position;
+    for (int i = 0; i < 2; ++i)
+        match.step(s, {});
+    expect(!player.burnTicks, "new ground fire must join the collision grid first");
+    match.step(s, {});
+    expect(player.burnTicks == 121 && player.vitals.health == player.vitals.maximum,
+           "contact precedes vehicle movement and damage");
     match.step(s, {});
     auto burning = player.burnVoice;
-    expect(player.burning == 240 && burning && burning != patch.voice, "ground fire ignites on contact");
+    expect(player.burnTicks == 120 && burning && burning != patch.voice &&
+               player.vitals.health == player.vitals.maximum - 5,
+           "ground fire ignites on contact and damages once");
+    for (int i = 0; i < 60; ++i)
+        match.step(s, {});
+    expect(player.vitals.health == player.vitals.maximum - 155 && player.burnTicks == 120 &&
+               player.burnVoice == burning,
+           "continued Rain contact refreshes the flame without cancelling burn damage");
     player.position = {0, 0, 0};
     match.step(s, {});
     match.step(s, {});
-    expect(player.vitals.health == player.vitals.maximum - 5, "burn damage per console tick");
+    expect(player.vitals.health == player.vitals.maximum - 160, "burn damage per console tick");
     Controls turbo;
     turbo.turbo = true;
     match.step(s, turbo);
     expect(!player.burnVoice && match.combat.sounds.back().voice == burning &&
                !match.combat.sounds.back().pitch,
            "turbo releases the vehicle fire sound");
-    expect(!player.burning && match.combat.particles.at(0).sequence == 2 &&
+    expect(!player.burnTicks && match.combat.particles.at(0).sequence == 2 &&
                match.combat.particles[0].size == 200 &&
                match.combat.particles[0].position == player.position,
            "turbo extinguishes fire with smoke at the vehicle origin");

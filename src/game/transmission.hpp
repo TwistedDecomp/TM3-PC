@@ -10,6 +10,6 @@ struct Transmission {
     int shiftInput = 0;
     bool boosting = false;
     float gearSpeed = 0;
-    float step(const DriveSettings&, Controls, float speed);
+    float step(const DriveSettings&, Controls, float speed, bool computer = false);
 };
 } // namespace tm3

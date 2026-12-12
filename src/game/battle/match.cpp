@@ -43,6 +43,8 @@ void Match::step(Scene& s, Controls input) {
     combat.advanceDebris(s);
     if (outcome != Outcome::Playing)
         return;
+    if (combat.tick & 1)
+        combat.checkFireContacts(s, drivers);
     auto& player = drivers.front();
     pickups.advance();
     int active = opponents() + player.vitals.alive();
@@ -125,12 +127,6 @@ void Match::step(Scene& s, Controls input) {
             combat.sounds.push_back({11, 0x640, d.position});
             break;
         }
-        if (d.transmission.boosting && d.burning) {
-            d.burning = 0;
-            combat.spawnParticle(s, d.position, 200, 2);
-        }
-        if (d.burning && --d.burning % 2 == 0)
-            d.vitals.damage(5);
         combat.fire(s, drivers, i, controls);
         if (d.vitals.alive()) {
             if (action == Command::Invisible)
