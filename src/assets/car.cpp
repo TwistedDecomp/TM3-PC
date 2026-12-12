@@ -72,7 +72,8 @@ void loadCar(CarModel& s, const Bytes& bytes, const std::string& name) {
             int kind = int8_t(f.u8(p + 23));
             if (kind == 5 && (name == "SWEET" || name == "OUTLAW"))
                 continue;
-            vec3 pivot = f.u8(p + 22) ? f.point(p + 16) : vec3(0);
+            vec3 origin = f.point(p + 16);
+            vec3 pivot = f.u8(p + 22) ? origin : vec3(0);
             p += damage * 8;
             size_t first = f.u16(p), count = f.u16(p + 2), start = f.u16(p + 4), n = f.u16(p + 6);
             require(first + count <= nf && start + n <= nv, "Invalid CAR part");
@@ -105,7 +106,7 @@ void loadCar(CarModel& s, const Bytes& bytes, const std::string& name) {
             if ((name == "MINION" || name == "DARKSIDE") && kind >= 4)
                 kind = 2;
             auto& ranges = damage ? s.damagedParts : s.parts;
-            ranges.push_back({begin, s.car.size() - begin, pivot, kind});
+            ranges.push_back({begin, s.car.size() - begin, pivot, kind, origin});
         }
     }
     // Missing wheel parts borrow the other wheel on the axle, then the

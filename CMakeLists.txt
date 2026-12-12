@@ -21,6 +21,7 @@ add_library(tm3core
   src/audio/music.cpp
   src/game/ai/pursuit.cpp
   src/game/battle/combat.cpp
+  src/game/battle/debris.cpp
   src/game/battle/detonation.cpp
   src/game/battle/specials.cpp
   src/game/battle/match.cpp

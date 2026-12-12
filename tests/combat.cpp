@@ -38,7 +38,20 @@ void testCombat() {
     expect(other.vitals.health == hp && combat.shots.empty(), "terrain occludes shots");
     expect(!player.inventory.ammo[Power] && player.inventory.selected == Napalm,
            "automatic slot change");
-    combat.explode(other);
+    scene.models[0].car.resize(3);
+    scene.models[0].car[0].position = {15, 80, 0};
+    scene.models[0].damagedParts.push_back({0, 3, {}, -1, {0, 80, 0}});
+    other.velocity = {};
+    combat.explode(scene, other);
+    expect(combat.debris.size() == 1 && combat.debris[0].position.y == 80 &&
+               combat.debris[0].velocity.y > 0,
+           "damaged part launched at CAR origin");
+    scene.collision.push_back(
+        {{0, 1, 0}, {{{-5000, 0, 5000}, {5000, 0, 5000}, {5000, 0, -5000}, {-5000, 0, -5000}}}, 4});
+    auto before = combat.bursts.size();
+    for (int i = 0; i < 180; ++i)
+        combat.advanceDebris(scene);
+    expect(combat.debris.empty() && combat.bursts.size() == before + 2, "debris hits terrain");
     expect(combat.sounds.back().sample == 21, "destruction sound");
     for (int i = 0; i < 30; ++i)
         combat.beginFrame();

@@ -73,12 +73,6 @@ void Combat::beginFrame() {
     std::erase_if(fragments, [](Fragment& f) { return ++f.age >= 150; });
     std::erase_if(bursts, [](Burst& b) { return ++b.age >= 30; });
 }
-void Combat::explode(const Driver& d) {
-    auto point = d.position + vertical * 90.f;
-    bursts.push_back({point, 360});
-    bursts.push_back({point + vertical * 140.f, 260});
-    sounds.push_back({21, 1100, point});
-}
 void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Controls input) {
     auto& d = drivers[index];
     auto& model = s.models[d.model];

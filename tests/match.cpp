@@ -4,6 +4,15 @@
 using namespace tm3;
 
 void testMatch() {
+    Messages messages;
+    for (auto line : {"A", "B", "C", "D"})
+        messages.push(line);
+    expect(messages.lines().size() == 3 && messages.lines().front() == "B", "HUD row limit");
+    for (int i = 0; i < 119; ++i)
+        messages.step();
+    expect(messages.lines().front() == "B", "HUD remains for two seconds");
+    messages.step();
+    expect(messages.lines().front() == "C", "HUD advances one row");
     Navigation nav;
     nav.nodes.resize(4);
     for (auto& node : nav.nodes)

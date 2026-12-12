@@ -105,12 +105,32 @@ void buildHud(Mesh& mesh, const Scene& s, const Match& match, glm::vec2 viewport
             bar(mesh, glm::vec2(33, 48) + radar, {2, 2}, s.models[t.model].radarColor);
         }
     }
+    const auto& messages = match.messages.lines();
+    float panelWidth = 0;
+    for (auto line : messages)
+        if (line.size() * 6 + 108 < w - 16)
+            panelWidth = std::max(panelWidth, float(line.size() * 6 + 4));
+    if (panelWidth) {
+        glm::vec2 size{panelWidth, messages.size() * 8.f + 2};
+        bar(mesh, {101, 13}, size + 2.f, vec3(.8f));
+        bar(mesh, {102, 14}, size, vec3(.04f));
+        float y = 16;
+        for (auto line : messages) {
+            if (line.size() * 6 + 108 >= w - 16)
+                continue;
+            label(mesh, s.hudSmall, {104 + 3.f * line.size(), y}, line);
+            y += 8;
+        }
+    }
     if (match.outcome != Outcome::Playing) {
         bar(mesh, viewport * .5f - glm::vec2(75, 16), {150, 32}, vec3(.04f));
         label(mesh, s.hudSmall, viewport * .5f - glm::vec2(0, 10),
               match.outcome == Outcome::Victory ? "VICTORY" : "DEFEAT");
         label(mesh, s.hudSmall, viewport * .5f + glm::vec2(0, 4), "R OR START TO RESTART");
-    } else if (!d.vitals.alive())
-        label(mesh, s.hudSmall, viewport * .5f, "RESPAWNING");
+    } else if (!d.vitals.alive()) {
+        auto at = glm::vec2(w * .5f, h - 24);
+        bar(mesh, at - glm::vec2(48, 4), {96, 14}, vec3(.04f));
+        label(mesh, s.hudSmall, at, "RESPAWN IN " + std::to_string((d.vitals.respawn + 59) / 60));
+    }
 }
 } // namespace tm3

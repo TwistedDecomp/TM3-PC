@@ -15,10 +15,19 @@ struct Fragment {
     vec3 center, velocity;
     int age = 0;
 };
+struct Debris {
+    size_t model;
+    MeshRange range;
+    glm::mat3 basis;
+    vec3 offset, position, previous, velocity, axis;
+    float spin, radius;
+    int traceDelay, age = 0;
+};
 struct Burst {
     vec3 position;
     float radius;
     int age = 0;
+    int sequence = 0;
 };
 struct SoundEvent {
     int sample, pitch;
@@ -39,6 +48,9 @@ struct Combat {
     void detonate(Scene&, std::span<Driver>);
     void update(Scene&, std::span<Driver>);
     void damageObject(Scene&, int entry, int damage, vec3 point);
-    void explode(const Driver&);
+    uint32_t debrisSeed = 1;
+    std::vector<Debris> debris;
+    void explode(const Scene&, const Driver&);
+    void advanceDebris(const Scene&);
 };
 } // namespace tm3

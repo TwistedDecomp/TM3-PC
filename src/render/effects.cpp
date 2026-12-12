@@ -71,7 +71,7 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera
              light.sprite);
     }
     for (auto& b : combat.bursts) {
-        auto& seq = s.effects[b.radius < 50 ? 2 : 0];
+        auto& seq = s.effects[b.radius < 50 ? 2 : b.sequence];
         if (seq.empty())
             continue;
         auto frame = seq[seq.size() * b.age / 30];

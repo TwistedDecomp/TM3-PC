@@ -12,10 +12,10 @@ Match::Match(const Scene& s)
 void Match::restart(Scene& scene) {
     for (auto& obj : scene.objects)
         obj.damage = 0;
+    size_t next = drivers.front().spawn + 1;
+    *this = Match(scene);
     if (drivers.size() == 1)
-        drivers.front().reset(scene, drivers.front().spawn + 1);
-    else
-        *this = Match(scene);
+        drivers.front().reset(scene, next);
 }
 int Match::opponents() const {
     return std::count_if(drivers.begin() + 1, drivers.end(), [](auto& d) { return d.vitals.alive(); });
@@ -37,7 +37,9 @@ size_t Match::safestSpawn(const Scene& s) const {
 }
 void Match::step(Scene& s, Controls input) {
     collected = respawned = teleported = false;
+    messages.step();
     combat.beginFrame();
+    combat.advanceDebris(s);
     if (outcome != Outcome::Playing)
         return;
     auto& player = drivers.front();
@@ -68,7 +70,23 @@ void Match::step(Scene& s, Controls input) {
             --d.frozen;
             controls = {};
         }
+        auto energy = d.transmission.energy;
+        if (!i) {
+            if (!energy && controls.turbo && !turboHeld)
+                messages.push("NO TURBO ENERGY");
+            turboHeld = controls.turbo;
+            if (controls.secondary && !d.triggerHeld && !d.inventory.ammo[d.inventory.selected])
+                messages.push("EMPTY INVENTORY");
+            if (controls.jump && !d.jumpHeld) {
+                if (d.specialEnergy < 400)
+                    messages.push("LOW SPECIAL ENERGY");
+                else if (d.suspension.grounded < 3)
+                    messages.push("TOO FEW GROUNDED WHEELS");
+            }
+        }
         d.step(s, controls);
+        if (!i && energy && !d.transmission.energy)
+            messages.push("TURBO DEPLETED");
         for (auto& portal : s.portals) {
             if (!d.touches(s, portal.origin, portal.radius))
                 continue;
@@ -92,8 +110,12 @@ void Match::step(Scene& s, Controls input) {
         combat.fire(s, drivers, i, controls);
         if (d.fallen)
             d.vitals.damage(d.vitals.health);
-        if (pickups.collect(s, d, drivers.size(), active) && i == 0)
-            collected = true;
+        if (pickups.collect(s, d, drivers.size(), active)) {
+            if (i == 0)
+                collected = true;
+            else
+                combat.sounds.push_back({5, 2000, d.position});
+        }
     }
     combat.update(s, drivers);
     for (auto entry : combat.destroyed)
@@ -108,8 +130,13 @@ void Match::step(Scene& s, Controls input) {
         }
     }
     for (size_t i = 0; i < drivers.size(); i++)
-        if ((living & (1u << i)) && !drivers[i].vitals.alive())
-            combat.explode(drivers[i]);
+        if ((living & (1u << i)) && !drivers[i].vitals.alive()) {
+            combat.explode(s, drivers[i]);
+            if (!i)
+                messages.push(player.vitals.eliminated() ? "NO LIVES LEFT"
+                              : player.vitals.reserves   ? "2 LIVES LEFT"
+                                                         : "ONE LIFE LEFT");
+        }
     target = selectTarget(drivers, 0, input.lookBack);
     if (player.vitals.eliminated())
         outcome = Outcome::Defeat;

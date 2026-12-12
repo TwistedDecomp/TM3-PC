@@ -237,6 +237,14 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
             drawRange(vp * local, starts[driver.model] + part.first, part.count);
         }
     }
+    glUniform1f(light, .875f);
+    for (const auto& piece : match.combat.debris) {
+        glUniform1i(layer, piece.model + 1);
+        auto world = glm::translate(glm::mat4(1), piece.position) * glm::mat4(piece.basis);
+        world = glm::rotate(world, piece.age * Driver::dt * piece.spin, piece.axis);
+        drawRange(vp * glm::translate(world, piece.offset), starts[piece.model] + piece.range.first,
+                  piece.range.count);
+    }
     float scale = std::min(width / 320.f, height / 240.f);
     glUniform1i(layer, 0);
     glUniform1f(light, 1);

@@ -7,7 +7,7 @@ The Linux build launches into Hollywood with two computer drivers. A round ends 
 | System | Available | Remaining work |
 | --- | --- | --- |
 | Driving | CAR ratios and contact dimensions, four terrain probes, material friction, wheel travel, ramp launches, jumps, wall sliding | Match contact forces and handling against retail |
-| Vehicle life | CAR health, damage, repairs, damaged meshes, reserve lives, ram and projectile damage, destruction bursts and five-second respawn | Part debris and exact impulses |
+| Vehicle life | CAR health, damage, repairs, damaged meshes, reserve lives, ram and projectile damage, per-part debris and five-second respawn | Exact impact points and impulses |
 | Combat and pickups | Health, ammo and turbo pickups, inventory, firing, 16 vehicle specials, detonation and impact effects | Exact item behavior and multi-stage linked pickups |
 | Opponents | Two CPU drivers, directed navigation, pursuit, obstacle recovery, CAR action weights | Tactical driving and pickup routing |
 | Level | Textured Hollywood terrain, sign destruction, both teleporters, 27 billboard effects | Original fragment motion, phase and blend details |
@@ -24,6 +24,8 @@ The media check drives Warthog for ten seconds from every Hollywood spawn with s
 ## Vehicle state and inventory
 
 Normal difficulty uses CAR health rows 1 and 2 for the player and computer drivers. The renderer switches to the second geometry range below half health. Falls and vehicle impacts apply damage. Tests inject nonlethal hits, healing and repeated deaths. Reserves start at two. Manual spawn changes reset solo preview state.
+
+Destruction launches the damaged CAR parts from their authored origins with the vehicle’s velocity. The port uses the vehicle center for the initial blast and a separate random stream for debris. Parts burst on terrain contact. The three-row message panel reports reserve lives, depleted turbo and unavailable actions. A separate countdown below the explosion shows the respawn delay.
 
 Hollywood has 33 unlinked pickup records. The right panel shows the selected slot, quantity and rotating terrain model. The model projection is approximate. The inventory supports collection, selection and firing. Health timers use the normal difficulty multiplier. Linked items become available when their owning object reaches its empty state. Multi-stage and deferred transitions outside Hollywood are pending.
 

@@ -84,7 +84,8 @@ void Driver::reset(const Scene& s, size_t slot, size_t modelIndex) {
 }
 
 void Driver::step(const Scene& s, Controls controls) {
-    iconAngle = std::remainder(iconAngle + 2 * dt, 2 * std::numbers::pi_v<float>);
+    iconAngle = std::remainder(iconAngle + 34 * (2 * std::numbers::pi_v<float> / 4096),
+                               2 * std::numbers::pi_v<float>);
     const auto& car = s.models[model].vehicle;
     int angle = (controls.steer * 0x998000 + 0x20000) >> 18;
     float target = angle * (2 * std::numbers::pi_v<float> / 4096);

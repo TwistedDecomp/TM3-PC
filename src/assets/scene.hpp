@@ -36,6 +36,7 @@ struct Part {
     size_t first, count;
     vec3 pivot;
     int kind;
+    vec3 origin{};
 };
 struct MeshRange {
     size_t first = 0, count = 0;

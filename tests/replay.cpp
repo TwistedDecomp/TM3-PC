@@ -86,6 +86,9 @@ void replay(Scene& scene, SDL_Joystick* stick) {
                        actual.secondary == input.secondary,
                    "input mismatch");
             match.step(scene, actual);
+            if (before && !match.drivers.front().vitals.alive())
+                expect(!match.messages.lines().empty() && !match.combat.debris.empty(),
+                       "player destruction");
             pickups += match.collected;
             respawns += match.respawned;
             damage += std::max(0, before - match.drivers.front().vitals.health);
@@ -114,7 +117,8 @@ void replay(Scene& scene, SDL_Joystick* stick) {
         expect(pad.action(event) == Action::Respawn, "restart input");
         match.restart(scene);
         expect(match.outcome == Outcome::Playing && match.opponents() == 2 &&
-                   match.drivers[0].vitals.reserves == 2 && match.combat.shots.empty(),
+                   match.drivers[0].vitals.reserves == 2 && match.combat.shots.empty() &&
+                   match.combat.debris.empty() && match.messages.lines().empty(),
                "clean restart");
     }
 }
