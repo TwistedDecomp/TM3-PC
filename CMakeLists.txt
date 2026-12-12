@@ -21,6 +21,7 @@ add_library(tm3core
   src/audio/music.cpp
   src/game/ai/pursuit.cpp
   src/game/ai/actions.cpp
+  src/game/battle/arcs.cpp
   src/game/battle/combat.cpp
   src/game/battle/commands.cpp
   src/game/battle/contact.cpp
@@ -68,6 +69,7 @@ if(BUILD_TESTING)
     tests/audio.cpp
     tests/combat.cpp
     tests/commands.cpp
+    tests/arcs.cpp
     tests/rain.cpp
     tests/standard.cpp
     tests/specials.cpp

@@ -43,8 +43,6 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
         auto heading = glm::normalize(glm::cross(d.up, glm::cross(d.forward(), d.up)));
         d.pendingImpulse += heading * (rear ? -4096.f : 4096.f);
     }
-    if (name == "OUTLAW")
-        start(Effect::Arc, 90);
     if (name == "THUMPER")
         start(Effect::Wave, 15);
     int pitch = name == "AXEL"                         ? 0x3ac
@@ -66,7 +64,6 @@ void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
         }
         if (kind != Effect::Vortex && kind != Effect::Blast && kind != Effect::Ring)
             effect.position = owner.position;
-        auto pos = effect.position + up * 65.f;
         if (!effect.age && (kind == Effect::Blast || kind == Effect::Ring))
             combat.sounds.push_back({26, 1200, effect.position});
         ++effect.age;
@@ -113,16 +110,6 @@ void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
                     if (effect.age == effect.duration)
                         ringHit(d, axis, dist, 800);
                 }
-                break;
-            case Effect::Arc:
-                if (dist <= 2048 && !trace(s, pos, d.position + up * 60.f).found) {
-                    effect.touched |= 1u << i;
-                    if (consoleTick) {
-                        d.vitals.damage(10);
-                        d.velocity.y += 54;
-                    }
-                } else
-                    effect.touched &= ~(1u << i);
                 break;
             default:
                 break;

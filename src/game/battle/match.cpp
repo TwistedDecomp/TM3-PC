@@ -132,7 +132,7 @@ void Match::step(Scene& s, Controls input) {
                 combat.freeze(s, drivers, i);
             if (action == Command::Rear) {
                 auto slot = d.inventory.selected;
-                if (slot > Mortar && slot != Special)
+                if (slot == Radar || slot == Eye || slot == Dummy)
                     messages.push("WEAPON DOESN'T FIRE");
                 else if (!d.inventory.ammo[slot])
                     messages.push("NONE IN INVENTORY");

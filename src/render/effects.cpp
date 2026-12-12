@@ -72,6 +72,14 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera
         auto tint = vec3(part.sequence == 2 || part.sequence == 5 ? .5f : 1.f);
         quad(mesh, part.position, right * size, up * size, tint, frame);
     }
+    if (!s.effects[4].empty()) {
+        for (auto& node : combat.arcs) {
+            float a = (node.age / 2) * glm::radians(-22.5f);
+            auto x = right * std::cos(a) + up * std::sin(a), y = up * std::cos(a) - right * std::sin(a);
+            quad(mesh, node.position, x * 80.f, y * 80.f, vec3(1),
+                 s.effects[4][node.age / 6 % s.effects[4].size()]);
+        }
+    }
     for (auto& part : combat.streams) {
         bool flame = part.kind == Effect::Flame;
         auto& seq = flame ? s.effects[0] : s.effectSprites[2];

@@ -144,6 +144,8 @@ void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t inde
         shots.push_back(
             {source, {}, {}, int(index), -1, Remote, 0, std::numeric_limits<int>::max(), 0, 0, 0, -2});
         sounds.push_back({20, 0x366, source});
+    } else if (slot == Ship || slot == Lightning || (slot == Special && model.name == "OUTLAW")) {
+        startArc(*this, s, d, slot);
     } else if (slot == Special) {
         beginSpecial(*this, model, d, index, rear);
         launchSpecial(*this, s, d, target, rear);
@@ -182,6 +184,7 @@ void Combat::damageObject(Scene& scene, int entry, int damage, vec3 point) {
 void Combat::update(Scene& s, std::span<Driver> drivers) {
     updateFire(s, drivers);
     updateSpecials(*this, s, drivers);
+    advanceArcs(*this, s, drivers);
     if (!(tick & 1))
         updateStreams(*this, s, drivers);
     for (auto& shot : shots) {

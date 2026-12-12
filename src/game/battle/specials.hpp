@@ -3,7 +3,7 @@
 #include <span>
 namespace tm3 {
 struct Combat;
-enum class Effect { Drill, Ring, Blast, Vortex, Flame, Lunge, Arc, Wave };
+enum class Effect { Drill, Ring, Blast, Vortex, Flame, Lunge, Wave };
 struct SpecialEffect {
     Effect kind;
     int owner;

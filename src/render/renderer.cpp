@@ -322,6 +322,18 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
         glDisable(GL_BLEND);
     }
     glDisable(GL_DEPTH_TEST);
+    if (match.combat.arcFlash) {
+        // Approximate the white map effect overlay with a low-opacity tint.
+        dynamicMesh.clear();
+        for (int k : {0, 1, 2, 2, 1, 3})
+            dynamicMesh.push_back({vec3((k & 1) ? 1 : -1, (k & 2) ? 1 : -1, 0), {}, vec3(1), ~0u});
+        uploadDynamic();
+        glEnable(GL_BLEND);
+        glBlendColor(0, 0, 0, .15f);
+        glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA);
+        drawRange(glm::mat4(1), 0, 6);
+        glDisable(GL_BLEND);
+    }
     buildHud(dynamicMesh, s, match, glm::vec2(width, height) / scale);
     uploadDynamic();
     drawRange(glm::ortho(0.f, width / scale, height / scale, 0.f), 0, dynamicMesh.size());

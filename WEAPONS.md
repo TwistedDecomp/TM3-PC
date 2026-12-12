@@ -21,8 +21,8 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Mortar | 0 / 10 | 500 direct damage, delayed lateral tracking, high arc and slow ring | Falloff and lift |
 | Radar | 0 / 10 | Inventory only | Level-specific beam logic |
 | Eye | 0 / 10 | Inventory only | Marker and beam logic |
-| Spaceship | 0 / 10 | Inventory only | Level-specific activation |
-| Lightning | 0 / 10 | Inventory only | Map activation and arcs |
+| Spaceship | 0 / 10 | Six Hangar 18 nodes, damage, lift and height gate tested | Linked pickup access and lighting |
+| Lightning | 0 / 10 | Map nodes, height gate and activation tested | Linked pickup access and screen tint |
 
 `tests/standard.cpp` checks the nine other standard items individually on synthetic terrain. It covers direct hits, cooldowns, steering, status changes, wall reflection, blast growth and contact triggers. Launch frames for all ten inventory items were inspected in Hollywood using a local test harness with the selected slot stocked. Napalm and Mortar impacts were also inspected. Each slot and the machine guns have a dedicated full Hollywood round in `tm3_arsenal`.
 
@@ -54,7 +54,7 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Mr. Grimm | Unguided skull | Impact |
 | Hammerhead | Forward and reverse launch, closing travel, physical contact and once per target tested | Eight-contact impulse distribution |
 | Minion | Freeze and three missiles | Spread, mounts and timing |
-| Outlaw | Alternate light parts, arc contact and wall occlusion tested | Arc motion and target selection |
+| Outlaw | Multiple ribbons, wall penetration, range cutoff, repeated damage and initial lift tested | Sound lifetime and visual alignment |
 | Roadkill | Tumbling projectile with blast ring | Contact effects |
 | Spectre | Direct hit beyond wall tested | Tracking and impact effect |
 | Sweet Tooth | Rotating head, alternating CAR parts, second press and impact beyond wall tested | Launch, explosion geometry and blending |
@@ -62,6 +62,12 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Warthog | Three mounts with red, white and blue trails. Volley and age damage tested | Spread and individual steering |
 | Darkside | Freeze plus forward stream. Frozen and burning target checked | Exact spacing and launch offset |
 | Primeval | Three projectiles | Separation and target tracking |
+
+### Electrical effects
+
+`tests/arcs.cpp` covers multiple targets, re-entry, idle ribbons, expiry, driver death and the two map variants. Outlaw connects within 2048 units using the largest component plus half the middle and a quarter of the smallest. The map variants can catch the player who triggered them. Spaceship reaches 6144 units and Lightning reaches 8192. A new target must be below a map node.
+
+`--check` loads the actual map pickups into an isolated inventory and tests activation and expiry. A separate local harness placed cars close to the nodes. Visual checks covered Outlaw in Hollywood, Spaceship in Hangar 18 and Lightning in CKSHOUSE. Some pickups are linked to destructible objects. Natural collection through every scenery transition is still pending.
 
 ### Streams and waves
 

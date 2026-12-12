@@ -144,11 +144,13 @@ void testSpecials() {
     expect(target.vitals.health < 4096 && target.velocity.z < 0, "Thumper waves hit and push");
     start("OUTLAW");
     advance(2);
-    expect(target.vitals.health == 4086 && combat.specials.at(0).touched == 2, "Outlaw arc connects");
+    expect(target.vitals.health == 4086 && combat.arcs.at(0).links.at(0).target == 1,
+           "Outlaw arc connects");
     s.collision.push_back(
         {{0, 0, 1}, {{{-500, 0, -320}, {500, 0, -320}, {500, 500, -320}, {-500, 500, -320}}}, 4});
     advance(2);
-    expect(target.vitals.health == 4086 && !combat.specials.at(0).touched, "wall breaks Outlaw arc");
+    expect(target.vitals.health == 4076 && combat.arcs.at(0).links.at(0).target == 1,
+           "Outlaw arc keeps its target through a wall");
     volley("SPECTRE", {15});
     advance(12);
     expect(target.vitals.health == 3696, "Spectre passes wall");

@@ -1,4 +1,5 @@
 #pragma once
+#include "game/battle/arcs.hpp"
 #include "game/battle/streams.hpp"
 #include "game/drive.hpp"
 #include <span>
@@ -64,6 +65,8 @@ struct Combat {
     void impact(Scene&, Shot&, Driver*, const Hit&);
     std::vector<SpecialEffect> specials;
     std::vector<StreamSegment> streams;
+    std::vector<ArcNode> arcs;
+    bool arcFlash = false;
     uint32_t effectSeed = 1;
     int randomEffect();
     void ignite(Driver&);

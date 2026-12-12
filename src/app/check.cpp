@@ -26,6 +26,40 @@ void checkSound(const Bytes& bank, EngineSound settings) {
     }
 }
 
+void checkArcPickups(Scene& s) {
+    for (auto& item : s.pickupSpawns) {
+        if (item.kind != 5 && item.kind != 13)
+            continue;
+        bool ship = item.kind == 13;
+        auto count = std::count_if(s.targets.begin(), s.targets.end(),
+                                   [&](auto& target) { return target.kind == (ship ? 5 : 3); });
+        if (!count || (ship && count != 6) || s.effects[4].empty() || s.effectSprites[3].empty())
+            throw std::runtime_error("Missing map arc targets or textures");
+        Driver driver;
+        driver.reset(s, 0);
+        driver.inventory.ammo.fill(0);
+        if (!driver.inventory.collect(item.kind, item.amount) ||
+            driver.inventory.selected != (ship ? Ship : Lightning))
+            throw std::runtime_error("Invalid map pickup");
+        Combat combat;
+        Controls fire;
+        fire.secondary = true;
+        std::span<Driver> solo(&driver, 1);
+        combat.fire(s, solo, 0, fire);
+        if (combat.arcs.size() != size_t(count))
+            throw std::runtime_error("Missing map activation");
+        for (int i = 0; i < 182; ++i) {
+            combat.beginFrame();
+            combat.update(s, solo);
+            for (auto& node : combat.arcs)
+                for (auto& link : node.links)
+                    if (!std::isfinite(glm::length(link.end)))
+                        throw std::runtime_error("Invalid ribbon endpoint");
+        }
+        if (!combat.arcs.empty() || combat.arcFlash)
+            throw std::runtime_error("Map arc did not expire");
+    }
+}
 void checkDriving(const Scene& s) {
     Driver d;
     Camera camera;
@@ -174,7 +208,8 @@ void check(Disc& disc) {
         fire.secondary = true;
         std::span<Driver> solo(&driver, 1);
         combat.fire(s, solo, 0, fire);
-        if ((combat.shots.empty() && combat.specials.empty()) || combat.sounds.empty())
+        if ((combat.shots.empty() && combat.specials.empty() && combat.arcs.empty()) ||
+            combat.sounds.empty())
             throw std::runtime_error("Missing special attack");
         for (int tick = 0; tick < 180; ++tick) {
             combat.beginFrame();
@@ -183,6 +218,7 @@ void check(Disc& disc) {
                 if (!std::isfinite(glm::length(shot.position)))
                     throw std::runtime_error("Invalid special effect");
         }
+        checkArcPickups(s);
         checkDriving(s);
         if (i == 0)
             checkHollywood(s);

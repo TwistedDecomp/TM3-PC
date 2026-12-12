@@ -90,6 +90,14 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
             s.spawns.push_back({pos, dir});
     }
 
+    for (unsigned i = 0; i < 128; ++i) {
+        size_t point = base + 0x2400 + 8 * i;
+        auto kind = f.u8(point + 6);
+        if (!kind)
+            break;
+        s.targets.push_back({f.point(point), kind, f.u8(point + 7)});
+    }
+
     // rebaseTileMap: walk variable-length sections in their on-disc order.
     size_t cells = h + 44, count = f.u16(h), packets = f.u16(h + 2), vertices = f.u32(h + 4);
     size_t objects = cells + 56 * count;

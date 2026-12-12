@@ -29,6 +29,10 @@ struct Face {
     uint8_t surface = 0;
     int entry = -1;
 };
+struct MapTarget {
+    vec3 position;
+    uint8_t kind, entry;
+};
 struct Spawn {
     vec3 position, direction;
 };
@@ -102,6 +106,7 @@ struct Scene {
     std::vector<Billboard> billboards;
     size_t fixedVertices = 0;
     std::vector<Spawn> spawns;
+    std::vector<MapTarget> targets;
 };
 Scene loadScene(Disc& disc, size_t world, size_t car, bool battle = false);
 void loadEffects(Scene&, const Bytes&);

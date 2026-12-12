@@ -67,22 +67,20 @@ void drawSpecials(Mesh& mesh, const Scene& s, const Match& match, const Camera& 
             }
         } else if (effect.kind == Effect::Ring || effect.kind == Effect::Blast) {
             drawRing(mesh, s, effect);
-        } else if (effect.kind == Effect::Arc) {
-            for (size_t i = 0; i < match.drivers.size(); i++)
-                if (effect.touched & (1u << i)) {
-                    auto end = match.drivers[i].position + up * 80.f;
-                    auto prev = center;
-                    for (int j = 1; j <= 15; j++) {
-                        auto p = glm::mix(center, end, j / 15.f);
-                        if (j < 15)
-                            p += vertical * (48 * std::sin(j * 8.5f + effect.age)) +
-                                 right * (40 * std::cos(j * 2.f + effect.age));
-                        strip(mesh, prev, p, right * 6.f, {.3f, .6f, 1});
-                        strip(mesh, prev, p, vertical * 5.f, {.4f, .8f, 1});
-                        prev = p;
+        }
+    }
+    if (!s.effectSprites[3].empty()) {
+        auto tex = s.effectSprites[3].front();
+        for (auto& node : combat.arcs)
+            for (auto& link : node.links)
+                for (int i = 1; i < link.count; ++i) {
+                    auto a = link.points[i - 1], b = link.points[i];
+                    vec3 points[]{a, i == 1 ? a : a + link.edge, b, b + link.edge};
+                    for (int k : {0, 1, 2, 2, 1, 3}) {
+                        auto uv = tex.uv + tex.size * glm::vec2(k & 1, k >> 1) - .5f;
+                        mesh.push_back({points[k], uv, vec3(1), tex.texture});
                     }
                 }
-        }
     }
     for (auto& d : match.drivers) {
         if (!d.vitals.alive() || (!d.model && camera.view == View::InCar))

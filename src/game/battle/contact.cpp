@@ -3,14 +3,14 @@
 #include <cmath>
 #include <numbers>
 namespace tm3 {
-namespace {
-constexpr float turn = 2 * std::numbers::pi_v<float> / 4096;
 int distance3D(vec3 delta) {
-    // Approximation used for the drill release test.
+    // approximateDistance3D weights the three sorted components.
     std::array<int, 3> v{std::abs(int(delta.x)), std::abs(int(delta.y)), std::abs(int(delta.z))};
     std::sort(v.begin(), v.end());
     return v[2] + v[1] / 2 + v[0] / 4;
 }
+namespace {
+constexpr float turn = 2 * std::numbers::pi_v<float> / 4096;
 bool frontFace(const Scene& scene, const Driver& source, const Driver& other) {
     auto& bounds = scene.models[source.model].extent;
     auto right = glm::normalize(glm::cross(source.forward(), source.up));
