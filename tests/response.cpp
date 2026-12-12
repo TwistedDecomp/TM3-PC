@@ -54,7 +54,7 @@ void testResponse() {
     d.inventory.ammo[Remote] = 1;
     d.inventory.selected = Remote;
     combat.fire(scene, {&d, 1}, 0, {.secondary = true});
-    expect(combat.shots.front().position == vec3(9, 0, 143),
+    expect(combat.shots.front().position == vec3(9, 4, 143),
            "remote uses the midpoint of rear contacts four and five");
 
     d = {};

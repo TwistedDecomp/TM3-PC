@@ -26,6 +26,12 @@ void Combat::advanceRicochet(Scene& s, Shot& shot, std::span<Driver> cars) {
     // complete 30 Hz segment, even when that segment crosses several faces.
     if (shot.age++ & 1)
         return;
+    if (shot.pendingVehicle >= 0) {
+        shot.position = shot.hitPosition;
+        impact(s, shot, &cars[shot.pendingVehicle], {});
+        shot.age = shot.duration;
+        return;
+    }
     auto start = consoleVector(shot.position);
     auto velocity = consoleVector(shot.velocity);
     auto end = start + scaleQ12(velocity, 136);
@@ -33,11 +39,11 @@ void Combat::advanceRicochet(Scene& s, Shot& shot, std::span<Driver> cars) {
     glm::ivec3 normal{};
     int collisions = 0;
     while (true) {
-        auto hit = trace(s, worldVector(start), worldVector(end));
+        auto hit = traceMapSegment(s, worldVector(start), worldVector(end));
         if (!hit.found)
             break;
         normal = consoleVector(hit.normal * 4096.f);
-        end = reflectedEnd(start, end, hit, normal);
+        end = normal == glm::ivec3{} ? start : reflectedEnd(start, end, hit, normal);
         if (++collisions >= 4 || hit.material == 7) {
             shot.position = worldVector(end);
             impact(s, shot, nullptr, {});
@@ -62,22 +68,23 @@ void Combat::advanceRicochet(Scene& s, Shot& shot, std::span<Driver> cars) {
     int spin = (std::max(0, speed - 1024) / 1024) * 64 + 32;
     shot.ricochetAngle = (shot.ricochetAngle + spin) & 4095;
 
+    if (outsideMap(s, shot.contactCenter)) {
+        impact(s, shot, nullptr, {});
+        shot.age = shot.duration;
+        return;
+    }
+
     // recordProjectileVehicleContact accepts the grid's sphere overlap
     // outright and records the vehicle transform as the impact location.
     for (size_t i = 0; i < cars.size(); ++i) {
         auto& car = cars[i];
-        if (!car.vitals.alive() || (int(i) == shot.owner && shot.age < 32))
+        if (!car.vitals.alive() || (int(i) == shot.owner && shot.age / 2 + 1 < 16))
             continue;
         if (!car.touches(s, shot.contactCenter, 80))
             continue;
-        shot.position = car.position;
-        impact(s, shot, &car, {});
-        shot.age = shot.duration;
+        shot.pendingVehicle = int(i);
+        shot.hitPosition = worldVector(consoleVector(car.bodyOrigin()));
         return;
-    }
-    if (std::abs(end.x) > 32767 || std::abs(end.z) > 32767 || std::abs(end.y) > 16384) {
-        impact(s, shot, nullptr, {});
-        shot.age = shot.duration;
     }
 }
 } // namespace tm3

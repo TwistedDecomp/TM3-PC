@@ -40,7 +40,7 @@ void updateStreams(Combat& combat, Scene& scene, std::span<Driver> cars) {
         int damage = flame ? 4 : 16;
         auto previous = part.position;
         part.position += part.step;
-        auto hit = trace(scene, previous, part.position);
+        auto hit = traceMapSegment(scene, previous, part.position);
         if (hit.found) {
             combat.damageObject(scene, hit.entry, damage, part.position);
             return true;

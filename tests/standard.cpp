@@ -47,11 +47,9 @@ void testStandard() {
                    sound.kind == SoundKind::Projectile && sound.voice &&
                    sound.voice == c.shots.front().voice,
                "projectile pitch, volume and sound owner");
-        if (slot != Ricochet) {
-            advance(3);
-            expect(c.shots.at(0).pendingVehicle == 1 && target.vitals.health == target.vitals.maximum,
-                   "first segment records contact before resolving it");
-        }
+        advance(slot == Ricochet ? 2 : 3);
+        expect(c.shots.at(0).pendingVehicle == 1 && target.vitals.health == target.vitals.maximum,
+               "first segment records contact before resolving it");
         advance(1);
         expect(c.shots.empty() && target.vitals.maximum - target.vitals.health == damage[slot],
                "direct hit base damage");
@@ -114,7 +112,7 @@ void testStandard() {
     car.vehicle.lengthAdjustment = 2048;
     fire(Remote, {0, 0, -1000});
     auto p = c.shots.at(0).position;
-    expect(p == vec3(4, 0, 116) && c.active(0, Remote), "Remote uses adjusted rear contacts");
+    expect(p == vec3(4, 4, 116) && c.active(0, Remote), "Remote uses adjusted rear contacts");
     // The third elevation ends exactly on this wall. The debris uses the
     // first elevation of the third spoke, independently of the struck face.
     s.effects[0].resize(14);
@@ -151,9 +149,21 @@ void testStandard() {
            "outside Ricochet sphere");
     fire(Ricochet, {208, 0, -183});
     advance(1);
-    expect(c.shots.empty() && target.vitals.health == 3696 &&
-               c.sounds.back().position == target.position,
-           "Ricochet grid contact records vehicle origin");
+    auto recorded = target.position;
+    expect(c.shots.at(0).pendingVehicle == 1 && target.vitals.health == 4096,
+           "Ricochet records a pending sphere contact");
+    target.position.x += 500;
+    advance(2);
+    expect(c.shots.empty() && target.vitals.health == 3696 && c.sounds.back().position == recorded,
+           "Ricochet resolves at the saved vehicle origin on the next tick");
+
+    fire(Ricochet, recorded);
+    target.vitals.health = 400;
+    advance(1);
+    target.position.z -= 40;
+    advance(2);
+    expect(!target.vitals.alive() && target.fatalImpact == recorded,
+           "fatal Ricochet centers the wreck blast at the recorded contact");
 
     auto wall = [&](float z, bool back = false) {
         float x = back ? -500 : 500;
@@ -176,14 +186,20 @@ void testStandard() {
     advance(5);
     expect(player.vitals.health == player.vitals.maximum, "Ricochet owner grace");
     auto& shot = c.shots.at(0);
-    shot.age = 32;
+    shot.age = 28;
     shot.position = {0, 12, 0};
+    shot.velocity = {};
+    advance(2);
+    expect(!shot.pending(), "Ricochet still excludes owner on tick fifteen");
+    advance(2);
+    expect(shot.pendingVehicle == 0, "Ricochet accepts owner on tick sixteen");
     advance(1);
     expect(player.vitals.maximum - player.vitals.health == 400, "returning Ricochet damages owner");
 
     s.collision.resize(1);
     wall(-120);
     wall(-50, true);
+    s.collision.back().surface = 7;
     fire(Ricochet, {0, 0, -900});
     advance(1);
     expect(c.shots.at(0).position.z == -108, "Ricochet retraces through two opposing walls");
@@ -197,4 +213,11 @@ void testStandard() {
     fire(Ricochet, {0, 0, -900});
     advance(1);
     expect(c.shots.empty(), "fourth reflection resolves trapped Ricochet");
+
+    s.collision.resize(1);
+    s.missingTiles.set(33 * 64 + 32);
+    fire(Ricochet, {0, 0, -900});
+    c.shots.front().position.z = -1940;
+    advance(1);
+    expect(c.shots.empty(), "Ricochet stops with midpoint in a missing tile even when end is valid");
 }

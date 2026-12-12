@@ -18,15 +18,6 @@ int project(ivec3 v, ivec3 n) {
         sum += int64_t(v[i]) * n[i];
     return int((sum + 2048) >> 12);
 }
-// normalizeVec32To16 uses the full sum of squares and a truncated
-// reciprocal. The GTE's 16-bit normalization would discard the high bits.
-int length32(ivec3 v) {
-    int64_t sum = 0;
-    for (int i = 0; i < 3; ++i)
-        sum += int64_t(v[i]) * v[i];
-    return int(std::sqrt(double(sum)));
-}
-ivec3 direction(ivec3 v, int length) { return length ? scale(v, 0x40000000 / length, 18) : ivec3{}; }
 int accelerationScale(int mass) { return multiply(0x40000000 / mass, 0x2222, 18); }
 
 Vectors restPoints(const CarModel& car) {
@@ -44,15 +35,15 @@ Vectors restPoints(const CarModel& car) {
 ivec3 spring(ivec3 separation, ivec3 speed, int rest, bool suspension) {
     if (!suspension) {
         int length = length32(separation);
-        auto n = direction(separation, length);
+        auto n = direction32(separation, length);
         int damping = multiply(0x200, project(speed, n), 12);
         return scale(n, -8 * (length - rest) - damping);
     }
     int vertical = -8 * (separation.y - rest) - multiply(0x400, speed.y, 12);
     separation.y = speed.y = 0;
     int length = length32(separation), rate = length32(speed);
-    return ivec3(0, vertical, 0) + scale(direction(separation, length), -8 * length) +
-           scale(direction(speed, rate), -multiply(0x200, rate, 12));
+    return ivec3(0, vertical, 0) + scale(direction32(separation, length), -8 * length) +
+           scale(direction32(speed, rate), -multiply(0x200, rate, 12));
 }
 
 void applySprings(ContactResponse& response, const DriveSettings& settings, const Vectors& rest) {
@@ -115,8 +106,8 @@ void pose(ContactResponse& response, const Vectors& rest) {
     // Steering already contributes the yaw to both axles.
     front.x = 0;
     side.z = 0;
-    auto forward = worldVector(direction(front, length32(front)));
-    auto right = worldVector(direction(side, length32(side)));
+    auto forward = worldVector(direction32(front, length32(front)));
+    auto right = worldVector(direction32(side, length32(side)));
     auto up = glm::cross(right, forward);
     if (up.y <= 0 || front.z <= 0 || side.x <= 0) {
         response = {};

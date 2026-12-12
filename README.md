@@ -14,7 +14,7 @@ Hold Ctrl for machine guns and press F for the selected slot. Hold B to aim a se
 
 Drive Auger into an opponent head-on with the special active to catch and spin them on the drill. Hammerhead can lunge forward or backward. Close the gap during the lunge to deal special damage. Ramming adds damage on first contact based on how fast the cars move toward each other. Staying pressed against a car won’t repeat that damage.
 
-Recoil and impacts move the car body and wheels independently. When the body pitches or rolls, your gun mounts move with it. Power pushes a car in the direction of the hit. Ricochet launches it upward and can bounce between walls and come back at you. You are safe from your own shot for just over half a second.
+Recoil and impacts move the car body and wheels independently. When the body pitches or rolls, your gun mounts move with it. Power pushes a car in the direction of the hit. Ricochet launches it upward and can bounce between walls and come back at you. Your own Ricochet can hit you after half a second. Shots use the level’s collision map to check walls, road edges and breakable scenery.
 
 For Remote, Rain and Sweet Tooth’s special, release and press fire again while the panel reads DETONATE. Rain climbs and levels out. Watch its shadow and split it over an opponent to spread six fires across the ground. Remote drops behind your vehicle and can also detonate on contact with another car. Move clear of the blast before triggering it.
 
@@ -166,6 +166,7 @@ The application entry point, command-line options and preview loop live in `src/
 | `src/game/battle/combat.cpp`, `src/render/effects.cpp` | `src/vehicle_frame.c`, `src/weapon_tables_init.c`, `src/terrain_loader.c` |
 | `src/game/battle/ground.cpp` | `src/toggle_remote_bomb.c`, `src/entity_render.c`, `src/ground_effect_rays.c`, `src/trace_map_ground_height.c` |
 | `src/game/battle/rings.cpp`, `src/game/drive.cpp` | `src/ring_projectile_update.c`, `src/moving_area_effect_update.c`, `src/ring_contact_damage.c`, `src/collision_grid.c`, `src/vehicle_contact_setup.c` |
+| `src/game/physics/map_trace.cpp` | `src/map_segment_collision.c`, `src/intersect_segment_with_face.c`, `src/map_segment_projection.c`, `src/trace_map_ground_height.c` |
 | `src/game/battle/ricochet.cpp` | `src/ricochet_projectile.c`, `src/map_segment_collision.c`, `src/record_projectile_vehicle_contact.c` |
 | `src/game/battle/beams.cpp` | `src/grid_entity_update.c`, `src/map_target_strip.c`, `src/map_strip_update.c`, `src/strip_subdivision.c` |
 | `src/game/battle/debris.cpp` | `src/vehicle_explode.c`, `src/model_debris.c`, `include/debris_motion.h` |

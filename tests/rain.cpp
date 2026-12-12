@@ -148,4 +148,12 @@ void testRain() {
     combat.fire(s, drivers, 0, rear);
     expect(car.velocity == vec3{} && combat.shots[0].velocity.z > 0 && combat.shots[0].velocity.y > 0,
            "rear Rain retains lift and skips recoil");
+
+    prepare();
+    s.missingTiles.set(33 * 64 + 32);
+    combat.shots.push_back({{0, 220, -1010}, {1024, -2048, -512}, {}, 0, -1, Rain, 0, 240, 0, 0, 0, -5});
+    step(false);
+    step(false);
+    expect(combat.shots.empty() && combat.fires.at(0).position == vec3(34, 152, -1027),
+           "Rain ignites at the full step endpoint even on a missing tile");
 }

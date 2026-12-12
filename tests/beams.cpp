@@ -131,7 +131,7 @@ void testBeams() {
     expect(c.active(0, Eye) && carrier.inventory.ammo[Eye] == 2 && c.beams.empty(),
            "Eye first press arms");
     auto marker = c.shots.front().position;
-    expect(marker == vec3(-110, 0, 750), "marker follows road behind car");
+    expect(marker == vec3(-110, 4, 750), "marker follows road behind car");
     near.position = marker;
     carrier.position = {2500, 0, 1000};
     step(10);
@@ -139,7 +139,7 @@ void testBeams() {
     press();
     step(1);
     expect(!c.active(0, Eye) && carrier.inventory.ammo[Eye] == 1 && c.beams.size() == 1 &&
-               c.beams.front().step == vec3(-145, -78, 983),
+               c.beams.front().step == vec3(-145, -73, 983),
            "second press targets stored marker");
     step(3);
     expect(near.burning && near.vitals.health <= 3296 && !c.fires.empty(),

@@ -6,7 +6,7 @@ void Combat::impact(const Scene& s, Shot& shot, Driver* victim, const Hit& hit) 
     int kind = shot.variant;
     if (victim && kind != 16) {
         if (victim->takeDamage(shot.damage, shot.owner))
-            victim->fatalImpact = kind == 5 ? victim->position : p;
+            victim->fatalImpact = p;
     }
     if (kind == -1) {
         spawnParticle(s, p, 60, 2);

@@ -32,11 +32,17 @@ Slot 14 is a dummy entry in the reference. Slot 15 dispatches to the current veh
 
 `tests/standard.cpp` checks the first steering correction on a stationary target 1600 units to the right and 3000 ahead. Fire, Homing and Speed acquire lateral velocities of 448, 936 and 148. Power stays straight. Homing stops correcting when the target dies. Napalm and Mortar rotate one tick before velocity changes. The PC still derives the lateral axis from the projectile heading. Spread angles use the PC random stream.
 
+### Terrain contacts
+
+`map_segment_collision.c` scans columns toward the destination and follows each tile’s face list in order. `tests/map_trace.cpp` checks the signed edge test, a miss one unit outside a triangle, wide plane products, ties after Q12 division, traversal in both directions, inactive faces and missing tiles. The disc check reads Hollywood’s 3,044 collision indices and tests the sign before destruction, after destruction and on restart.
+
+A bullet stops at its previous endpoint when the next tile is missing. Spectre ignores terrain. Rain’s six drops each ignite at the end of a full step. Flame and wave segments stop before they can damage a vehicle across that boundary. Remote, Eye and projectile shadows truncate the interpolated ground height. A flat road at height zero can return four units when traced from height 120. Tests cover each of these cases.
+
 ### Ricochet
 
 `ricochet_projectile.c` traces the full tick from the previous endpoint. Mode 2 of `projectSegmentOntoFace` reflects unused travel and adds 1.5 units of clearance. A second face can therefore change the final endpoint. Material index 7 and the fourth collision end the shot. The outgoing direction depends on the corrected endpoint and the last normal.
 
-The rendered center and the 80-unit contact sphere sit 64 units above the segment midpoint. Contact uses the car's bounding sphere, skips the owner for the first 16 ticks and places the impact at the car origin. `tests/standard.cpp` checks the sphere boundary, early and late wall contacts, a two-wall rebound, material 7, a trapped shot and the return hit. OpenGL inspection in Hollywood covered the approach, impact and rising rebound at the roadside barrier. Map intersections still use PC floating-point geometry.
+The rendered center and the 80-unit contact sphere sit 64 units above the segment midpoint. Contact uses the car's bounding sphere, accepts the owner from tick 16 and saves the car’s origin. The next tick resolves damage and the burst at that point, even if the car has moved. Leaving the map at the midpoint ends the shot before it can hit a car. `tests/standard.cpp` checks the sphere boundary, early and late wall contacts, a two-wall rebound, material 7, a trapped shot and the return hit. OpenGL inspection in Hollywood covered the approach, impact and rising rebound at the roadside barrier.
 
 ### Player targeting
 
@@ -64,7 +70,7 @@ A roaming opponent or one pursuing another CPU can switch to the player when cum
 
 The CAR loader measures all undamaged high-detail vertices with their part offsets. Projectile tests use the original minimum and maximum on each axis. Homing, electricity and ring damage use the vehicle pivot half a model height above its origin. The PC converts the chassis axes to Q12 for mount transforms and contact projections. Direct shots clip a complete tick of travel to terrain. A sphere at the segment midpoint uses half of the truncated length. Surviving vehicles are checked against unscaled model faces in both directions. On the first missed face, a strictly interior endpoint counts. Terrain wins a distance tie. Damage and impact effects resolve one console tick later.
 
-`tests/projectile_contact.cpp` checks edge crossings, an inside endpoint, reversed and rotated projections, a sloped mount, two vehicles and a moving target beside a wall. As in `vehicle_contact_test.c`, a second local candidate is compared to the previous world hit before rotation. PC roster order can differ from the original collision grid. Terrain still uses a floating-point trace before Q12 interpolation. Hollywood frame checks covered machine guns, Power, Freeze and Warthog’s volley. The three volley hits dealt 143, 145 and 147 damage in that run.
+`tests/projectile_contact.cpp` checks edge crossings, an inside endpoint, reversed and rotated projections, a sloped mount, two vehicles and a moving target beside a wall. As in `vehicle_contact_test.c`, a second local candidate is compared to the previous world hit before rotation. PC roster order can differ from the original collision grid. Hollywood frame checks covered machine guns, Power, Freeze and Warthog’s volley. The three volley hits dealt 143, 145 and 147 damage in that run.
 
 Rings, ground effects and pickups use strict sphere overlap with integer pivots. `tests/rings.cpp` checks tangent contact, growth, damage, radial push and vertical lift. Each component uses its own signed falloff in `ring_contact_damage.c`. At 2,048 units the response reaches zero. Beyond that distance a large ring can pull a driver inward and restore health up to the maximum. Tests cover this source behavior. Confirmation against a console recording is pending.
 
@@ -207,7 +213,7 @@ Tokyo’s mode 1 grid entity aims at the nearest vehicle other than the first Ra
 
 `grid_entity_update.c`, `map_target_strip.c` and `map_strip_init.c` rebuild the Q12 rotation columns before launch. Each 30 Hz advance uses a second signed shift in `map_strip_update.c`. The strip is drawn in halves with shared integer seams, checked by `tests/projectile_render.cpp`. On leaving the tile grid or vertical range without hitting a face, the beam encounters the map’s last material. This is surface 7 in all 11 Rev 1 world files.
 
-The solo `--check` fixtures use spawn zero and the disc pickups. Radar stops after 20 ticks and Eye after 25, each leaving one ground fire. Offscreen inspection covered a Tokyo test opponent, the Egypt marker, both beams and the impact effects. Face intersections still use floating point. Sound levels and screen tint need comparison with retail.
+The solo `--check` fixtures use spawn zero and the disc pickups. Radar stops after 20 ticks and Eye after 25, each leaving one ground fire. Offscreen inspection covered a Tokyo test opponent, the Egypt marker, both beams and the impact effects. Sound levels and screen tint need comparison with retail.
 
 ### Electrical effects
 

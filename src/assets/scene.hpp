@@ -34,6 +34,22 @@ struct Face {
     unsigned frame = 0;
     uint16_t material = 0;
 };
+// The TER's combat traces use the original integer plane and directed
+// edges. Keep them separate from the floating-point driving probes.
+struct CollisionGrid {
+    struct Plane {
+        glm::ivec3 normal;
+        std::array<glm::ivec3, 4> edges{};
+    };
+    struct Cell {
+        uint16_t first = 0;
+        uint8_t count = 0;
+    };
+    std::vector<Cell> cells;
+    std::vector<Plane> planes;
+    std::vector<int> indices;
+    uint16_t boundaryMaterial = 0;
+};
 struct MapTarget {
     vec3 position;
     uint8_t kind, entry;
@@ -126,6 +142,7 @@ struct Scene {
     int shadeAt(vec3 position) const;
     vec3 horizon{50, 54, 55};
     std::vector<Face> collision;
+    CollisionGrid grid;
     std::bitset<64 * 64> missingTiles;
     uint8_t boundarySurface = 7;
     std::vector<Breakable> objects;

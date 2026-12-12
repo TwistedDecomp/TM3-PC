@@ -83,4 +83,19 @@ void testProjectileContact() {
                "terrain wins equal distance and the recorded hit survives target movement");
         a.position.x = 0;
     }
+
+    s.missingTiles.set(33 * 64 + 32);
+    for (int variant : {-1, 15}) {
+        Combat c;
+        c.shots.push_back({{0, 60, -990}, {0, 0, -6144}, {}, 0, -1, -1, 0, 360, 10, 0, 0, variant});
+        for (int i = 0; i < 2; ++i)
+            c.update(s, cars);
+        const auto& shot = c.shots.at(0);
+        if (variant == 15)
+            expect(!shot.pending() && shot.position.z == -1194, "Spectre ignores missing map tiles");
+        else
+            expect(shot.pendingTerrain.found && shot.pendingTerrain.surface == 7 &&
+                       shot.position.z == -990,
+                   "missing tile stops a bullet at its last endpoint");
+    }
 }

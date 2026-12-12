@@ -93,7 +93,7 @@ void sweepContacts(const Scene& scene, Driver& target, const VehicleFrame& previ
                 glm::ivec3 local{top.x, y, top.z};
                 vec3 start = worldVector(previous.world(local));
                 vec3 end = worldVector(VehicleFrame(target).world(local));
-                auto hit = trace(scene, start, end);
+                auto hit = traceMapSegment(scene, start, end);
                 if (!hit.found)
                     continue;
                 if (hit.surface == 7) {

@@ -109,14 +109,9 @@ void Combat::advanceProjectile(Scene& scene, Shot& shot, std::span<Driver> cars)
     auto end = start + consoleVector(half * 2.f);
     // Spectre disables terrain clipping at launch.
     if (shot.variant != 15) {
-        auto terrain = trace(scene, worldVector(start), worldVector(end));
-        if (terrain.found) {
-            int fraction = int(4096 * terrain.fraction);
-            end = start + (((end - start) * fraction + 2048) >> 12);
-        } else if (std::abs(end.y) > 16384 || std::abs(end.x) > 32767 || std::abs(end.z) > 32767) {
-            terrain.found = true;
-            end = start;
-        }
+        auto terrain = traceMapSegment(scene, worldVector(start), worldVector(end));
+        if (terrain.found)
+            end = mapContact(start, end, terrain);
         shot.pendingTerrain = terrain;
     }
     shot.contactCenter = worldVector((start + end) / 2);

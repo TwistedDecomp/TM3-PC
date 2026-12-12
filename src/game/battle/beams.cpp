@@ -87,8 +87,10 @@ void advanceBeams(Combat& combat, Scene& s, std::span<Driver> cars) {
         auto hit = traceMapSegment(s, from, beam.end);
         bool stopped = hit.found && hit.entry < 0 && hit.surface == 7;
         if (!stopped) {
-            if (hit.found)
-                impact(combat, s, beam, glm::round(glm::mix(from, beam.end, hit.fraction)), hit);
+            if (hit.found) {
+                auto point = mapContact(consoleVector(from), consoleVector(beam.end), hit);
+                impact(combat, s, beam, worldVector(point), hit);
+            }
             // Only the newly travelled section is a collision volume. The
             // full strip remains visible behind it until removal.
             int radius = vectorLength(consoleVector(beam.step)) / 2;

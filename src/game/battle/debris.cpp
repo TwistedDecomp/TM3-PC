@@ -1,4 +1,5 @@
 #include "game/battle/combat.hpp"
+#include "game/battle/fixed.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -65,13 +66,13 @@ void Combat::advanceDebris(const Scene& scene) {
             return false;
         // model_debris.c checks a swept path once per four console frames.
         part.traceDelay = 8;
-        auto hit = trace(scene, part.previous, part.position);
+        auto hit = traceMapSegment(scene, part.previous, part.position);
         if (!hit.found) {
             part.previous = part.position;
             return false;
         }
-        vec3 contact = glm::mix(part.previous, part.position, hit.fraction);
-        wreckBurst(scene, contact, int(part.radius));
+        auto contact = mapContact(consoleVector(part.previous), consoleVector(part.position), hit);
+        wreckBurst(scene, worldVector(contact), int(part.radius));
         return true;
     });
 }

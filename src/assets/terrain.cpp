@@ -51,7 +51,11 @@ struct FrameRef {
     unsigned state = 0;
 };
 void collision(Scene& s, File f, size_t p, const std::vector<FrameRef>& frames, size_t materials,
-               size_t materialCount) {
+               size_t materialCount, size_t indexCount) {
+    auto& grid = s.grid;
+    grid.boundaryMaterial = uint16_t(materialCount - 1);
+    size_t indices = p - 2 * indexCount;
+    std::vector<int> remap(frames.size(), -1);
     for (size_t i = 0; i < frames.size(); i++, p += 76) {
         if (frames[i].object < 0 && !f.u16(p + 50))
             continue;
@@ -63,7 +67,9 @@ void collision(Scene& s, File f, size_t p, const std::vector<FrameRef>& frames, 
         if (size_t(entry) < s.objects.size())
             face.entry = entry;
         require(face.count == 3 || face.count == 4, "Invalid collision polygon");
-        vec3 n{float(int32_t(f.u32(p))), -float(int32_t(f.u32(p + 4))), -float(int32_t(f.u32(p + 8)))};
+        CollisionGrid::Plane plane;
+        plane.normal = {int32_t(f.u32(p)), int32_t(f.u32(p + 4)), int32_t(f.u32(p + 8))};
+        vec3 n = vec3(plane.normal) * vec3(1, -1, -1);
         if (glm::dot(n, n) == 0)
             continue;
         const size_t material = f.u16(p + 26);
@@ -72,9 +78,19 @@ void collision(Scene& s, File f, size_t p, const std::vector<FrameRef>& frames, 
         face.surface = f.u8(materials + 32 * material);
         require(face.surface <= 8, "Invalid surface kind");
         face.normal = glm::normalize(n);
-        for (int k = 0; k < face.count; k++)
+        for (int k = 0; k < face.count; k++) {
             face.vertices[k] = f.point(p + 12 + 8 * k);
+            size_t edge = p + 44 + 8 * k;
+            plane.edges[k] = {f.i16(edge), f.i16(edge + 2), f.i16(edge + 4)};
+        }
+        remap[i] = int(s.collision.size());
+        grid.planes.push_back(plane);
         s.collision.push_back(face);
+    }
+    for (size_t i = 0; i < indexCount; ++i) {
+        auto index = f.u16(indices + 2 * i);
+        require(index < remap.size(), "Invalid tile collision index");
+        grid.indices.push_back(remap[index]);
     }
 }
 } // namespace
@@ -148,7 +164,7 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
                 faceFrames[j] = {int(i), k};
         }
     }
-    collision(s, f, faces, faceFrames, materials, f.u16(h + 14));
+    collision(s, f, faces, faceFrames, materials, f.u16(h + 14), f.u16(h + 8));
     loadPlacements(s, f, spawnRecords, offsets, f.u32(h + 16));
     auto sprite = [&](int index) {
         size_t p = end + index * 8;
@@ -160,12 +176,17 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
     s.hudRight = sprite(6);
     s.hudPanel = sprite(7);
     s.hudRadar = sprite(8);
+    s.grid.cells.resize(4096);
     for (int i = 0; i < 4096; i++) {
         unsigned tile = f.u16(base + 2 * i);
         s.missingTiles[i] = tile == 0xffff;
         if (tile == 0xffff)
             continue;
         require(tile < count, "Invalid lighting tile");
+        size_t record = cells + tile * 56;
+        auto& cell = s.grid.cells[i];
+        cell = {f.u16(record + 10), f.u8(record + 9)};
+        require(size_t(cell.first) + cell.count <= s.grid.indices.size(), "Invalid tile collision span");
         for (int j = 0; j < 4; j++)
             s.lighting[(i / 64 * 4 + j) * 64 + i % 64] = f.u16(cells + tile * 56 + j * 2);
     }

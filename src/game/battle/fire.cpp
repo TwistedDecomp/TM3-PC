@@ -11,7 +11,7 @@ void Combat::updateDrop(Scene& s, Shot& shot) {
     if (++shot.age & 1)
         return;
     auto end = shot.position;
-    auto hit = trace(s, end - half * 2.f, end);
+    auto hit = traceMapSegment(s, end - half * 2.f, end);
     shot.velocity.y -= 222;
     if (!hit.found) {
         shot.frame.face(normalizeQ12(consoleVector(shot.velocity)));

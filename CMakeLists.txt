@@ -51,6 +51,7 @@ add_library(tm3core
   src/game/battle/hits.cpp
   src/game/camera.cpp
   src/game/collision.cpp
+  src/game/physics/map_trace.cpp
   src/game/drive.cpp
   src/game/physics/response.cpp
   src/game/inventory.cpp
@@ -85,6 +86,7 @@ if(BUILD_TESTING)
     tests/audio.cpp
     tests/aim.cpp
     tests/launcher.cpp
+    tests/map_trace.cpp
     tests/response.cpp
     tests/navigation.cpp
     tests/combat.cpp

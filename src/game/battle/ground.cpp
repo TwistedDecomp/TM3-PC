@@ -43,7 +43,7 @@ void Combat::castGroundRays(Scene& scene, vec3 center) {
     }
     for (auto& spoke : ends) {
         for (int j = 0; j < 5; ++j) {
-            auto hit = trace(scene, center, spoke[j]);
+            auto hit = traceMapSegment(scene, center, spoke[j]);
             // castGroundEffectRays uses the sample as a spoke index for debris.
             if (hit.entry >= 0)
                 damageObject(scene, hit.entry, 500, ends[j][0]);

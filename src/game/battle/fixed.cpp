@@ -32,6 +32,20 @@ struct RootParts {
 };
 } // namespace
 
+int length32(glm::ivec3 v) {
+    uint64_t sum = 0;
+    for (int i = 0; i < 3; ++i)
+        sum += uint64_t(int64_t(v[i]) * v[i]);
+    return int(std::sqrt(double(sum)));
+}
+
+glm::ivec3 direction32(glm::ivec3 v, int length) {
+    int scale = length ? 0x40000000 / length : 0;
+    for (int i = 0; i < 3; ++i)
+        v[i] = int((int64_t(v[i]) * scale + 0x20000) >> 18);
+    return v;
+}
+
 int squareRoot0(uint32_t squared) {
     if (!squared)
         return 0;

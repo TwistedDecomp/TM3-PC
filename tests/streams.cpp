@@ -95,4 +95,15 @@ void testStreams() {
                    combat.streams.empty(),
                "stream strikes scenery before reaching car");
     }
+
+    s.collision.clear();
+    s.missingTiles.set(33 * 64 + 32);
+    for (auto name : {"FIRE", "DARKSIDE", "THUMPER"}) {
+        start(name);
+        for (auto& car : cars)
+            car.position.z -= 900;
+        step(1);
+        expect(cars[1].vitals.health == 4096 && combat.streams.empty(),
+               "missing destination tile consumes the stream before vehicle contact");
+    }
 }

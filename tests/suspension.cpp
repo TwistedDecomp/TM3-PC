@@ -71,6 +71,19 @@ void testSuspension() {
                std::abs(car.position.y + .95f * car.position.z + 12) < .01f,
            "unsupported chassis slides downhill without sinking or hovering");
 
+    // A fast approach to a sharp bank can leave the front probes below
+    // the road while the back axle still has support on the flat.
+    scene.collision[0] = road(-1000, 1000, 1000, 0, 0, 0);
+    scene.collision.push_back(road(-1000, 1000, 0, -1000, 0, 1000));
+    car = {};
+    car.position = {0, -7, 60};
+    car.velocity = {0, 0, -6000};
+    car.step(scene, {});
+    expect(car.suspension.grounded == 2 && car.velocity.y > 2500 &&
+               glm::length(car.velocity) < 6000 && car.velocity.z < -2500,
+           "bank redirects a high speed impact without adding energy");
+    scene.collision.resize(1);
+
     // An uphill wheel can compress enough to carry the roof through a
     // barrier even when the initial chassis movement clears it.
     scene.collision[0] = road(-1000, 1000, 1000, -1000, -500, 500);

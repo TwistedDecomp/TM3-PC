@@ -13,6 +13,9 @@ inline int dotQ12(glm::ivec3 a, glm::ivec3 b) { return roundQ12(a.x * b.x + a.y 
 inline glm::ivec3 scaleQ12(glm::ivec3 v, int scale) { return (v * scale) >> 12; }
 glm::ivec2 cosSinQ12(int angle);
 
+// normalizeVec32To16 uses the full sum of squares for map normals and springs.
+int length32(glm::ivec3);
+glm::ivec3 direction32(glm::ivec3, int length);
 int squareRoot0(uint32_t squared);
 int vectorLength(glm::ivec3);
 

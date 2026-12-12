@@ -44,9 +44,7 @@ void Combat::wreckBurst(const Scene& s, vec3 origin, int radius) {
 void Combat::burstAndTriangles(const Scene& s, vec3 p) {
     spawnParticle(s, p, 1200, 0, {0, 700, 0});
     spawnParticle(s, p, 1200, 1, {});
-    auto top = vec3(p.x, 16384, p.z);
-    auto hit = trace(s, top, vec3(p.x, -16384, p.z));
-    float floor = 16384 - 32768 * hit.fraction - 32;
+    float floor = groundHeight(s, {p.x, 16384, p.z}) - 32;
     auto component = [&]() {
         int v = randomEffect();
         return (v & 1) ? v - 32768 : v;

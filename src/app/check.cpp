@@ -259,6 +259,9 @@ void checkScenery(Scene& s, Match& match) {
     if (s.objects.size() != 1 || s.portals.size() != 2 || s.billboards.size() != 27 ||
         s.objects[0].current().range.count != 36)
         throw std::runtime_error("Hollywood placement counts changed");
+    if (s.grid.cells.size() != 4096 || s.grid.indices.size() != 3044 ||
+        s.grid.planes.size() != s.collision.size())
+        throw std::runtime_error("Hollywood collision table mismatch");
     // Fire through the authored face from just in front of the sign.
     auto face =
         std::find_if(s.collision.begin(), s.collision.end(), [](auto& f) { return f.entry == 0; });
@@ -267,6 +270,8 @@ void checkScenery(Scene& s, Match& match) {
     vec3 center = (face->vertices[0] + face->vertices[2]) * .5f;
     auto start = center + face->normal * 150.f;
     auto end = center - face->normal * 5.f;
+    if (traceMapSegment(s, start, end).entry != 0)
+        throw std::runtime_error("Hollywood sign missing from collision grid");
     auto& d = match.drivers[0];
     d.position = start - vec3(0, s.models[0].extent.y * .5f, 0);
     d.yaw = std::atan2(-face->normal.x, face->normal.z);
@@ -279,10 +284,11 @@ void checkScenery(Scene& s, Match& match) {
         if (i == 15 && s.objects[0].damage != 40)
             throw std::runtime_error("Sign damage mismatch");
     }
-    if (!s.objects[0].destroyed() || match.combat.fragments.empty() || trace(s, start, end).found)
+    if (!s.objects[0].destroyed() || match.combat.fragments.empty() || trace(s, start, end).found ||
+        traceMapSegment(s, start, end).found)
         throw std::runtime_error("Sign destruction failed");
     match.restart(s);
-    if (trace(s, start, end).entry != 0)
+    if (trace(s, start, end).entry != 0 || traceMapSegment(s, start, end).entry != 0)
         throw std::runtime_error("Sign not restored");
     for (auto& portal : s.portals) {
         auto& driver = match.drivers.front();

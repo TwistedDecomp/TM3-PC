@@ -69,15 +69,15 @@ void testProjectileRender() {
     shot.variant = 7;
     auto ranges = buildEffects(mesh, s, match, camera);
     auto corner = [&](int i) { return mesh.at(ranges.opaqueEnd + i).position; };
-    expect(ranges.shadowEnd == ranges.opaqueEnd + 6 && corner(0) == vec3(-50, 2, 90) &&
-               corner(1) == vec3(50, 2, 90) && corner(2) == vec3(-4, 2, -90) &&
-               corner(5) == vec3(4, 2, -90),
+    expect(ranges.shadowEnd == ranges.opaqueEnd + 6 && corner(0) == vec3(-50, 4, 90) &&
+               corner(1) == vec3(50, 4, 90) && corner(2) == vec3(-4, 4, -90) &&
+               corner(5) == vec3(4, 4, -90),
            "Rain shadow tapers toward the nose");
     shot.slot = Special;
     shot.variant = 16;
     ranges = buildEffects(mesh, s, match, camera);
-    expect(ranges.shadowEnd == ranges.opaqueEnd + 6 && corner(0) == vec3(-64, 2, 64) &&
-               corner(5) == vec3(64, 2, -64),
+    expect(ranges.shadowEnd == ranges.opaqueEnd + 6 && corner(0) == vec3(-64, 4, 64) &&
+               corner(5) == vec3(64, 4, -64),
            "Sweet Tooth head casts a square shadow independently of the car model");
     shot.position.x = 450;
     ranges = buildEffects(mesh, s, match, camera);

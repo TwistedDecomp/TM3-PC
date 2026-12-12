@@ -231,12 +231,10 @@ void Driver::step(const Scene& s, Controls controls, bool jumpPaid) {
             auto contact = glm::mix(start, position + lift, hit.fraction);
             position.y += glm::dot(contact - position - lift, hit.normal) / hit.normal.y;
             float inward = std::min(0.f, glm::dot(velocity, hit.normal));
-            if (suspension.grounded)
-                velocity.y -= inward / hit.normal.y;
-            else
-                // Only the chassis is touching. Preserve downhill motion
-                // so a car thrown high onto a bank can slide back to its wheels.
-                velocity -= inward * hit.normal;
+            // When the front axle misses a steep bank the rear wheels
+            // can still touch flat road. Remove the inward component along
+            // the bank normal to avoid duplicating forward speed as lift.
+            velocity -= inward * hit.normal;
             support = hit.normal;
             suspension.fatal |= hit.surface == 7;
         }

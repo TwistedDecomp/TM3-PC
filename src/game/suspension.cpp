@@ -58,13 +58,12 @@ void Suspension::solve(const Scene& scene, const DriveSettings& car, vec3 headin
         // the original 8x extension and 0x400 Q12 damping. Keep tangential
         // momentum when leaving ramps instead of snapping to lower faces.
         float rate = glm::dot(velocity, normal) / normal.y;
-        float tangentY = velocity.y - rate;
         float force = 8 * error / grounded - 0.25f * rate;
         velocity.y += force * (4096.f / car.bodyMass) * dt;
         correction = std::max(0.f, peak - travel);
         position.y += correction;
-        if (correction > 0 && rate < 0)
-            velocity.y = std::max(velocity.y, tangentY);
+        if (correction > 0)
+            velocity -= normal * std::min(0.f, glm::dot(velocity, normal));
         up = glm::normalize(glm::mix(up, normal, 0.25f));
     } else {
         up = glm::normalize(glm::mix(up, vertical, 0.025f));

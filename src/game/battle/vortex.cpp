@@ -7,12 +7,11 @@
 #include <numbers>
 namespace tm3 {
 void startVortex(Combat& combat, const Scene& scene, const Driver& d) {
-    auto p = d.position;
+    auto p = d.bodyOrigin();
     // The PC origin can sit one suspension stroke below the road.
-    auto from = p + vec3(0, 12, 0), to = vec3(p.x, -16384, p.z);
-    auto hit = trace(scene, from, to);
-    if (hit.found)
-        p = glm::mix(from, to, hit.fraction);
+    float ground = groundHeight(scene, p + vec3(0, 12, 0));
+    if (ground > -16384)
+        p.y = ground;
     auto id = combat.nextVoice++;
     combat.vortices.push_back({p, int(d.model), id});
     combat.sounds.push_back({4, 1200, p, id, 255});
