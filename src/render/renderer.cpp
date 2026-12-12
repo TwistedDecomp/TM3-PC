@@ -237,6 +237,21 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
             drawRange(vp * local, starts[driver.model] + part.first, part.count);
         }
     }
+    // Sweet Tooth launches part 4 from the high-detail CAR model.
+    for (auto& shot : match.combat.shots) {
+        if (shot.variant != 16)
+            continue;
+        auto& parts = s.models[shot.owner].parts;
+        auto part = std::find_if(parts.begin(), parts.end(), [](auto& p) { return p.kind == 4; });
+        if (part == parts.end())
+            continue;
+        auto right = glm::normalize(glm::cross(shot.heading, vertical));
+        auto basis = glm::mat3(right, glm::cross(right, shot.heading), -shot.heading);
+        auto world = glm::translate(glm::mat4(1), shot.position) * glm::mat4(basis);
+        glUniform1i(layer, shot.owner + 1);
+        glUniform1f(light, 1);
+        drawRange(vp * world, starts[shot.owner] + part->first, part->count);
+    }
     glUniform1f(light, .875f);
     for (const auto& piece : match.combat.debris) {
         glUniform1i(layer, piece.model + 1);

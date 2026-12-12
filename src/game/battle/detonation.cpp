@@ -34,14 +34,20 @@ void Combat::detonate(Scene& s, std::span<Driver> drivers) {
                 fan.push_back({p, v, {1, 1, 1}, shot.owner, -1, Rain, 0, 240, 0, 0, 0, -5});
             }
         } else {
-            specials.push_back({Effect::Blast, shot.owner, p, 40});
-            bursts.push_back({p, 360});
-            sounds.push_back({21, 1500, p});
+            bool remote = shot.slot == Remote;
+            specials.push_back({Effect::Blast, shot.owner, p + vec3(0, remote ? 32 : 0, 0), 40, 0, 0, -1,
+                                384, 2048, remote ? 1940 : 2000});
+            auto burst = p + vec3(0, remote ? 0 : 200, 0);
+            spawnParticle(s, burst, 1200, 0);
+            spawnParticle(s, burst, 1200, 1, {});
+            sounds.push_back({0, 1000, burst});
             if (shot.slot == Remote) {
                 for (int i = 0; i < 8; i++) {
                     float a = i * std::numbers::pi_v<float> / 4;
-                    for (int j = -2; j <= 2; j++) {
-                        vec3 dir = glm::normalize(vec3(std::cos(a), j * .5f, std::sin(a)));
+                    for (int j = 1; j <= 5; j++) {
+                        float elevation = (1024 - j * 409) * (2 * std::numbers::pi_v<float> / 4096);
+                        auto dir =
+                            vec3(std::cos(a), -std::sin(elevation), std::sin(a)) * std::cos(elevation);
                         auto ray = trace(s, p, p + dir * 2048.f);
                         if (ray.entry >= 0)
                             damageObject(s, ray.entry, 500, p + dir * (2048 * ray.fraction));

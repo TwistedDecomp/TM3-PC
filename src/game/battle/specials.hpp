@@ -12,6 +12,9 @@ struct SpecialEffect {
     int age = 0;
     unsigned touched = 0;
     int captured = -1;
+    int growth = 384, radial = 2048, lift = 1940;
+    int radius = 0;
+    bool affectsOwner = true;
 };
 void beginSpecial(Combat&, const CarModel&, Driver&, int owner, bool rear);
 void updateSpecials(Combat&, const Scene&, std::span<Driver>);

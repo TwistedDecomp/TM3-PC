@@ -37,7 +37,7 @@ void drawSpecials(Mesh& mesh, const Scene& s, const Match& match, const Camera& 
                 circle(mesh, p, radius, {1, 0, 0}, {0, 0, 1}, 12, {.04f, .32f, .5f}, phase);
             }
         } else if (effect.kind == Effect::Ring || effect.kind == Effect::Blast) {
-            float radius = effect.age * 64 + 100;
+            float radius = effect.radius;
             circle(mesh, center, radius, {1, 0, 0}, {0, 0, 1}, 28, {.55f, .32f, .18f});
         } else if (effect.kind == Effect::Arc) {
             for (size_t i = 0; i < match.drivers.size(); i++)
@@ -57,7 +57,7 @@ void drawSpecials(Mesh& mesh, const Scene& s, const Match& match, const Camera& 
         }
     }
     for (auto& shot : combat.shots) {
-        if (shot.variant == -4 || shot.variant == 16) {
+        if (shot.variant == -4) {
             auto side = glm::normalize(glm::cross(shot.velocity, up));
             circle(mesh, shot.position, 80.f + shot.age * 2.f, side, up, 5, shot.color);
         } else if (shot.variant == -3) {

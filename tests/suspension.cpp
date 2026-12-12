@@ -57,6 +57,14 @@ void testSuspension() {
         car.step(scene, {});
     expect(!car.suspension.grounded && car.position.y > 510, "carry momentum off a ramp");
 
+    scene.collision[0] = road(-1000, 1000, 1000, -1000, -950, 950);
+    car = Driver{};
+    car.position = {0, 40, 0};
+    car.velocity = {0, -2400, 0};
+    for (int i = 0; i < 30; ++i)
+        car.step(scene, {});
+    expect(car.position.y >= -13, "hard landing across an incline");
+
     scene.collision[0] = road(-1000, 1000, 1000, -1000, 0, 0);
     scene.collision.push_back(
         {{0, 0, 1},

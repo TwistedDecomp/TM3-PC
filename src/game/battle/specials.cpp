@@ -1,5 +1,6 @@
 #include "game/battle/specials.hpp"
 #include "game/battle/combat.hpp"
+#include "game/battle/flight.hpp"
 #include <algorithm>
 namespace tm3 {
 namespace {
@@ -53,6 +54,14 @@ void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
         auto pos = effect.position + up * 65.f;
         ++effect.age;
         bool consoleTick = (effect.age & 1) == 0;
+        if ((kind == Effect::Blast || kind == Effect::Ring) && consoleTick) {
+            if (kind == Effect::Ring) {
+                effect.growth = 200;
+                effect.affectsOwner = false;
+            }
+            effect.radius +=
+                effect.age / 2 >= effect.duration / 8 ? std::max(16, effect.growth / 4) : effect.growth;
+        }
         if ((kind == Effect::Flame || kind == Effect::Wave) && consoleTick) {
             bool flame = kind == Effect::Flame;
             auto motion = forward * (flame ? 2300.f : 4096.f);
@@ -65,7 +74,8 @@ void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
         }
         for (size_t i = 0; i < drivers.size(); ++i) {
             auto& d = drivers[i];
-            if (!d.vitals.alive() || int(i) == effect.owner)
+            if (!d.vitals.alive() ||
+                (int(i) == effect.owner && (kind != Effect::Blast || !effect.affectsOwner)))
                 continue;
             auto delta = d.position - effect.position;
             auto dist = std::max(glm::length(delta), 1.f);
@@ -91,8 +101,15 @@ void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
                 break;
             case Effect::Blast:
             case Effect::Ring:
-                if (!(effect.touched & (1u << i)) && dist < effect.age * 64 + 100) {
-                    ringHit(d, axis, dist, 1940);
+                if (consoleTick && !(effect.touched & (1u << i)) &&
+                    d.touches(s, effect.position, float(effect.radius))) {
+                    auto attenuate = [&](int value) {
+                        return std::max(0, value - value * int(dist) / 2048);
+                    };
+                    d.vitals.damage(attenuate((effect.radial + effect.lift) / 4));
+                    contactImpulse(s.models[d.model], d,
+                                   axis * float(attenuate(effect.radial)) +
+                                       up * float(attenuate(effect.lift)));
                     effect.touched |= 1u << i;
                 }
                 break;

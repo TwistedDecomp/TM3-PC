@@ -7,7 +7,7 @@ namespace tm3 {
 struct Driver {
     vec3 position{}, up{0, 1, 0};
     float yaw = 0, speed = 0, steering = 0;
-    vec3 velocity{};
+    vec3 velocity{}, pendingImpulse{};
     Suspension suspension;
     static constexpr int energyLimit = 4096;
     int specialEnergy = energyLimit;

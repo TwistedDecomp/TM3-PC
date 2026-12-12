@@ -9,20 +9,22 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Item | Ammo | Implementation and checks | Open differences |
 | --- | --- | --- | --- |
 | Machine guns | Unlimited | Alternating CAR mounts, four-tick cadence, line gradient, 10 vehicle and 20 scenery damage. Unit, sign, rendered and match checks | Bounds, line width, sound mixing |
-| Fire | 2 / 10 | Tracking projectile, pickup and match coverage | Motion, recoil, trails |
-| Homing | 0 / 10 | Stronger tracking and inventory logic | Steering and trails |
-| Power | 0 / 5 | Unguided. Unit check for terrain occlusion and automatic cycling | Recoil and effects |
-| Freeze | 0 / 10 | Freezing projectile fired by CPU cars and some specials | Command, duration and visuals |
-| Napalm | 1 / 10 | Arc and contact burn | Lateral steering and surface fire |
-| Remote | 0 / 5 | Second press and inventory tested | Placement, blast and impulses |
-| Ricochet | 0 / 3 | Reflected velocity and upward shove | Model, bounce and hit rules |
-| Speed | 0 / 30 | Short cooldown | Steering, sound and trail |
+| Fire | 2 / 10 | 300 direct damage, light tracking, yellow trail and recoil | Fixed-point steering |
+| Homing | 0 / 10 | 400 direct damage, stronger tracking and purple trail | Close turns and target loss |
+| Power | 0 / 5 | 800 direct damage, unguided, terrain occlusion and automatic cycling | Contact impulse |
+| Freeze | 0 / 10 | 200 direct damage, three seconds frozen, brake and crossed sprites | Command and vehicle overlay |
+| Napalm | 1 / 10 | 600 direct damage and contact burn. Ground hits leave three fires and a fast ring | Placement on uneven terrain |
+| Remote | 0 / 5 | Road placement behind car, second press or enemy contact, area damage including owner | Scenery rays and falloff |
+| Ricochet | 0 / 3 | 400 direct damage, falling and reflecting ball, lift and owner grace period | Multiple faces in one tick |
+| Speed | 0 / 30 | 80 direct damage, short cooldown, weak tracking and short trail | Fixed-point steering |
 | Rain | 0 / 10 | See below. Unit, disc and rendered checks | Contact points, shadow, fixed-point rounding |
-| Mortar | 0 / 10 | Arcing projectile | Tracking, model and blast behavior |
+| Mortar | 0 / 10 | 500 direct damage, delayed lateral tracking, high arc and slow ring | Falloff and lift |
 | Radar | 0 / 10 | Inventory only | Level-specific beam logic |
 | Eye | 0 / 10 | Inventory only | Marker and beam logic |
 | Spaceship | 0 / 10 | Inventory only | Level-specific activation |
 | Lightning | 0 / 10 | Inventory only | Map activation and arcs |
+
+`tests/standard.cpp` checks the nine other standard items individually on synthetic terrain. It covers direct hits, cooldowns, steering, status changes, wall reflection, blast growth and contact triggers. Launch frames for all ten inventory items were inspected in Hollywood using a local test harness with the selected slot stocked. Napalm and Mortar impacts were also inspected. Full match coverage for each individual slot is pending.
 
 Slot 14 is a dummy entry in the reference. Slot 15 dispatches to the current vehicle. The Rev 1 command table in `vehicle_drive_settings.c` contains jump, freeze, rear attack and invisibility. No separate shield or mine command appears there. Remote is a separate inventory item.
 
@@ -36,7 +38,7 @@ Slot 14 is a dummy entry in the reference. Slot 15 dispatches to the current veh
 
 ## Vehicle specials
 
-The initial disc test activates each of the 16 entries in `vehicle_special_handlers.c` and checks for sound events and finite motion. Each still needs individual behavior and visual comparison. The normal Hollywood match starts Warthog against Club Kid and Thumper.
+The initial disc test activates each of the 16 entries in `vehicle_special_handlers.c` and checks for sound events and finite motion. Launch frames were inspected in a solo Hollywood scene. Specials requiring a nearby opponent still need contact checks and all 16 need comparisons with console footage. The normal Hollywood match starts Warthog against Club Kid and Thumper.
 
 | Car | Current behavior | Next comparison |
 | --- | --- | --- |
@@ -44,16 +46,16 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Axel | Shock ring | Expansion, contact and lift |
 | Club Kid | Vortex | Pull, duration and final impulse |
 | Firestarter | Flame emitter | Stream motion and burn |
-| Flower Power | Tracking projectile | Spin, contact and model |
-| Mr. Grimm | Unguided bolt | Heavy model and impact |
+| Flower Power | Spinning flower model | Tracking and contact |
+| Mr. Grimm | Unguided skull | Impact |
 | Hammerhead | Lunge | Sustained acceleration and hit history |
 | Minion | Freeze and three missiles | Spread, mounts and timing |
 | Outlaw | Electric arc | Rotation and target selection |
-| Roadkill | Arcing projectile | Tumbling and impact |
+| Roadkill | Tumbling projectile with blast ring | Contact effects |
 | Spectre | Wall-passing projectile | Tracking and rendering |
 | Sweet Tooth | Detonated ring. Second press tested | Motion and ring impact |
 | Thumper | Wave emitter | Traveling quad contact |
-| Warthog | Three missiles. Volley and age damage tested | Spread and individual steering |
+| Warthog | Three mounts with red, white and blue trails. Volley and age damage tested | Spread and individual steering |
 | Darkside | Freeze and flames | Combined sequence |
 | Primeval | Three projectiles | Separation and target tracking |
 

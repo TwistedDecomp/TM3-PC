@@ -19,6 +19,7 @@ vec3 moveBody(const Scene& scene, const DriveSettings& car, vec3 origin, vec3 he
     for (int pass = 0; pass < 3; ++pass) {
         float fraction = 1;
         vec3 normal{};
+        float clearance = 0;
         auto consider = [&](vec3 from, vec3 corner) {
             auto hit = trace(scene, from, corner + motion, Trace::Barrier);
             if (!hit.found)
@@ -31,6 +32,8 @@ vec3 moveBody(const Scene& scene, const DriveSettings& car, vec3 origin, vec3 he
             if (t < fraction) {
                 fraction = std::max(0.f, t);
                 normal = hit.normal;
+                clearance = glm::dot(
+                    origin + motion * fraction + vertical * (from.y - origin.y) - contact, normal);
             }
         };
         for (float h : {height * 0.35f, height}) {
@@ -45,6 +48,10 @@ vec3 moveBody(const Scene& scene, const DriveSettings& car, vec3 origin, vec3 he
         origin += fraction * motion;
         if (fraction == 1)
             break;
+        // Keep the next front-face trace on the playable side of the wall.
+        // A grazing hit on a long diagonal can round behind its plane.
+        if (clearance < .01f)
+            origin += normal * .01f;
         motion *= 1 - fraction;
         velocity -= normal * glm::dot(velocity, normal);
         motion -= normal * glm::dot(motion, normal);
@@ -118,9 +125,22 @@ void Driver::step(const Scene& s, Controls controls) {
     velocity.y -= gravity * dt;
     auto along = glm::dot(velocity, heading);
     velocity += heading * (std::clamp(along, -2600.f, 6200.f) - along);
+    auto previous = position;
     position =
         moveBody(s, car, position, forward(), std::max(48.f, s.models[model].extent.y), velocity, dt);
     suspension.solve(s, car, forward(), position, velocity, up, dt);
+    // A hard launch can land across two inclined faces with neither axle
+    // within spring reach. Sweep the underside through the full descent.
+    if (suspension.grounded < 4 && velocity.y < -600) {
+        auto lift = vertical * 12.f;
+        auto hit = trace(s, previous + lift, position + lift, Trace::Road);
+        if (hit.found) {
+            auto contact = glm::mix(previous, position, hit.fraction);
+            position.y += glm::dot(contact - position, hit.normal) / hit.normal.y;
+            velocity.y -= std::min(0.f, glm::dot(velocity, hit.normal)) / hit.normal.y;
+            suspension.fatal |= hit.surface == 7;
+        }
+    }
     speed = glm::dot(velocity, forward());
     for (int i = 0; i < 4; i++)
         spin[i] = std::remainder(spin[i] - speed * dt / car.radii[i], 2 * std::numbers::pi_v<float>);

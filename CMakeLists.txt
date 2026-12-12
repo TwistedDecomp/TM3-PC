@@ -25,10 +25,12 @@ add_library(tm3core
   src/game/battle/debris.cpp
   src/game/battle/detonation.cpp
   src/game/battle/flight.cpp
+  src/game/battle/projectiles.cpp
   src/game/battle/fire.cpp
   src/game/battle/specials.cpp
   src/game/battle/match.cpp
   src/game/battle/impact.cpp
+  src/game/battle/hits.cpp
   src/game/camera.cpp
   src/game/collision.cpp
   src/game/drive.cpp
@@ -45,6 +47,7 @@ add_library(tm3render
   src/render/renderer.cpp
   src/render/hud.cpp
   src/render/effects.cpp
+  src/render/projectiles.cpp
   src/render/specials.cpp
 )
 target_link_libraries(tm3render PUBLIC tm3core PRIVATE PkgConfig::EPOXY)
@@ -62,6 +65,7 @@ if(BUILD_TESTING)
     tests/audio.cpp
     tests/combat.cpp
     tests/rain.cpp
+    tests/standard.cpp
     tests/game.cpp
     tests/input.cpp
     tests/match.cpp

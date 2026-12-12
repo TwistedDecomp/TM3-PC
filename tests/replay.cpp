@@ -105,6 +105,11 @@ void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer) {
         int pickups = 0, damage = 0, seconds = 0, respawns = 0;
         for (int frame = 0; frame < 60 * 300 && match.outcome == Outcome::Playing; ++frame) {
             auto input = expected == Outcome::Victory ? pilot.decide(match) : Controls{};
+            if (expected == Outcome::Defeat) {
+                // Move out of the spawn, then stay exposed without returning fire.
+                input.throttle = frame < 120 ? 15 : 0;
+                input.brake = frame > 120;
+            }
             int before = match.drivers.front().vitals.health;
             auto actual = read(pad, stick, input);
             expect(actual.steer == input.steer && actual.throttle == input.throttle &&

@@ -3,11 +3,23 @@
 #include "game/drive.hpp"
 #include <span>
 namespace tm3 {
+struct Trail {
+    struct Section {
+        vec3 left, top, right;
+    };
+    std::array<Section, 8> points{};
+    vec3 color{};
+    int width = 0, count = 0, index = 0;
+    void sample(vec3 p, vec3 heading, int age);
+};
 struct Shot {
     vec3 position, velocity, color;
     int owner, target, slot, age, duration, damage;
     float turn, impulse;
     int variant;
+    float speed = 0;
+    vec3 heading{};
+    Trail trail{};
     bool detonable() const { return slot == Remote || variant == 7 || variant == 16; }
 };
 struct Fragment {
@@ -46,6 +58,10 @@ struct SoundEvent {
 int selectTarget(std::span<const Driver>, size_t owner, bool rear);
 struct Combat {
     std::vector<Shot> shots;
+    std::vector<Shot> fading;
+    uint32_t spreadSeed = 1;
+    void steer(const Scene&, Shot&, std::span<Driver>);
+    void impact(Scene&, Shot&, Driver*, const Hit&);
     std::vector<SpecialEffect> specials;
     std::vector<int> destroyed;
     std::vector<Fragment> fragments;

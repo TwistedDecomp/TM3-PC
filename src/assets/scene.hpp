@@ -84,7 +84,8 @@ struct Scene {
     std::vector<CarModel> models{1};
     Navigation navigation;
     std::vector<uint16_t> vram = std::vector<uint16_t>(1024 * 512);
-    Mesh terrain, sky, pickupModels, missile;
+    Mesh terrain, sky, pickupModels;
+    std::array<Mesh, 9> effectModels;
     std::array<std::vector<Sprite>, 6> effects;
     std::array<MeshRange, 17> pickupRanges{};
     std::array<Sprite, 8> effectSprites{};

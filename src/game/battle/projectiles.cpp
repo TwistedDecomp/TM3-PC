@@ -1,0 +1,98 @@
+#include "game/battle/projectiles.hpp"
+#include "game/battle/combat.hpp"
+#include <algorithm>
+#include <limits>
+#include <stdexcept>
+namespace tm3 {
+const Projectile& projectile(int variant) {
+    // weapon_tables_init.c, projectile_definitions.c. Only active variants.
+    static constexpr Projectile standard[] = {
+        {6000, 300, 800, 1200, 400, 15, 1880, 0, 256, 10, {255, 255, 32}},
+        {6000, 400, 2000, 1090, 200, 15, 1560, 0, 256, 10, {192, 0, 192}},
+        {6000, 800, 0, 1780, 600, 15, 1180, 0, 384, 10, {0, 0, 240}},
+        {4600, 200, 1000, 400, 200, 7, 1180, 0, 256, 10, {0, 0, 208}},
+        {5466, 600, 100, 512, 300, 13, 2000, 2048, 256, 10, {255, 128, 32}, 0, false, 120},
+        {5000, 400, 0, 0, 500, 15, 1180, 0, 256, 0, {}, 0, false, 0, 1800},
+        {10000, 80, 140, 400, 164, 14, 1280, 0, 256, 8, {80, 0, 0}},
+        {6000, 200, 0, 1024, 200, 15, 880, 1600, 512, 0, {}},
+        {4363, 500, 800, 1240, 639, 22, 1180, 3320, 256, 18, {64, 64, 64}},
+    };
+    static constexpr Projectile special[] = {
+        {5000, 130, 1600, 1300, 100, 15, 1200, 0, 256, 10, {180, 180, 180}, 90},
+        {5000, 400, 2400, 1000, 100, 15, 1200, 0, 256, 10, {0, 120, 0}, 180, true},
+        {5000, 200, 800, 3222, 200, 15, 1200, 0, 256, 0, {}},
+        {5000, 700, 100, 2048, 1000, 0, 1880, 1760, 256, 10, {0, 120, 0}},
+        {5000, 1000, 0, 3700, 200, 15, 1400, 0, 256, 0, {}},
+        {4096, 600, 1024, 1400, 196, 15, 1080, 0, 256, 10, {120, 0, 0}, 120},
+        {5000, 300, 2000, 1200, 100, 15, 1280, 0, 512, 10, {0, 0, 200}, 160, true, 73, 100},
+        {4000, 340, 2000, 2048, 100, -1, 1280, 512, 512, 0, {}, 160, true, 60, 100},
+        {5000, 600, 2000, 1024, 100, 15, 1080, 0, 512, 12, {120, 0, 0}, 160, false, 60, 100},
+        {6000, 340, 2000, 3222, 100, 0, 1280, 512, 512, 0, {}, 180, true, 60, 100}};
+    if (variant >= 0 && variant <= 8)
+        return standard[variant];
+    if (variant >= 14 && variant <= 23)
+        return special[variant - 14];
+    throw std::logic_error("Unknown projectile variant");
+}
+
+void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant, int target, bool rear,
+            Mount mount) {
+    auto& car = scene.models[d.model];
+    auto start = mountPosition(car, d, mount);
+    auto right = glm::normalize(glm::cross(d.forward(), d.up));
+    vec3 forward = glm::cross(d.up, right) * (rear ? -1.f : 1.f);
+    auto& def = projectile(variant);
+    auto axis = glm::normalize(forward + d.up * (def.rise / 4096.f));
+    auto tint = def.tint / 255.f;
+    if (variant == 14 && mount != Mount::Center)
+        tint = mount == Mount::Left ? vec3(1, 0, 0) : vec3(0, 0, 1);
+    int duration = def.lifetime ? 2 * (def.lifetime + 1) : std::numeric_limits<int>::max();
+    if (variant == 7 || variant == 16)
+        target = -1;
+    float speed = std::max(1.f, def.speed + glm::dot(d.velocity, axis));
+    auto& shot = combat.shots.emplace_back(Shot{start, axis * speed, tint, int(d.model), target, slot, 0,
+                                                duration, def.damage, def.turn / 4096.f,
+                                                float(def.impulse), variant});
+    shot.speed = speed;
+    shot.heading = axis;
+    if (def.trailWidth) {
+        shot.trail.width = def.trailWidth;
+        shot.trail.color = tint;
+        shot.trail.count = variant == 6 ? 4 : 8;
+        shot.trail.points.fill({start, start, start});
+    }
+    if (!rear)
+        d.pendingImpulse -= axis * float(def.recoil);
+    if (def.sample >= 0)
+        combat.sounds.push_back({def.sample, def.pitch, start});
+}
+void launchSpecial(Combat& combat, const Scene& s, Driver& d, int target, bool rear) {
+    auto& name = s.models[d.model].name;
+    auto fire = [&](int variant, Mount mount = Mount::Center) {
+        launch(combat, s, d, variant == 3 ? Freeze : Special, variant, target, rear, mount);
+    };
+    if (name == "WARTHOG") {
+        fire(14);
+        fire(14, Mount::Left);
+        fire(14, Mount::Right);
+    } else if (name == "MINION" || name == "PRIMEVAL") {
+        bool minion = name == "MINION";
+        if (minion)
+            fire(3);
+        fire(minion ? 19 : 22);
+        fire(minion ? 20 : 22, Mount::Left);
+        fire(minion ? 20 : 23, Mount::Right);
+    } else if (name == "SPECTRE")
+        fire(15);
+    else if (name == "SWEET")
+        fire(16);
+    else if (name == "RDKILL")
+        fire(17);
+    else if (name == "GRIMM")
+        fire(18);
+    else if (name == "FPOWER")
+        fire(21);
+    else if (name == "DARKSIDE")
+        fire(3);
+}
+} // namespace tm3

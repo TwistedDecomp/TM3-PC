@@ -12,7 +12,7 @@ namespace {
 void checkSound(const Bytes& bank, EngineSound settings) {
     EngineMixer mixer;
     mixer.select(bank, settings);
-    for (int sample : {0, 4, 6, 7, 8, 10, 11, 13, 15, 16, 21, 24})
+    for (int sample : {0, 4, 6, 7, 8, 10, 11, 13, 14, 15, 16, 20, 21, 22, 24})
         mixer.trigger(bank, sample, 1200, .25f);
     // Run beyond the end of every engine loop at the lowest idle pitch.
     std::array<float, 1024> samples;

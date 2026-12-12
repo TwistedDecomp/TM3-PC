@@ -67,6 +67,7 @@ void Match::step(Scene& s, Controls input) {
         if (d.frozen > 0) {
             --d.frozen;
             controls = {};
+            controls.brake = true;
         }
         auto energy = d.transmission.energy;
         if (!i) {
