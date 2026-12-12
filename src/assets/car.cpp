@@ -1,11 +1,20 @@
 #include "assets/mesh.hpp"
 #include <algorithm>
 namespace tm3 {
-void loadCar(Scene& s, const Bytes& bytes, const std::string& name) {
+void loadCar(CarModel& s, const Bytes& bytes, const std::string& name) {
     File f{bytes};
     size_t settings = f.u32(0), high = f.u32(4), medium = f.u32(8);
+    s.name = name;
+    s.radarColor = f.rgb(settings) / 255.f;
     auto& drive = s.vehicle;
     drive.radii.fill(0);
+    drive.throttle = f.u8(settings + 84);
+    drive.reverseThrottle = f.u8(settings + 85);
+    drive.pathSpeed = f.i16(settings + 86);
+    drive.prediction = f.i16(settings + 88);
+    drive.targetRadius = f.i16(settings + 92);
+    drive.nearDistance = f.i16(settings + 104);
+    drive.farDistance = f.i16(settings + 106);
     // Normal difficulty, modes 1 (player) and 2 (computer).
     drive.playerHealth = f.i16(settings + 66 + 2 * 4);
     drive.computerHealth = f.i16(settings + 66 + 2 * 7);

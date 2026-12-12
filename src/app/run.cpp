@@ -5,6 +5,7 @@
 #include "render/renderer.hpp"
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 
@@ -39,27 +40,26 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
     Renderer renderer;
     Pad pad;
     pad.refresh();
-    Driver driver;
+    std::optional<Match> match;
     Camera camera;
     Scene scene;
-    Pickups pickups(scene);
     Music music;
     Effects effects;
     if (options.effects)
         effects.init(disc);
     size_t currentWorld = worlds.size();
     auto load = [&]() {
-        scene = loadScene(disc, world, car);
+        scene = loadScene(disc, world, car, !options.preview);
         renderer.upload(scene);
-        effects.select(scene.vehicle.sound);
-        pickups = Pickups(scene);
+        effects.select(scene.models.front().vehicle.sound);
+        match.emplace(scene);
         if (options.music && currentWorld != world) {
             music.play(disc, world);
             currentWorld = world;
         }
-        driver.reset(scene, 0);
+
         camera.reset();
-        camera.update(scene, driver, false);
+        camera.update(scene, match->drivers.front(), false);
         std::string title = std::string("TM3-PC | ") + worlds[world] + " | " + cars[car];
         SDL_SetWindowTitle(win, title.c_str());
     };
@@ -85,13 +85,16 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
                 SDL_SetWindowFullscreen(win, !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN));
                 break;
             case Action::Respawn:
-                driver.reset(scene, driver.spawn + 1);
+                if (match->drivers.size() == 1)
+                    match->drivers.front().reset(scene, match->drivers.front().spawn + 1);
+                else
+                    match.emplace(scene);
                 camera.reset();
-                camera.update(scene, driver, false);
+                camera.update(scene, match->drivers.front(), false);
                 break;
             case Action::Camera:
                 camera.cycle();
-                camera.update(scene, driver, false);
+                camera.update(scene, match->drivers.front(), false);
                 break;
             case Action::PreviousWorld:
                 world = (world + worlds.size() - 1) % worlds.size();
@@ -102,7 +105,7 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
                 load();
                 break;
             case Action::CycleItem:
-                driver.inventory.cycle(1);
+                match->drivers.front().inventory.cycle(1);
                 break;
             case Action::NextCar:
                 car = (car + 1) % cars.size();
@@ -121,36 +124,29 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
         if (smoke && (w <= 0 || h <= 0))
             throw std::runtime_error("No drawable framebuffer");
         if (!smoke && (paused || !w || !h)) {
-            effects.update(driver.transmission.shiftInput, true);
+            effects.update(match->drivers.front().transmission.shiftInput, true);
             SDL_Delay(32);
             continue;
         }
         auto controls = pad.read(SDL_GetKeyboardState(nullptr));
         elapsed += delta;
         while (elapsed >= Driver::dt) {
-            if (driver.vitals.alive()) {
-                driver.step(scene, controls);
-                if (driver.fallen)
-                    driver.vitals.damage(driver.vitals.health);
-            } else if (driver.vitals.ready()) {
-                int lives = driver.vitals.reserves;
-                driver.reset(scene, driver.spawn + 1);
-                driver.vitals.reserves = lives;
+            match->step(scene, controls);
+            if (match->respawned)
                 camera.reset();
-            }
-            if (pickups.step(scene, driver))
+            if (match->collected)
                 effects.collect();
-            camera.update(scene, driver, controls.lookBack);
+            camera.update(scene, match->drivers.front(), controls.lookBack);
             elapsed -= Driver::dt;
         }
-        effects.update(driver.transmission.shiftInput, false);
-        renderer.draw(scene, driver, camera, pickups, w, h);
+        effects.update(match->drivers.front().transmission.shiftInput, false);
+        renderer.draw(scene, *match, camera, w, h);
         if (smoke) {
             renderer.checkFrame(w, h);
             for (int i = 0; i < 4; i++) {
                 camera.cycle();
-                camera.update(scene, driver, i == 3);
-                renderer.draw(scene, driver, camera, pickups, w, h);
+                camera.update(scene, match->drivers.front(), i == 3);
+                renderer.draw(scene, *match, camera, w, h);
                 renderer.checkFrame(w, h);
             }
             if (music.playing())

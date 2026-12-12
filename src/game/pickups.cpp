@@ -24,6 +24,7 @@ void Pickups::advance() {
 bool Pickups::collect(const Scene& scene, Driver& driver, int roster, int active) {
     if (!driver.vitals.alive())
         return false;
+    auto extent = scene.models[driver.model].extent;
     auto right = glm::normalize(glm::cross(driver.forward(), driver.up));
     auto forward = glm::cross(driver.up, right);
     bool collected = false;
@@ -33,7 +34,7 @@ bool Pickups::collect(const Scene& scene, Driver& driver, int roster, int active
         // Test the 40-unit pickup sphere against the oriented vehicle box.
         vec3 d = item.position - driver.position;
         vec3 local{glm::dot(d, right), glm::dot(d, driver.up), glm::dot(d, forward)};
-        vec3 nearest = glm::clamp(local, vec3(-scene.extent.x, 0, -scene.extent.z), scene.extent);
+        vec3 nearest = glm::clamp(local, vec3(-extent.x, 0, -extent.z), extent);
         if (glm::distance(local, nearest) > 40)
             continue;
         int ticks = item.respawnTicks;
@@ -43,7 +44,7 @@ bool Pickups::collect(const Scene& scene, Driver& driver, int roster, int active
                 ticks = ticks * roster / std::max(1, active);
         } else if (item.kind == 14)
             driver.transmission.energy = Transmission::capacity;
-        else if (!driver.inventory.collect(item.kind, item.amount))
+        else if (!driver.model && !driver.inventory.collect(item.kind, item.amount))
             continue;
         item.remaining = ticks < 0 ? -1 : 2 * (ticks + 1) + 1;
         collected = true;

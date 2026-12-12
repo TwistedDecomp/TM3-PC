@@ -2,13 +2,15 @@
 
 A Linux-first native PC port of *Twisted Metal III*, based on the work in [TM3Decomp](https://github.com/TwistedDecomp/TM3Decomp). The goal is to run the original game on modern computers. This repository contains source code only.
 
-**Single-car driving preview.** Start in Hollywood with Warthog, drive with a keyboard or SDL3 gamepad, and switch between 16 cars and 11 world files. OpenGL draws the original textured terrain, backgrounds, vehicles and dashboard. You can cycle between three chase distances and an in-car view, or hold look-back to check behind you.
+**Hollywood arena preview.** Launch as Warthog against two computer drivers. Opponents navigate the arena, collect pickups and deal damage by ramming. The radar shows their positions and the current target's health. Defeat both opponents or lose your last life to end the round. Press R or Start to restart.
+
+Use `--preview` for solo driving. The other ten world files currently run in solo mode. You can switch between 16 cars and 11 world files. OpenGL draws the original textured terrain, backgrounds, vehicles and dashboard. You can cycle between three chase distances and an in-car view, or hold look-back to check behind you.
 
 The automatic transmission uses each car's four forward gear ratios and changes engine pitch as you drive. The dashboard shows speed, turbo, health, reserve lives, selected ammo and special energy. Turbo starts at 99 and lasts about seven seconds at full use. Drive through a spinning turbo pickup to refill it. Health and ammunition pickups use the amounts and respawn factors from the level. You can cycle through loaded slots. Firing is still pending. Pickups tied to destructible scenery remain hidden.
 
 Each wheel samples the terrain for grip and suspension travel. You can jump with at least three grounded wheels. Jumping uses 400 special energy out of 4096 and energy refills by 60 per second.
 
-See [PORTING.md](PORTING.md) for progress toward a single-player Hollywood match. The preview starts directly in an arena. Menus, opponents, combat, destructible scenery, movies, saves and multiplayer remain unported. Falling out of the world consumes a reserve life and starts a five-second respawn timer. Suspension, tire grip, collision, camera movement and shadows are approximate. Expect differences on slopes and near walls, occasional clipping and missing animated objects.
+See [PORTING.md](PORTING.md) for progress toward a single-player Hollywood match. The preview starts directly in an arena. Menus, projectile combat, destructible scenery, movies, saves and multiplayer remain unported. Falling out of the world consumes a reserve life and starts a five-second respawn timer. Suspension, tire grip, collision, camera movement and shadows are approximate. Expect differences on slopes and near walls, occasional clipping and missing animated objects.
 
 ## Build on Linux
 
@@ -83,7 +85,7 @@ The first available SDL gamepad is active. You can connect or disconnect it whil
 | Jump | J | D-pad down |
 | Cycle camera | V | D-pad up |
 | Look back | Hold B | Hold right stick click |
-| Move to the next spawn | R | Start |
+| Restart match or move to next solo spawn | R | Start |
 | Previous / next world | Q / E | Left / right bumper |
 | Cycle inventory | Tab | North (Y) |
 | Next car | C | |
@@ -116,6 +118,8 @@ The application entry point, command-line options and preview loop live in `src/
 | `src/game/camera.cpp` | `src/player_camera_update.c`, `src/update_vehicle_camera_basis.c` |
 | `src/assets/pickups.cpp`, `src/game/pickups.cpp` | `src/pickup_init.c`, `src/pickup_draw.c`, `src/handle_vehicle_pickup_contact.c`, `src/update_pickup_respawn.c` |
 | `src/game/inventory.cpp`, `src/game/vitals.cpp` | `src/weapon_definitions.c`, `src/collect_weapon_ammo.c`, `src/vehicle_damage.c`, `src/vehicle_respawn.c` |
+| `src/assets/navigation.cpp`, `src/game/ai/pursuit.cpp` | `src/navigation_bindings.c`, `src/navigation_target_search.c`, `src/actor_navigation_trigger.c` |
+| `src/game/battle/` | `src/vehicle_pair_collision.c`, `src/vehicle_spawn.c`, `src/elimination_round.c` |
 | `src/render/hud.cpp` | `src/hud_frame_init.c`, `src/vehicle_hud.c` |
 | `src/assets/vab.cpp`, `src/audio/effects.cpp` | `src/vab_sample_upload.c`, `src/vehicle_frame.c` |
 | `src/audio/music.cpp` | `src/main.c`, `src/cd_audio.c` |

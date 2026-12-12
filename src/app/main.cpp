@@ -11,10 +11,11 @@
 namespace {
 using namespace tm3;
 void usage() {
-    std::cout << "tm3 --data PATH [--world NAME] [--car NAME] [--no-music] [--no-sfx] [--check | "
-                 "--smoke-test]\n"
-                 "PATH can be a US v1.1 CUE, data BIN, ISO or extracted directory.\n"
-                 "You can also set TM3_DATA.\nWorlds:";
+    std::cout
+        << "tm3 --data PATH [--world NAME] [--car NAME] [--preview] [--no-music] [--no-sfx] [--check | "
+           "--smoke-test]\n"
+           "PATH can be a US v1.1 CUE, data BIN, ISO or extracted directory.\n"
+           "You can also set TM3_DATA.\nWorlds:";
     for (auto w : worlds)
         std::cout << " " << w;
     std::cout << "\nCars:";
@@ -43,7 +44,9 @@ int main(int argc, char** argv) {
             if (arg == "--help") {
                 usage();
                 return 0;
-            } else if (arg == "--no-music")
+            } else if (arg == "--preview")
+                options.preview = true;
+            else if (arg == "--no-music")
                 options.music = false;
             else if (arg == "--no-sfx")
                 options.effects = false;

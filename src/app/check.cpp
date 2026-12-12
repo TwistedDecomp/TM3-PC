@@ -1,7 +1,7 @@
 #include "app/check.hpp"
 #include "audio/effects.hpp"
+#include "game/battle/match.hpp"
 #include "game/camera.hpp"
-#include "game/pickups.hpp"
 #include <algorithm>
 #include <cmath>
 #include <iostream>
@@ -53,7 +53,7 @@ void checkDriving(const Scene& s) {
     Transmission drive;
     float speed = 0;
     for (int i = 0; i < 720; i++)
-        speed += Driver::dt * drive.step(s.vehicle, {0, 15}, speed);
+        speed += Driver::dt * drive.step(s.models[0].vehicle, {0, 15}, speed);
     if (drive.gear != 5 || !std::isfinite(speed) || speed <= 0)
         throw std::runtime_error("Forward shift check failed");
     for (auto& spawn : s.pickupSpawns) {
@@ -74,6 +74,19 @@ void checkDriving(const Scene& s) {
 }
 } // namespace
 void checkHollywood(const Scene& s) {
+    Match match(s);
+    if (s.navigation.nodes.size() != 72 || match.opponents() != 2)
+        throw std::runtime_error("Incomplete Hollywood roster or graph");
+    std::array<bool, 3> arrived{};
+    for (int i = 0; i < 1500; ++i) {
+        match.step(s, {});
+        for (auto& d : match.drivers)
+            if (glm::distance(d.position, match.drivers[0].position) < 1200)
+                arrived[d.model] = true;
+    }
+    if (!arrived[1] || !arrived[2] ||
+        match.drivers.front().vitals.health == match.drivers.front().vitals.maximum)
+        throw std::runtime_error("Hollywood pursuit failed");
     for (size_t i = 0; i < s.spawns.size(); ++i) {
         Driver car;
         car.reset(s, i);
@@ -98,15 +111,15 @@ void check(Disc& disc) {
     else
         std::cout << "No TM3.VAB, skipping effects check\n";
     for (size_t i = 0; i < cars.size(); i++) {
-        auto s = loadScene(disc, i % worlds.size(), i);
+        auto s = loadScene(disc, i % worlds.size(), i, i == 0);
         if (!bank.empty())
-            checkSound(bank, s.vehicle.sound);
+            checkSound(bank, s.models[0].vehicle.sound);
         checkDriving(s);
         if (i == 0)
             checkHollywood(s);
         std::cout << worlds[i % worlds.size()] << " " << s.terrain.size() / 3 << " terrain triangles, "
                   << s.spawns.size() << " spawns, " << s.pickupSpawns.size() << " pickups, " << cars[i]
-                  << " " << s.car.size() / 3 << " car triangles\n";
+                  << " " << s.models[0].car.size() / 3 << " car triangles\n";
     }
 }
 } // namespace tm3

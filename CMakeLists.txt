@@ -11,12 +11,16 @@ pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
 add_library(tm3core
   src/assets/disc.cpp
   src/assets/pickups.cpp
+  src/assets/navigation.cpp
   src/assets/scene.cpp
   src/assets/car.cpp
   src/assets/terrain.cpp
   src/assets/vab.cpp
   src/audio/effects.cpp
   src/audio/music.cpp
+  src/game/ai/pursuit.cpp
+  src/game/battle/match.cpp
+  src/game/battle/impact.cpp
   src/game/camera.cpp
   src/game/collision.cpp
   src/game/drive.cpp
@@ -37,7 +41,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 include(CTest)
 if(BUILD_TESTING)
-  add_executable(tm3_tests tests/tests.cpp tests/audio.cpp tests/game.cpp tests/input.cpp tests/inventory.cpp tests/suspension.cpp)
+  add_executable(tm3_tests tests/tests.cpp tests/audio.cpp tests/game.cpp tests/input.cpp tests/match.cpp tests/inventory.cpp tests/suspension.cpp)
   target_link_libraries(tm3_tests PRIVATE tm3core)
   add_test(NAME unit COMMAND tm3_tests)
   add_test(NAME media COMMAND tm3 --check)

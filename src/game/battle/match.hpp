@@ -1,0 +1,23 @@
+#pragma once
+#include "game/ai/pursuit.hpp"
+#include "game/pickups.hpp"
+
+namespace tm3 {
+enum class Outcome { Playing, Victory, Defeat };
+class Match {
+  public:
+    std::vector<Driver> drivers;
+    Pickups pickups;
+    Outcome outcome = Outcome::Playing;
+    bool collected = false, respawned = false;
+    int target = -1;
+    explicit Match(const Scene&);
+    void step(const Scene&, Controls);
+    int opponents() const;
+    size_t safestSpawn(const Scene&) const;
+
+  private:
+    std::vector<Pursuit> ai;
+    std::vector<int> contacts;
+};
+} // namespace tm3

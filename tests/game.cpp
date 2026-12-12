@@ -5,8 +5,8 @@
 using namespace tm3;
 void testDrive() {
     Scene s;
-    s.vehicle = {0, 16000000, 52000, 6554, {15000, 0, -23120, -16384, -14500, -12288}, {35, 35, 35, 35},
-                 {}};
+    s.models[0].vehicle = {
+        0, 16000000, 52000, 6554, {15000, 0, -23120, -16384, -14500, -12288}, {35, 35, 35, 35}, {}};
     s.spawns.push_back({{0, 0, 0}, {0, 0, -1}});
     Face floor{{0, 1, 0},
                {{{-10000, 0, 10000}, {10000, 0, 10000}, {10000, 0, -10000}, {-10000, 0, -10000}}},
@@ -87,7 +87,7 @@ void testTurbo() {
     expect(t.gear == 2, "release reverse");
 
     Scene s;
-    s.extent = {60, 120, 140};
+    s.models[0].extent = {60, 120, 140};
     s.pickupSpawns = {{{100, 100, 0}, 1}, {{500, 50, 0}, -1}};
     Pickups pickups(s);
     Driver d;

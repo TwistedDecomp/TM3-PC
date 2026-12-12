@@ -3,7 +3,7 @@
 #include "assets/scene.hpp"
 
 namespace tm3 {
-inline void upload(Scene& scene, File f, size_t p) {
+inline void upload(auto& scene, File f, size_t p) {
     size_t x = f.u16(p), y = f.u16(p + 2), w = f.u16(p + 4), h = f.u16(p + 6);
     require(w && h && x + w <= 1024 && y + h <= 512, "Invalid VRAM rectangle");
     f.check(p + 8, w * h * 2);

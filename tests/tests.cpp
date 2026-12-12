@@ -9,7 +9,7 @@ void testMalformed() {
         bool failed = false;
         try {
             if (car)
-                loadCar(s, Bytes(32, 255), "TEST");
+                loadCar(s.models[0], Bytes(32, 255), "TEST");
             else
                 loadTerrain(s, Bytes(32, 255));
         } catch (const std::runtime_error&) {
@@ -21,6 +21,7 @@ void testMalformed() {
 int main() {
     try {
         testDrive();
+        testMatch();
         testInventory();
         testSuspension();
         testMalformed();

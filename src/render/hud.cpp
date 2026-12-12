@@ -55,7 +55,8 @@ void icon(Mesh& mesh, const Scene& scene, int index, glm::vec2 center, float ang
 }
 } // namespace
 
-void buildHud(Mesh& mesh, const Scene& s, const Driver& d, glm::vec2 viewport) {
+void buildHud(Mesh& mesh, const Scene& s, const Match& match, glm::vec2 viewport) {
+    const auto& d = match.drivers.front();
     mesh.clear();
     const float w = viewport.x, h = viewport.y;
     sprite(mesh, {10, h - 41}, s.hudPanel, vec3(1));
@@ -80,7 +81,33 @@ void buildHud(Mesh& mesh, const Scene& s, const Driver& d, glm::vec2 viewport) {
         icon(mesh, s, definitions[slot].model, {w - 35, h - 39}, d.iconAngle);
     }
     label(mesh, s.hudSmall, {w - 39, h - 22}, ammo ? definitions[slot].name : "EMPTY");
-    if (!d.vitals.alive())
-        label(mesh, s.hudSmall, viewport * .5f, d.vitals.respawn ? "RESPAWNING" : "NO LIVES LEFT");
+    if (match.drivers.size() > 1) {
+        sprite(mesh, {10, 12}, s.hudRadar, vec3(1));
+        if (match.target >= 0) {
+            auto& t = match.drivers[match.target];
+            bar(mesh, {14, 15}, {77 * t.vitals.health / t.vitals.maximum, 7}, vec3(0, .55f, 0));
+            label(mesh, s.hudSmall, {54, 16}, s.models[t.model].name);
+        } else
+            label(mesh, s.hudSmall, {54, 16}, "NO TARGET");
+        number(mesh, s.hudSmall, {66, 39}, match.opponents(), true, vec3(1));
+        auto forward = d.forward();
+        auto right = glm::cross(forward, vec3(0, 1, 0));
+        bar(mesh, {33, 48}, {2, 2}, vec3(1));
+        for (auto& t : match.drivers) {
+            if (!t.model || !t.vitals.alive())
+                continue;
+            auto delta = t.position - d.position;
+            glm::vec2 radar{glm::dot(right, delta), -glm::dot(forward, delta)};
+            radar /= std::max(512.f, glm::length(radar) / 22);
+            bar(mesh, glm::vec2(33, 48) + radar, {2, 2}, s.models[t.model].radarColor);
+        }
+    }
+    if (match.outcome != Outcome::Playing) {
+        bar(mesh, viewport * .5f - glm::vec2(75, 16), {150, 32}, vec3(.04f));
+        label(mesh, s.hudSmall, viewport * .5f - glm::vec2(0, 10),
+              match.outcome == Outcome::Victory ? "VICTORY" : "DEFEAT");
+        label(mesh, s.hudSmall, viewport * .5f + glm::vec2(0, 4), "R OR START TO RESTART");
+    } else if (!d.vitals.alive())
+        label(mesh, s.hudSmall, viewport * .5f, "RESPAWNING");
 }
 } // namespace tm3

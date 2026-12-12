@@ -57,9 +57,11 @@ vec3 moveBody(const Scene& scene, const DriveSettings& car, vec3 origin, vec3 he
 
 vec3 Driver::forward() const { return {std::sin(yaw), 0, -std::cos(yaw)}; }
 
-void Driver::reset(const Scene& s, size_t slot) {
+void Driver::reset(const Scene& s, size_t slot, size_t modelIndex) {
     *this = Driver{};
-    vitals = Vitals{s.vehicle.playerHealth};
+    model = modelIndex;
+    auto& spec = s.models.at(model).vehicle;
+    vitals = model ? Vitals{spec.computerHealth, spec.computerHealth, 0} : Vitals{spec.playerHealth};
     spawn = slot % s.spawns.size();
     auto start = s.spawns[spawn];
     yaw = std::atan2(start.direction.x, -start.direction.z);
@@ -71,12 +73,12 @@ void Driver::reset(const Scene& s, size_t slot) {
         throw std::runtime_error("No ground at spawn");
     position = glm::mix(a, b, hit.fraction);
     up = hit.normal;
-    suspension.solve(s, s.vehicle, forward(), position, velocity, up, 0);
+    suspension.solve(s, spec, forward(), position, velocity, up, 0);
 }
 
 void Driver::step(const Scene& s, Controls controls) {
     iconAngle = std::remainder(iconAngle + 2 * dt, 2 * std::numbers::pi_v<float>);
-    const auto& car = s.vehicle;
+    const auto& car = s.models[model].vehicle;
     int angle = (controls.steer * 0x998000 + 0x20000) >> 18;
     float target = angle * (2 * std::numbers::pi_v<float> / 4096);
     steering += std::clamp(target - steering, -0.085f, 0.085f);
@@ -108,7 +110,8 @@ void Driver::step(const Scene& s, Controls controls) {
     velocity.y -= gravity * dt;
     auto along = glm::dot(velocity, heading);
     velocity += heading * (std::clamp(along, -2600.f, 6200.f) - along);
-    position = moveBody(s, car, position, forward(), std::max(48.f, s.extent.y), velocity, dt);
+    position =
+        moveBody(s, car, position, forward(), std::max(48.f, s.models[model].extent.y), velocity, dt);
     suspension.solve(s, car, forward(), position, velocity, up, dt);
     speed = glm::dot(velocity, forward());
     for (int i = 0; i < 4; i++)

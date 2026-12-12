@@ -15,6 +15,8 @@ struct DriveSettings {
     int bodyMass = 128, wheelMass = 256;
     int playerHealth = 4096, computerHealth = 4096;
     int impactDealt = 2048, impactReceived = 2048;
+    int throttle = 15, reverseThrottle = 11, pathSpeed = 6000, prediction = 20, targetRadius = 8192;
+    int nearDistance = 1000, farDistance = 3000;
     float halfTrack = 48, halfLength = 84;
 };
 } // namespace tm3

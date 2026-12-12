@@ -33,7 +33,7 @@ void testInventory() {
     expect(bag.collect(3, 4) && bag.ammo[Homing] == 4 && bag.selected == Homing && bag.cooldown == 0,
            "auto-select after empty inventory");
     Scene s;
-    s.extent = {60, 120, 140};
+    s.models[0].extent = {60, 120, 140};
     s.pickupSpawns = {{{0, 80, 0}, 1, 0, 50}, {{0, 80, 0}, 1, 1, 4}, {{0, 80, 0}, 1, 3, 4, 0}};
     Driver car;
     car.vitals.damage(3000);

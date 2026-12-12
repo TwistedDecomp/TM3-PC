@@ -1,5 +1,6 @@
 #pragma once
 #include "assets/disc.hpp"
+#include "assets/navigation.hpp"
 #include "assets/vehicle.hpp"
 #include <array>
 #include <glm/glm.hpp>
@@ -49,23 +50,30 @@ struct Sprite {
     glm::vec2 uv, size;
     uint32_t texture;
 };
+struct CarModel {
+    std::string name;
+    std::vector<uint16_t> vram;
+    Mesh car;
+    vec3 extent{}, radarColor{};
+    std::vector<Part> parts, damagedParts;
+    DriveSettings vehicle;
+};
 struct Scene {
+    std::vector<CarModel> models{1};
+    Navigation navigation;
     std::vector<uint16_t> vram = std::vector<uint16_t>(1024 * 512);
-    Mesh terrain, sky, car, pickupModels;
+    Mesh terrain, sky, pickupModels;
     std::array<MeshRange, 17> pickupRanges{};
     Sprite hudPanel{}, hudRight{}, hudRadar{}, hudDigits{}, hudSmall{};
     std::vector<PickupSpawn> pickupSpawns;
     // 64x64 cells of 4x4 packed light samples.
     std::array<uint16_t, 256 * 64> lighting{};
     int shadeAt(vec3 position) const;
-    vec3 extent{};
     vec3 horizon{50, 54, 55};
     std::vector<Face> collision;
     std::vector<Spawn> spawns;
-    std::vector<Part> parts, damagedParts;
-    DriveSettings vehicle;
 };
-Scene loadScene(Disc& disc, size_t world, size_t car);
+Scene loadScene(Disc& disc, size_t world, size_t car, bool battle = false);
 void loadTerrain(Scene&, const Bytes&);
-void loadCar(Scene&, const Bytes&, const std::string& name);
+void loadCar(CarModel&, const Bytes&, const std::string& name);
 } // namespace tm3
