@@ -1,6 +1,7 @@
 #pragma once
 #include "assets/disc.hpp"
 #include "assets/navigation.hpp"
+#include "assets/vab.hpp"
 #include "assets/vehicle.hpp"
 #include <array>
 #include <glm/glm.hpp>
@@ -69,6 +70,8 @@ struct Billboard {
 };
 struct CarModel {
     std::string name;
+    Sample specialSound;
+    int specialLimit = 5, regenSeconds = 60;
     std::vector<uint16_t> vram;
     Mesh car;
     vec3 extent{}, radarColor{};

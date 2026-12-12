@@ -52,6 +52,8 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
         scene = loadScene(disc, world, car, !options.preview);
         renderer.upload(scene);
         effects.select(scene.models.front().vehicle.sound);
+        for (size_t i = 0; i < scene.models.size(); ++i)
+            effects.install(i, scene.models[i].specialSound);
         match.emplace(scene);
         if (options.music && currentWorld != world) {
             music.play(disc, world);
@@ -86,6 +88,7 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
                 break;
             case Action::Respawn:
                 match->restart(scene);
+                effects.select(scene.models.front().vehicle.sound);
                 camera.reset();
                 camera.update(scene, match->drivers.front(), false);
                 break;
@@ -129,7 +132,7 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
         elapsed += delta;
         while (elapsed >= Driver::dt) {
             match->step(scene, controls);
-            if (match->respawned)
+            if (match->respawned || match->teleported)
                 camera.reset();
             for (auto& sound : match->combat.sounds)
                 effects.trigger(sound.sample, sound.pitch,

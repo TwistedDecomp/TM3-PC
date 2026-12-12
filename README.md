@@ -6,11 +6,11 @@ A Linux-first native PC port of *Twisted Metal III*, based on the work in [TM3De
 
 Use `--preview` for solo driving. The other ten world files currently run in solo mode. You can switch between 16 cars and 11 world files. OpenGL draws the original textured terrain, backgrounds, vehicles and dashboard. You can cycle between three chase distances and an in-car view, or hold look-back to check behind you.
 
-The automatic transmission uses each car's four forward gear ratios and changes engine pitch as you drive. The dashboard shows speed, turbo, health, reserve lives, selected ammo and special energy. Turbo starts at 99 and lasts about seven seconds at full use. Drive through a spinning turbo pickup to refill it. Health and ammunition pickups use the amounts and respawn factors from the level. Hold Ctrl for machine guns and press F for the selected slot. Warthog starts with two special volleys, two Fire missiles and one Napalm. Hold B to aim a selected attack behind you. In Hollywood you can break the sign and use both teleporters. Restarting restores the sign and all pickups.
+The automatic transmission uses each car's four forward gear ratios and changes engine pitch as you drive. The dashboard shows speed, turbo, health, reserve lives, selected ammo and special energy. Turbo starts at 99 and lasts about seven seconds at full use. Drive through a spinning turbo pickup to refill it. Health and ammunition pickups use the amounts and respawn factors from the level. Hold Ctrl for machine guns and press F for the selected slot. Warthog starts with two special volleys, two Fire missiles and one Napalm. Hold B to aim a selected projectile behind you. For Remote, Rain and Sweet Tooth’s special, release and press fire again while the panel reads DETONATE. In Hollywood you can break the sign and use both teleporters. Restarting restores the sign and all pickups.
 
 Each wheel samples the terrain for grip and suspension travel. You can jump with at least three grounded wheels. Jumping uses 400 special energy out of 4096 and energy refills by 60 per second.
 
-See [PORTING.md](PORTING.md) for progress toward a single-player Hollywood match. The preview starts directly in an arena. Menus, some vehicle specials, complex scenery transitions outside Hollywood, movies, saves and multiplayer remain unported. Falling out of the world consumes a reserve life and starts a five-second respawn timer. Suspension, tire grip, collision, camera movement and shadows are approximate. Expect differences on slopes and near walls, occasional clipping and missing animated objects.
+See [PORTING.md](PORTING.md) for progress toward a single-player Hollywood match. The preview starts directly in an arena. All 16 cars have working special attacks with approximate movement, timing and effects. Menus, complex scenery transitions outside Hollywood, movies, saves and multiplayer remain unported. Falling out of the world consumes a reserve life and starts a five-second respawn timer. Suspension, tire grip, collision, camera movement and shadows are approximate. Expect differences on slopes and near walls, occasional clipping and missing animated objects.
 
 ## Build on Linux
 
@@ -45,7 +45,7 @@ export TM3_DATA="$HOME/Games/TM3/Twisted Metal III (v1.1).cue"
 
 Track 01 contains the game data. The music player uses the separate audio BIN files for tracks 02 through 10 when available. Pass `--no-music` to disable CD music. If music is missing, check that the CUE lists each audio track in its own file and that capitalization matches on Linux.
 
-Engine, pickup and combat sounds come from `TM3.VAB` on the data track. Pass `--no-sfx` to disable them. If you use an extracted folder without this file, the game runs without these sounds.
+Engine, pickup and combat sounds come from `TM3.VAB` on the data track. The game also reads the special sounds stored in each CAR file. Pass `--no-sfx` to disable them. If you use an extracted folder without this file, the game runs without these sounds.
 
 You can also use `--data` to supply a path for a single run. It overrides `TM3_DATA`. These alternatives work without CD music.
 
@@ -101,7 +101,7 @@ ctest --test-dir build --output-on-failure
 ./build/tm3 --smoke-test
 ```
 
-The unit tests use synthetic game data and an SDL virtual controller. CTest skips the media and Hollywood replay tests unless you set `TM3_DATA`. The media check (`--check`) loads every world and car, drives from all eight Hollywood spawns, checks camera views, shifting, pickup collection and available engine sounds without opening a window. The Hollywood test (`./build/tm3_replay`) runs matches through keyboard state and an SDL virtual pad. It checks pickups, damage, respawns, victory, defeat and restarting. The smoke test needs game data and an OpenGL context. It renders all four views and look-back in a hidden window, checking each frame for errors and a nonuniform image. For a headless run, try
+The unit tests use synthetic game data and an SDL virtual controller. CTest skips the media and Hollywood replay tests unless you set `TM3_DATA`. The media check (`--check`) loads every world and car, drives from all eight Hollywood spawns, checks camera views, shifting, pickups, all 16 specials, sign destruction, teleporters and available engine sounds without opening a window. The Hollywood test (`./build/tm3_replay`) runs matches through keyboard state and an SDL virtual pad. It checks pickups, damage, respawns, victory, defeat and restarting. The smoke test needs game data and an OpenGL context. It renders all four views and look-back in a hidden window, checking each frame for errors and a nonuniform image. For a headless run, try
 
 ```sh
 SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./build/tm3 --smoke-test

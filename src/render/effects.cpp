@@ -1,4 +1,5 @@
 #include "render/effects.hpp"
+#include "render/specials.hpp"
 #include <algorithm>
 #include <cmath>
 #include <glm/gtc/matrix_transform.hpp>
@@ -12,11 +13,23 @@ void quad(Mesh& mesh, vec3 center, vec3 x, vec3 y, vec3 tint, Sprite tex = {{}, 
                         tex.uv + corner * tex.size - .5f, tint, tex.texture});
 }
 } // namespace
-size_t buildEffects(Mesh& mesh, const Scene& s, const Combat& combat, const Camera& camera) {
+size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera& camera) {
+    const auto& combat = match.combat;
     mesh.clear();
     auto right = glm::normalize(glm::cross(camera.forward, camera.up));
     auto up = glm::cross(right, camera.forward);
     for (auto& shot : combat.shots) {
+        if (shot.variant <= -3 || shot.variant == 16)
+            continue;
+        if (shot.slot == Remote) {
+            auto range = s.pickupRanges[7];
+            for (size_t i = range.first; i < range.first + range.count; ++i) {
+                auto v = s.pickupModels[i];
+                v.position = shot.position + v.position * .35f;
+                mesh.push_back(v);
+            }
+            continue;
+        }
         auto direction = unit(shot.velocity, vec3(0, 0, -1));
         auto side = unit(glm::cross(direction, camera.forward), right);
         float length = shot.slot == -1 ? 56 : 128;
@@ -24,10 +37,6 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Combat& combat, const Came
         quad(mesh, tail, direction * length, side * (shot.slot == -1 ? 3.f : 9.f), shot.color);
         if (shot.slot < 0)
             continue;
-        if (shot.slot == Remote) {
-            quad(mesh, shot.position, right * 24.f, up * 24.f, shot.color);
-            continue;
-        }
         auto x = unit(glm::cross(direction, vec3(0, 1, 0)), right);
         auto rotation = glm::mat3(x, glm::cross(x, direction), -direction);
         for (auto vertex : s.missile) {
@@ -46,6 +55,13 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Combat& combat, const Came
         }
     }
     size_t opaque = mesh.size();
+    drawSpecials(mesh, s, match, camera);
+    for (auto& d : match.drivers)
+        if (d.vitals.alive() && d.burning && !s.effects[0].empty()) {
+            auto& seq = s.effects[0];
+            auto frame = seq[combat.tick / 3 % seq.size()];
+            quad(mesh, d.position + d.up * 100.f, right * 90.f, up * 110.f, vec3(.8f, .6f, .6f), frame);
+        }
     for (auto& light : s.billboards) {
         float phase = (combat.tick * light.phaseStep % 8192) * .00076699f;
         auto x = right * std::cos(phase) + up * std::sin(phase);

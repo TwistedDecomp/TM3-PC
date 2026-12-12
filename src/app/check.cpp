@@ -12,7 +12,7 @@ namespace {
 void checkSound(const Bytes& bank, EngineSound settings) {
     EngineMixer mixer;
     mixer.select(bank, settings);
-    for (int sample : {7, 8, 11, 13, 15, 21})
+    for (int sample : {4, 7, 8, 11, 13, 15, 21})
         mixer.trigger(bank, sample, 1200, .25f);
     // Run beyond the end of every engine loop at the lowest idle pitch.
     std::array<float, 1024> samples;
@@ -108,7 +108,8 @@ void checkScenery(Scene& s, Match& match) {
         driver.position = portal.origin - vec3(0, 70, 0);
         driver.velocity = {0, 0, 250};
         match.step(s, {});
-        if (driver.position != portal.destination || glm::length(driver.velocity) > 0.01f ||
+        if (!match.teleported || match.respawned || driver.position != portal.destination ||
+            glm::length(driver.velocity) > 0.01f ||
             glm::dot(driver.forward(), glm::normalize(portal.forward)) < .99f)
             throw std::runtime_error("Teleport failed");
         match.restart(s);
@@ -155,8 +156,27 @@ void check(Disc& disc) {
         std::cout << "No TM3.VAB, skipping effects check\n";
     for (size_t i = 0; i < cars.size(); i++) {
         auto s = loadScene(disc, i % worlds.size(), i, i == 0);
-        if (!bank.empty())
+        if (!bank.empty()) {
             checkSound(bank, s.models[0].vehicle.sound);
+            if (s.models[0].specialSound.pcm.empty())
+                throw std::runtime_error("Missing car sound");
+        }
+        Driver driver;
+        driver.reset(s, 0);
+        Combat combat;
+        Controls fire;
+        fire.secondary = true;
+        std::span<Driver> solo(&driver, 1);
+        combat.fire(s, solo, 0, fire);
+        if ((combat.shots.empty() && combat.specials.empty()) || combat.sounds.empty())
+            throw std::runtime_error("Missing special attack");
+        for (int tick = 0; tick < 180; ++tick) {
+            combat.beginFrame();
+            combat.update(s, solo);
+            for (auto& shot : combat.shots)
+                if (!std::isfinite(glm::length(shot.position)))
+                    throw std::runtime_error("Invalid special effect");
+        }
         checkDriving(s);
         if (i == 0)
             checkHollywood(s);

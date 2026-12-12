@@ -5,6 +5,23 @@ void loadCar(CarModel& s, const Bytes& bytes, const std::string& name) {
     File f{bytes};
     size_t settings = f.u32(0), high = f.u32(4), medium = f.u32(8);
     s.name = name;
+    // prepareCarAsset replaces the on-disc firstSoundSample byte with
+    // the index of the bank appended from CAR_SOUND_BANK at load time.
+    size_t bank = f.u32(20);
+    f.check(bank, 32);
+    s.specialSound = decodeSample(Bytes(bytes.begin() + bank, bytes.end()), 0);
+    if (name == "AUGER" || name == "GRIMM")
+        s.specialLimit = 3;
+    if (name == "FIRE" || name == "HAMMER" || name == "THUMPER")
+        s.specialLimit = 4;
+    if (name == "AUGER" || name == "FIRE" || name == "OUTLAW" || name == "RDKILL" || name == "SPECTRE")
+        s.regenSeconds = 45;
+    if (name == "CLUBKID")
+        s.regenSeconds = 50;
+    if (name == "HAMMER")
+        s.regenSeconds = 35;
+    if (name == "FPOWER" || name == "MINION")
+        s.regenSeconds = 30;
     s.radarColor = f.rgb(settings) / 255.f;
     auto& drive = s.vehicle;
     drive.actionInterval = f.i16(settings + 114);

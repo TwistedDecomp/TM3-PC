@@ -36,7 +36,7 @@ size_t Match::safestSpawn(const Scene& s) const {
     return best;
 }
 void Match::step(Scene& s, Controls input) {
-    collected = respawned = false;
+    collected = respawned = teleported = false;
     combat.beginFrame();
     if (outcome != Outcome::Playing)
         return;
@@ -81,7 +81,7 @@ void Match::step(Scene& s, Controls input) {
             d.fallen = false;
             ai[i] = {};
             if (!i)
-                respawned = true;
+                teleported = true;
             combat.sounds.push_back({11, 0x640, d.position});
             break;
         }

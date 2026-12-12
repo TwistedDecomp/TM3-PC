@@ -1,4 +1,5 @@
 #pragma once
+#include "game/battle/specials.hpp"
 #include "game/drive.hpp"
 #include <span>
 namespace tm3 {
@@ -7,6 +8,7 @@ struct Shot {
     int owner, target, slot, age, duration, damage;
     float turn, impulse;
     int variant;
+    bool detonable() const { return slot == Remote || variant == 7 || variant == 16; }
 };
 struct Fragment {
     MeshRange range;
@@ -25,6 +27,7 @@ struct SoundEvent {
 int selectTarget(std::span<const Driver>, size_t owner, bool rear);
 struct Combat {
     std::vector<Shot> shots;
+    std::vector<SpecialEffect> specials;
     std::vector<int> destroyed;
     std::vector<Fragment> fragments;
     unsigned tick = 0;
@@ -32,6 +35,8 @@ struct Combat {
     std::vector<SoundEvent> sounds;
     void beginFrame();
     void fire(const Scene&, std::span<Driver>, size_t, Controls);
+    bool active(int owner, int slot) const;
+    void detonate(Scene&, std::span<Driver>);
     void update(Scene&, std::span<Driver>);
     void damageObject(Scene&, int entry, int damage, vec3 point);
     void explode(const Driver&);

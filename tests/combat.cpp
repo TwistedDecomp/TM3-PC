@@ -43,4 +43,32 @@ void testCombat() {
     for (int i = 0; i < 30; ++i)
         combat.beginFrame();
     expect(combat.bursts.empty(), "effects expire");
+
+    scene.collision.clear();
+    other.position.z = -5000;
+    for (int slot : {Remote, Rain, Special}) {
+        scene.models[0].name = "SWEET";
+        combat = {};
+        player = Driver{};
+        player.inventory.selected = slot;
+        player.inventory.ammo[slot] = 1;
+        combat.fire(scene, drivers, 0, input);
+        combat.update(scene, drivers);
+        expect(combat.active(0, slot) && player.inventory.ammo[slot] == 1, "armed item");
+        combat.fire(scene, drivers, 0, input);
+        combat.update(scene, drivers);
+        expect(combat.active(0, slot), "hold does not detonate");
+        combat.fire(scene, drivers, 0, {});
+        combat.fire(scene, drivers, 0, input);
+        combat.update(scene, drivers);
+        expect(!combat.active(0, slot) && !player.inventory.ammo[slot], "detonation consumes ammo");
+        if (slot == Rain)
+            expect(combat.shots.size() == 6, "six rain effects");
+        else
+            expect(combat.specials.size() == 1, "detonated ring");
+    }
+    player = Driver{};
+    player.regen = 3599;
+    combat.fire(scene, drivers, 0, {});
+    expect(player.inventory.ammo[Special] == 3 && !player.regen, "special recharge");
 }

@@ -80,7 +80,10 @@ void buildHud(Mesh& mesh, const Scene& s, const Match& match, glm::vec2 viewport
         number(mesh, s.hudSmall, {w - 61, h - 35}, ammo, true, vec3(1));
         icon(mesh, s, definitions[slot].model, {w - 35, h - 39}, d.iconAngle);
     }
-    label(mesh, s.hudSmall, {w - 39, h - 22}, ammo ? definitions[slot].name : "EMPTY");
+    label(mesh, s.hudSmall, {w - 39, h - 22},
+          match.combat.active(0, slot) ? "DETONATE"
+          : ammo                       ? definitions[slot].name
+                                       : "EMPTY");
     if (match.drivers.size() > 1) {
         sprite(mesh, {10, 12}, s.hudRadar, vec3(1));
         if (match.target >= 0) {

@@ -246,7 +246,7 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
         glBufferData(GL_ARRAY_BUFFER, dynamicMesh.size() * sizeof(Vertex), dynamicMesh.data(),
                      GL_STREAM_DRAW);
     };
-    auto opaque = buildEffects(dynamicMesh, s, match.combat, camera);
+    auto opaque = buildEffects(dynamicMesh, s, match, camera);
     if (!dynamicMesh.empty()) {
         uploadDynamic();
         drawRange(vp, 0, opaque);

@@ -83,13 +83,15 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
     auto& d = drivers[index];
     auto& model = s.models[d.model];
     auto& inventory = d.inventory;
+    bool press = input.secondary && !d.triggerHeld;
+    d.triggerHeld = input.secondary;
     if (!d.vitals.alive())
         return;
     if (inventory.cooldown > 0)
         --inventory.cooldown;
     if (d.gunDelay > 0)
         --d.gunDelay;
-    if (!index && inventory.ammo[Special] < 5 && ++d.regen >= 3600) {
+    if (!index && inventory.ammo[Special] < model.specialLimit && ++d.regen >= model.regenSeconds * 60) {
         d.regen = 0;
         if (!inventory.ammo[inventory.selected])
             inventory.selected = Special;
@@ -113,11 +115,16 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
             float distance = target < 0 ? 3000.f : glm::distance(source, drivers[target].position);
             motion.y += std::min(1450.f, 944 * distance / speed);
         }
-        if (slot == Remote)
+        if (slot == Remote) {
             motion = {};
+            source -= heading * model.vehicle.halfLength;
+            auto ground = trace(s, source, source - vertical * 256.f, Trace::Road);
+            if (ground.found)
+                source.y += 28 - 256 * ground.fraction;
+        }
         if (variant == 14)
             motion += right * (side * 550);
-        int duration = slot == Remote ? 900 : slot == Napalm ? 240 : slot == Ricochet ? 360 : 120;
+        int duration = slot == Remote ? 36000 : slot == Napalm ? 240 : slot == Ricochet ? 360 : 120;
         shots.push_back({source, motion, t.color, int(index), target, slot, 0, duration, t.damage,
                          t.turn / 4096.f, float(t.impulse), variant});
         if (!side || slot == -1)
@@ -131,6 +138,14 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         d.gunDelay = 8;
     }
     auto slot = inventory.selected;
+    if (active(index, slot)) {
+        if (press) {
+            for (auto& shot : shots)
+                if (shot.owner == int(index) && shot.slot == slot && shot.detonable())
+                    shot.duration = shot.age;
+        }
+        return;
+    }
     if (!input.secondary || inventory.cooldown || (!index && !inventory.ammo[slot]))
         return;
     constexpr int variants[]{0, 1, 2, 3, 4, -1, 5, 6, 7, 8};
@@ -138,14 +153,13 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         int variant = variants[slot];
         launch(slot, variant, stats[variant], 0);
     } else if (slot == Remote) {
-        for (auto& shot : shots)
-            if (shot.owner == int(index) && shot.slot == Remote) {
-                shot.duration = shot.age + 1;
-                inventory.cooldown = 60;
-                return;
-            }
         launch(slot, -2, {0, 800, 0, 1000, 15, 1180, {1, .1f, .1f}}, 0);
     } else if (slot == Special) {
+        beginSpecial(*this, model, d, index, input.lookBack);
+        if (model.name == "DARKSIDE")
+            launch(Freeze, 3, stats[3], 0);
+        if (model.name == "SWEET")
+            launch(slot, 16, {5000, 200, 800, 3222, 15, 1200, {1, .3f, .8f}}, 0);
         if (model.name == "WARTHOG") {
             launch(slot, 14, patriot, 0);
             auto t = patriot;
@@ -169,12 +183,11 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
             for (int side : {-1, 1})
                 launch(slot, minion ? 20 : 23,
                        {5000, minion ? 300 : 340, 2000, 1200, 15, 1400, {1, .5f, .2f}}, side);
-        } else
-            return;
+        }
     } else
         return;
-    inventory.cooldown = slot == Speed ? 12 : 60;
-    if (!index && --inventory.ammo[slot] == 0)
+    inventory.cooldown = slot == Speed ? 12 : slot == Special && model.name == "OUTLAW" ? 240 : 60;
+    if (!index && !active(index, slot) && --inventory.ammo[slot] == 0)
         inventory.cycle(1);
 }
 
@@ -202,17 +215,17 @@ void Combat::damageObject(Scene& scene, int entry, int damage, vec3 point) {
 }
 
 void Combat::update(Scene& s, std::span<Driver> drivers) {
+    updateSpecials(*this, s, drivers);
     for (auto& shot : shots) {
         auto& p = shot.position;
         auto& v = shot.velocity;
+        if (shot.age >= shot.duration)
+            continue;
         if (shot.slot == Remote) {
-            if (++shot.age < shot.duration)
-                continue;
-            for (auto& d : drivers)
-                if (glm::distance(center(s, d), p) < 650)
-                    d.vitals.damage(shot.damage);
-            bursts.push_back({p, 650});
-            sounds.push_back({21, 1500, p});
+            if (!drivers[shot.owner].vitals.alive())
+                shot.age = shot.duration;
+            else
+                ++shot.age;
             continue;
         }
         if (shot.turn && shot.target >= 0 && drivers[shot.target].vitals.alive()) {
@@ -224,7 +237,7 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
                 v = glm::length(v) * glm::normalize(heading + desired * (shot.turn * strength * .5f));
             }
         }
-        if (shot.slot == Mortar || shot.slot == Napalm || shot.variant == 17)
+        if (shot.slot == Mortar || shot.slot == Napalm || shot.variant == 17 || shot.variant == -5)
             v.y -= 1888 * Driver::dt;
         vec3 motion = v * Driver::dt;
         auto hit = shot.variant == 15 ? Hit{} : trace(s, p, p + motion);
@@ -233,7 +246,11 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
         for (size_t j = 0; j < drivers.size(); j++) {
             if (int(j) == shot.owner || !drivers[j].vitals.alive())
                 continue;
-            float time = intercept(s, drivers[j], p, motion, shot.slot == Ricochet ? 80 : 0);
+            float time = intercept(s, drivers[j], p, motion,
+                                   shot.slot == Ricochet ? 80
+                                   : shot.variant == -4  ? 100
+                                   : shot.variant == -3  ? 40
+                                                         : 0);
             if (time < fraction) {
                 fraction = time;
                 victim = j;
@@ -248,8 +265,8 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
                 damage += int(std::round(130.f * (shot.age - 1) / shot.duration));
             d.vitals.damage(damage);
             if (shot.slot == Freeze)
-                d.frozen = 90;
-            if (shot.slot == Napalm)
+                d.frozen = 180;
+            if (shot.slot == Napalm || shot.variant == -3)
                 d.burning = 120;
             d.velocity += glm::normalize(v) * (shot.impulse * .35f);
             if (shot.slot == Ricochet)
@@ -260,14 +277,14 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
             continue;
         } else if (!hit.found)
             continue;
-        bool bullet = shot.slot < 0;
+        bool bullet = shot.slot < 0 || shot.variant == -3 || shot.variant == -4;
         if (victim < 0)
-            damageObject(s, hit.entry, bullet ? 20 : shot.damage, p);
+            damageObject(s, hit.entry, shot.variant == -5 ? 800 : bullet ? 20 : shot.damage, p);
         bursts.push_back({p, bullet ? 35.f : 150.f});
         if (!bullet)
             sounds.push_back({21, 1800, p});
         shot.age = shot.duration;
     }
-    std::erase_if(shots, [](auto& shot) { return shot.age >= shot.duration; });
+    detonate(s, drivers);
 }
 } // namespace tm3

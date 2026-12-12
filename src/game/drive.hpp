@@ -17,7 +17,7 @@ struct Driver {
     float iconAngle = 0;
     Vitals vitals;
     int frozen = 0, burning = 0, gunDelay = 0, regen = 0;
-    bool rightSide = false;
+    bool rightSide = false, triggerHeld = false;
     std::array<float, 4> spin{};
     size_t spawn = 0, model = 0;
     vec3 forward() const;

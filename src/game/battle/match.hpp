@@ -11,7 +11,7 @@ class Match {
     Pickups pickups;
     Combat combat;
     Outcome outcome = Outcome::Playing;
-    bool collected = false, respawned = false;
+    bool collected = false, respawned = false, teleported = false;
     int target = -1;
     explicit Match(const Scene&);
     void restart(Scene&);

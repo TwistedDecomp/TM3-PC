@@ -39,6 +39,7 @@ struct Pilot {
                 slow = 0;
             }
             u.throttle = 15;
+            u.turbo = gap > 2000 && align > .9f;
         }
         return u;
     }
@@ -48,6 +49,7 @@ Controls read(Pad& pad, SDL_Joystick* stick, Controls u) {
         SDL_SetJoystickVirtualAxis(stick, SDL_GAMEPAD_AXIS_LEFTX, u.steer * 2047);
         SDL_SetJoystickVirtualAxis(stick, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, u.throttle ? 32767 : -32768);
         SDL_SetJoystickVirtualAxis(stick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, u.reverse ? 32767 : -32768);
+        SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_LEFT_STICK, u.turbo);
         SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_RIGHT_STICK, u.lookBack);
         SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, u.primary);
         SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, u.secondary);
@@ -61,6 +63,7 @@ Controls read(Pad& pad, SDL_Joystick* stick, Controls u) {
     keys[SDL_SCANCODE_W] = u.throttle;
     keys[SDL_SCANCODE_S] = u.reverse;
     keys[SDL_SCANCODE_B] = u.lookBack;
+    keys[SDL_SCANCODE_LSHIFT] = u.turbo;
     keys[SDL_SCANCODE_LCTRL] = u.primary;
     keys[SDL_SCANCODE_F] = u.secondary;
     return pad.read(keys);
@@ -79,7 +82,8 @@ void replay(Scene& scene, SDL_Joystick* stick) {
             auto actual = read(pad, stick, input);
             expect(actual.steer == input.steer && actual.throttle == input.throttle &&
                        actual.reverse == input.reverse && actual.lookBack == input.lookBack &&
-                       actual.primary == input.primary && actual.secondary == input.secondary,
+                       actual.turbo == input.turbo && actual.primary == input.primary &&
+                       actual.secondary == input.secondary,
                    "input mismatch");
             match.step(scene, actual);
             pickups += match.collected;

@@ -12,6 +12,11 @@ class EngineMixer {
   public:
     void select(const Bytes& bank, EngineSound settings);
     void collect() { pickupPosition = 0; }
+    void install(size_t model, const Sample& sample) {
+        auto& clip = clips[carSoundBase + model];
+        clip = sample;
+        clip.loop.reset();
+    }
     void trigger(const Bytes&, int sample, int pitch, float volume);
     void mix(std::span<float> output, int shiftInput, bool engineOn = true);
 
@@ -35,6 +40,10 @@ class Effects {
     void init(Disc& disc);
     void select(EngineSound settings);
     void collect() { mixer.collect(); }
+    void install(size_t model, const Sample& sample) {
+        if (stream)
+            mixer.install(model, sample);
+    }
     void trigger(int sample, int pitch, float distance);
     void update(int shiftInput, bool paused, bool engineOn = true);
 

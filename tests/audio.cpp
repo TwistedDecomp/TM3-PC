@@ -36,6 +36,14 @@ void testSound() {
     mixer.trigger(bank, 1, 4096, 0.5f);
     mixer.mix(output, 0, false);
     expect(output[0] == .0625f && output[28] == 0, "one-shot sound over silent engine");
+    mixer.install(0, sample);
+    mixer.trigger(bank, carSoundBase, 4096, 0.5f);
+    mixer.mix(output, 0, false);
+    expect(output[0] == .0625f && output[28] == 0, "special ends even with a loop marker");
+    mixer.trigger(bank, carSoundBase, 4096, 0.5f);
+    mixer.select(bank, {1, 4096, 4096, 128, 0});
+    mixer.mix(output, 0, false);
+    expect(output[0] == 0, "restart drops old voices");
     bank.pop_back();
     try {
         decodeSample(bank, 5);
