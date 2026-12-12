@@ -197,10 +197,12 @@ void testMatch() {
     expect(b.spawn == 3 && c.spawn == 2 && m.opponents() == 2, "farthest free spawn");
     b.position = {0, 0, -150};
     a.velocity = {0, 0, -1500};
+    a.frameOrigin = a.position + vec3(0, 0, 50);
     expect(resolveImpact(s, a, b, false) && a.vitals.health == 4044 && b.vitals.health == 4044,
            "ram damage");
     b.position = {0, 0, -150};
     a.velocity = {0, 0, -1500};
+    a.frameOrigin = a.position + vec3(0, 0, 50);
     expect(resolveImpact(s, a, b, true) && a.vitals.health == 4044, "sustained contact");
     b.vitals.damage(5000);
     c.vitals.damage(5000);

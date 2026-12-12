@@ -85,6 +85,10 @@ bool Driver::takeDamage(int amount, int source) {
 
 vec3 Driver::forward() const { return {std::sin(yaw), 0, -std::cos(yaw)}; }
 
+glm::ivec3 Driver::frameTravel() const {
+    return frameOrigin ? consoleVector(bodyOrigin()) - consoleVector(*frameOrigin) : glm::ivec3{};
+}
+
 vec3 Driver::bodyOrigin() const {
     if (!drillPose)
         return position;
@@ -157,13 +161,17 @@ void Driver::step(const Scene& s, Controls controls, bool jumpPaid) {
     float target = angle * (2 * std::numbers::pi_v<float> / 4096);
     steering += std::clamp(target - steering, -0.085f, 0.085f);
     float acceleration = transmission.step(car, controls, speed);
+    // vehicle_wheel_update.c saves the previous transform for contacts.
+    // Two PC steps span that interval, including intervening pair corrections.
+    auto origin = bodyOrigin();
+    frameOrigin = lastStepOrigin.value_or(origin);
+    lastStepOrigin = origin;
     if (drillPose && drillPose->held) {
         // updateVehicleDrill places all eight contacts on the next full
         // tick. Upright wheel probes would drive the car off the drill.
         jumpHeld = controls.jump;
         specialEnergy = std::min(energyLimit, specialEnergy + 1);
         suspension = {};
-        travel = {};
         frontMotion = {};
         return;
     }
@@ -254,7 +262,6 @@ void Driver::step(const Scene& s, Controls controls, bool jumpPaid) {
             }
         }
     }
-    travel = position - previous;
     // The PC chassis currently drives all four body contacts. Difference
     // their offsets before truncating to whole map units so a slow turn
     // still changes the speed at the two corners.

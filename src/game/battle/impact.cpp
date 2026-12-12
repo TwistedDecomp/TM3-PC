@@ -75,20 +75,21 @@ bool resolveImpact(const Scene& s, Driver& a, Driver& b, bool sustained,
     }
     bool preserve = contactAttack(s, a, b, effects);
     preserve |= contactAttack(s, b, a, effects);
-    if (preserve)
-        return true;
-    separate(s, a, -normal * (overlap * 0.5f));
-    separate(s, b, normal * (overlap * 0.5f));
-    float closing = glm::dot(a.velocity - b.velocity, normal);
-    if (closing <= 0)
-        return true;
     if (!sustained) {
-        // Collision damage uses relative travel over a console frame.
-        int travel = std::lround(closing / 30);
+        // vehicle_pair_collision.c measures the travel along the line of
+        // centers before separation, even when Auger preserves both impulses.
+        auto firstOrigin = consoleVector(a.bodyOrigin());
+        auto secondOrigin = consoleVector(b.bodyOrigin());
+        auto direction = normalizeQ12(firstOrigin - secondOrigin);
+        auto relative = a.frameTravel() - b.frameTravel();
+        int dot = 0;
+        for (int i = 0; i < 3; ++i)
+            dot += int16_t(relative[i]) * direction[i];
+        int travel = std::abs(dot >> 12);
         int preset = travel < 43 ? 7 : travel < 85 ? 8 : travel < 128 ? 9 : 10;
         if (sounds) {
             // vehicle_pair_collision.c scales the crash sample by relative travel.
-            auto point = glm::trunc((a.position + b.position) * .5f);
+            auto point = worldVector((firstOrigin + secondOrigin) / 2);
             sounds->push_back({29, 0x51c, point, 0, travel * 8, SoundKind::Burst});
         }
         a.vibrate(preset);
@@ -96,6 +97,13 @@ bool resolveImpact(const Scene& s, Driver& a, Driver& b, bool sustained,
         a.takeDamage(impactDamage(second.settings, first.settings, travel), int(b.model));
         b.takeDamage(impactDamage(first.settings, second.settings, travel), int(a.model));
     }
+    if (preserve)
+        return true;
+    separate(s, a, -normal * (overlap * 0.5f));
+    separate(s, b, normal * (overlap * 0.5f));
+    float closing = glm::dot(a.velocity - b.velocity, normal);
+    if (closing <= 0)
+        return true;
     vec3 impulse = normal * (closing * (1 + 0x100 / 4096.f) * 0.5f);
     a.velocity -= impulse;
     b.velocity += impulse;

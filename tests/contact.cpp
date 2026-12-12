@@ -1,6 +1,7 @@
 #include "game/battle/contact.hpp"
 #include "game/battle/combat.hpp"
 #include "game/battle/flight.hpp"
+#include "game/battle/impact.hpp"
 #include "game/battle/projectile_contact.hpp"
 #include "game/battle/vehicle_frame.hpp"
 #include "test.hpp"
@@ -77,17 +78,53 @@ void testContactSpecials() {
     }
     c = {};
 
+    s.collision.clear();
+    cars = {};
+    a.position.y = 200;
+    a.velocity.z = -600;
+    a.step(s, {});
+    expect(a.frameTravel().z == 10, "first movement starts at spawn");
+    a.step(s, {});
+    expect(a.frameTravel().z == 20, "two PC steps span one collision tick");
+    a.velocity.z = 0;
+    a.step(s, {});
+    expect(a.frameTravel().z == 10, "collision history advances each step");
+
+    for (bool glancing : {false, true}) {
+        cars = {};
+        b.model = 1;
+        b.position = {60, 0, -80};
+        a.frameOrigin = {-40, 0, -30};
+        b.frameOrigin = glancing ? b.position : b.position + *a.frameOrigin;
+        a.velocity = {3000, 0, -3000};
+        expect(resolveImpact(s, a, b, false) && a.vitals.health == 4096 && b.vitals.health == 4096,
+               "shared or tangential movement causes no ram damage");
+    }
+
+    cars = {};
+    b.model = 1;
+    b.position = {0, 0, -128};
+    a.frameOrigin = {0, 0, 32};
+    b.frameOrigin = {0, 0, -136};
+    a.velocity.z = -960;
+    c.specials.push_back({Effect::Drill, 0, {}, 120});
+    expect(resolveImpact(s, a, b, false, c.specials) && c.specials.front().captured == 1 &&
+               a.position.z == 0 && b.position.z == -128 && a.velocity.z == -960 &&
+               a.vitals.health == 4056 && b.vitals.health == 4056,
+           "drill preserves impulses but still deals first-contact damage");
+    c = {};
+
     // The driver advances along a rising slope even when the horizontal
     // component alone would fail the closing test.
     cars = {};
     b.model = 1;
     a.up = {0, .8f, .6f};
-    a.travel = {0, 8, 1};
+    a.frameOrigin = {0, -8, -1};
     c.specials.push_back({Effect::Lunge, 0, {}, 120});
-    b.travel = {0, 9, 0};
+    b.frameOrigin = {0, -9, 0};
     contactAttack(s, a, b, c.specials);
     expect(b.vitals.health == 4096, "faster uphill target escapes");
-    b.travel = {};
+    b.frameOrigin = b.position;
     contactAttack(s, a, b, c.specials);
     expect(b.vitals.health == 3496, "Hammerhead uses the slope of its forward axis");
 }

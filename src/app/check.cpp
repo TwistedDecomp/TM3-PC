@@ -303,13 +303,20 @@ void checkDrill(Disc& disc) {
     other.position = owner.position + owner.forward() * 286.f;
     other.yaw = owner.yaw + glm::radians(180.f);
     int initial = other.vitals.health;
+    bool rammedAfterRelease = false;
     for (int i = 0; i < 176; ++i) {
         Controls u;
         u.secondary = i == 0;
         u.throttle = i > 10 && i < 65 ? 15 : 0;
         u.steer = i >= 20 && i < 45 ? 16 : 0;
         match.step(s, u);
-        if (i < 120 && (i & 1)) {
+        if (i >= 120) {
+            for (const auto& sound : match.combat.sounds)
+                if (sound.sample == 29 && sound.volume > 0)
+                    rammedAfterRelease = true;
+        } else if (i & 1) {
+            if (initial - other.vitals.health != 15 * ((i + 1) / 2))
+                throw std::runtime_error("Incorrect damage during Auger capture");
             auto pivot = owner.bodyOrigin() + owner.bodyBasis() * drill->origin;
             auto offset = other.pivot(s) - pivot;
             if (!other.drillPose || !other.drillPose->held || !std::isfinite(glm::length(offset)) ||
@@ -317,8 +324,10 @@ void checkDrill(Disc& disc) {
                 throw std::runtime_error("Auger lost its target on a turn");
         }
     }
-    if (initial - other.vitals.health != 900 || other.drillPose || other.suspension.grounded < 3)
-        throw std::runtime_error("Auger damage or release failed");
+    if (!rammedAfterRelease || initial - other.vitals.health != 916)
+        throw std::runtime_error("Incorrect ram damage after Auger release");
+    if (other.drillPose || other.suspension.grounded < 3)
+        throw std::runtime_error("Auger release failed");
 }
 
 void checkHollywood(Scene& s) {

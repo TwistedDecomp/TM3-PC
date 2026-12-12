@@ -12,7 +12,7 @@ The automatic transmission uses each car's four forward gear ratios and changes 
 
 Hold Ctrl for machine guns and press F for the selected slot. Hold B to aim a selected projectile behind you. The name above the radar switches to the rear target. Shots inherit your motion at launch. In a turn, the outside machine gun fires a faster shot than the inside gun. Guided shots keep their launch target when you turn or release B. Each car starts with two special attacks, two Fire missiles and one Napalm. Special ammo recharges automatically. Switching weapons carries over the remaining cooldown.
 
-Drive Auger into an opponent head-on with the special active to catch and spin them on the drill. Hammerhead can lunge forward or backward. Close the gap during the lunge to deal special damage.
+Drive Auger into an opponent head-on with the special active to catch and spin them on the drill. Hammerhead can lunge forward or backward. Close the gap during the lunge to deal special damage. Ramming adds damage on first contact based on how fast the cars move toward each other. Staying pressed against a car won’t repeat that damage.
 
 Power pushes a car in the direction of the hit. Ricochet launches it upward and can bounce between walls and come back at you. You are safe from your own shot for just over half a second.
 

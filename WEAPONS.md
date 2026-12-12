@@ -163,11 +163,15 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Darkside | Freeze plus forward stream. Center mount and combined status tested | Spacing on slopes |
 | Primeval | Three projectiles from unmodified mounts | Separation and target tracking |
 
-### Contact specials
+### Ramming and contact specials
+
+The port rounds both body origins at each end of a 30 Hz interval. As in `vehicle_pair_collision.c`, it subtracts the two displacements, projects the signed 16-bit result onto the Q12 line between the cars and takes the absolute value after the shift. Each car takes damage according to the other car’s attack coefficient and its own damage scale. The same projection drives the crash sound and rumble. After two 60 Hz steps apart, the pair can deal damage again.
+
+`tests/contact.cpp` covers the two-step interval, glancing hits, shared movement and the first impact during a drill capture. Auger suppresses separation while holding the target. Initial ram damage still applies. `tests/match.cpp` checks sustained contact and `tests/rumble.cpp` checks the signed shift, midpoint and feedback preset.
 
 `drill_contact.c` tests which face a ray from the center of the unscaled CAR bounds reaches first. Ties favor the Z face. Once Auger catches a car, `vehicle_drill.c` places its center at the high-detail part 4 pivot and rotates its previous orientation about Auger’s forward axis. `src/game/battle/fixed.cpp` follows the half-angle quaternion products and rebuilds the basis from the forward column. The PC checks all eight scaled contact paths against the map. It moves the entire chassis to clear the road, and interpolates back to the suspension orientation after release. The console has independent contact motion.
 
-`tests/contact.cpp` checks an asymmetric capture, a shot hitting a rotated corner, the target’s moving gun mount, release on owner death, road clearance and a fall surface. `--check` places Club Kid in front of Auger in Hollywood and drives through a turn. The full 60-tick hold deals 900 damage. The test checks the horizontal pivot on every full tick and wheel support after release. Side views covered capture, turning and separation.
+`tests/contact.cpp` checks an asymmetric capture, a shot hitting a rotated corner, the target’s moving gun mount, release on owner death, road clearance and a fall surface. `--check` places Club Kid in front of Auger in Hollywood and drives through a turn. The test checks the horizontal pivot and 15 damage per tick for all 60 ticks (900 total). In this setup the cars separate and touch again after release. The test checks that the new impact plays a crash sound, deals a further 16 damage and leaves the target supported by its wheels. Side views covered capture, turning and separation.
 
 Hammerhead uses the signed forward column for the initial contact impulse and both travel tests in `lunge_hit.c`. The first test requires forward travel along the lunge direction. The second requires closing on the other vehicle along that axis. A successful lunge deals 600 damage once per opponent. Ram damage is separate. Tests cover both directions, a faster target and an uphill approach. A Hollywood side view showed the lunge and subsequent separation.
 

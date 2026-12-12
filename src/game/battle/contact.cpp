@@ -44,14 +44,11 @@ bool closing(const Driver& attacker, const Driver& other, bool reverse) {
     auto axis = VehicleFrame(attacker).forward;
     if (reverse)
         axis = -axis;
-    auto travel = [](const Driver& d) {
-        return consoleVector(d.bodyOrigin()) - consoleVector(d.bodyOrigin() - d.travel);
-    };
     auto along = [&](glm::ivec3 v) {
         return axis.x * int16_t(v.x) + axis.y * int16_t(v.y) + axis.z * int16_t(v.z);
     };
-    auto motion = travel(attacker);
-    return along(motion) > 0 && along(motion - travel(other)) > 0;
+    auto motion = attacker.frameTravel();
+    return along(motion) > 0 && along(motion - other.frameTravel()) > 0;
 }
 } // namespace
 
@@ -116,11 +113,9 @@ void turnTarget(const Scene& scene, const Driver& owner, Driver& target, int spe
     int half = int(scene.models[target.model].collisionBox().size().y) / 2;
     RotationQ12 rotation = previous;
     rotation.turnAbout(drill.forward, speed);
-    auto start = target.position;
     target.drillPose = Driver::DrillPose{rotation, half, owner.model};
     target.position = worldVector(pivot) - target.up * float(half);
     sweepContacts(scene, target, previous);
-    target.travel = target.position - start;
 }
 
 void settle(Driver& target) {
