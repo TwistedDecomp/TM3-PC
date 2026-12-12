@@ -64,6 +64,11 @@ vec3 moveBody(const Scene& scene, const DriveSettings& car, vec3 origin, vec3 he
 
 vec3 Driver::forward() const { return {std::sin(yaw), 0, -std::cos(yaw)}; }
 
+vec3 Driver::aimAxis(bool rear) const {
+    auto axis = glm::cross(up, glm::normalize(glm::cross(forward(), up)));
+    return rear ? -axis : axis;
+}
+
 vec3 Driver::pivot(const Scene& s) const {
     return position + up * std::floor(s.models[model].collisionBox().size().y * .5f);
 }

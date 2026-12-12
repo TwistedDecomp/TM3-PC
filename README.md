@@ -10,7 +10,7 @@ Use `--preview` for solo driving. The other ten world files currently run in sol
 
 The automatic transmission uses each car's four forward gear ratios and changes engine pitch as you drive. The dashboard shows speed, turbo, health, reserve lives, selected ammo and special energy. Turbo starts at 99 and lasts about seven seconds at full use. Drive through a spinning turbo pickup to refill it. Health and ammunition pickups use the amounts and respawn factors from the level.
 
-Hold Ctrl for machine guns and press F for the selected slot. Hold B to aim a selected projectile behind you. Each car starts with two special attacks, two Fire missiles and one Napalm. Special ammo recharges automatically. Switching weapons carries over the remaining cooldown.
+Hold Ctrl for machine guns and press F for the selected slot. Hold B to aim a selected projectile behind you. The name above the radar switches to the rear target. Guided shots keep their launch target when you turn or release B. Each car starts with two special attacks, two Fire missiles and one Napalm. Special ammo recharges automatically. Switching weapons carries over the remaining cooldown.
 
 For Remote, Rain and Sweet Tooth’s special, release and press fire again while the panel reads DETONATE. Rain climbs and levels out. Split it over an opponent to spread six fires across the ground. Remote drops behind your vehicle and can also detonate on contact with another car. Move clear of the blast before triggering it.
 
@@ -154,6 +154,7 @@ The application entry point, command-line options and preview loop live in `src/
 | `src/assets/navigation.cpp`, `src/game/ai/pursuit.cpp` | `src/navigation_bindings.c`, `src/navigation_target_search.c`, `src/actor_navigation_trigger.c` |
 | `src/assets/placements.cpp`, `src/assets/terrain.cpp` | `src/tile_map.c`, `src/map_entry_fragments.c`, `src/apply_vehicle_transform_trigger.c`, `src/textured_quad_effect_draw.c` |
 | `src/game/battle/` | `src/vehicle_pair_collision.c`, `src/vehicle_spawn.c`, `src/elimination_round.c` |
+| `src/game/battle/aim.cpp`, `src/game/battle/fixed.cpp` | `src/vehicle_aim_target.c`, `src/prepare_weapon_aim_target.c`, `src/norm_register_core.c` |
 | `src/game/battle/combat.cpp`, `src/render/effects.cpp` | `src/vehicle_frame.c`, `src/weapon_tables_init.c`, `src/homing_projectile.c`, `src/terrain_loader.c` |
 | `src/game/battle/beams.cpp` | `src/grid_entity_update.c`, `src/map_target_strip.c`, `src/map_strip_update.c`, `src/strip_subdivision.c` |
 | `src/game/battle/debris.cpp` | `src/vehicle_explode.c`, `src/model_debris.c`, `include/debris_motion.h` |

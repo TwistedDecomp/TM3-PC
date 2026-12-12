@@ -65,7 +65,7 @@ struct SoundEvent {
     vec3 position;
     unsigned voice = 0;
 };
-int selectTarget(std::span<const Driver>, size_t owner, bool rear);
+int selectTarget(const Scene&, std::span<const Driver>, size_t owner, bool rear);
 struct Combat {
     std::vector<Shot> shots;
     std::vector<Shot> fading;

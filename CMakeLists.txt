@@ -21,6 +21,7 @@ add_library(tm3core
   src/audio/music.cpp
   src/game/ai/pursuit.cpp
   src/game/ai/actions.cpp
+  src/game/battle/aim.cpp
   src/game/battle/arcs.cpp
   src/game/battle/beams.cpp
   src/game/battle/combat.cpp
@@ -28,6 +29,7 @@ add_library(tm3core
   src/game/battle/contact.cpp
   src/game/battle/debris.cpp
   src/game/battle/detonation.cpp
+  src/game/battle/fixed.cpp
   src/game/battle/flight.cpp
   src/game/battle/projectiles.cpp
   src/game/battle/fire.cpp
@@ -69,6 +71,7 @@ if(BUILD_TESTING)
   add_executable(tm3_tests
     tests/tests.cpp
     tests/audio.cpp
+    tests/aim.cpp
     tests/combat.cpp
     tests/commands.cpp
     tests/actions.cpp

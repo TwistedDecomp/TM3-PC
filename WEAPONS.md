@@ -28,6 +28,10 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 
 Slot 14 is a dummy entry in the reference. Slot 15 dispatches to the current vehicle. The Rev 1 command table in `vehicle_drive_settings.c` contains jump, freeze, rear attack and invisibility. No separate shield or mine command appears there. Remote is a separate inventory item.
 
+### Player targeting
+
+`vehicle_aim_target.c` measures range between vehicle centers. Alignment uses the direction from the shooter's transform origin to the other car's center. Height affects normalization. Only the horizontal axes enter the dot product. Rear fire reverses the aim axis. `tests/aim.cpp` covers pitch, body height, tied scores, rear fallback, invisibility, destroyed cars and the Freeze command. A rendered Hollywood check with Club Kid ahead and Thumper behind confirmed that the HUD and Homing shot selected the same car in each direction.
+
 ### Computer opponents
 
 `tests/actions.cpp` checks the four-phase decision schedule, machine-gun hold, secondary cooldown, target loss, jump priority and invisibility. A controlled match keeps one opponent facing the player to check that jumps occur and visibility returns after six seconds. `tests/streams.cpp` checks the delayed turbo response to repeated flame hits.

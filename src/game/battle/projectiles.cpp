@@ -39,8 +39,7 @@ void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant
             Mount mount, float height) {
     auto& car = scene.models[d.model];
     auto start = mountPosition(car, d, mount) + d.up * height;
-    auto right = glm::normalize(glm::cross(d.forward(), d.up));
-    vec3 forward = glm::cross(d.up, right) * (rear ? -1.f : 1.f);
+    auto forward = d.aimAxis(rear);
     auto& def = projectile(variant);
     auto axis = glm::normalize(forward + d.up * (def.rise / 4096.f));
     auto tint = def.tint / 255.f;

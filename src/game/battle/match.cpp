@@ -139,7 +139,7 @@ void Match::step(Scene& s, Controls input) {
                 else if (!d.inventory.ammo[slot])
                     messages.push("NONE IN INVENTORY");
                 else
-                    combat.fireSelected(s, drivers, i, true, selectTarget(drivers, i, true));
+                    combat.fireSelected(s, drivers, i, true, selectTarget(s, drivers, i, true));
             }
         }
         if (!i && d.vitals.alive() && !(combat.tick & 1)) {
@@ -175,7 +175,7 @@ void Match::step(Scene& s, Controls input) {
                               : player.vitals.reserves   ? "2 LIVES LEFT"
                                                          : "ONE LIFE LEFT");
         }
-    target = selectTarget(drivers, 0, input.lookBack);
+    target = selectTarget(s, drivers, 0, input.lookBack);
     if (player.vitals.eliminated())
         outcome = Outcome::Defeat;
     else if (drivers.size() > 1 && !opponents())

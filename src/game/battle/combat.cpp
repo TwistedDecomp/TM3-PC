@@ -30,25 +30,6 @@ float intercept(const Scene& s, const Driver& d, vec3 start, vec3 motion, float 
     return lo;
 }
 } // namespace
-int selectTarget(std::span<const Driver> drivers, size_t owner, bool rear) {
-    float best = -1e9f;
-    int selected = -1;
-    auto axis = drivers[owner].forward() * (rear ? -1.f : 1.f);
-    for (size_t i = 0; i < drivers.size(); ++i) {
-        if (i == owner || !drivers[i].vitals.alive())
-            continue;
-        auto delta = drivers[i].position - drivers[owner].position;
-        auto distance = std::max(1.f, glm::length(delta));
-        float alignment = glm::dot(axis, delta) / distance;
-        float score = alignment >= 0 ? 65536 * alignment - distance
-                                     : -1e8f + std::abs(65536 * alignment + distance);
-        if (score >= best) {
-            best = score;
-            selected = i;
-        }
-    }
-    return selected;
-}
 void Combat::beginFrame() {
     sounds.clear();
     ++tick;
@@ -90,12 +71,10 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         --d.gunDelay;
     if (d.frozen)
         return;
-    auto right = glm::normalize(glm::cross(d.forward(), d.up));
-    auto heading = glm::cross(d.up, right);
-    int target = index ? input.target : selectTarget(drivers, index, input.lookBack);
     if (!input.primary)
         d.gunDelay = 0;
     else if (!d.gunDelay) {
+        auto heading = d.aimAxis();
         auto p = mountPosition(model, d, d.rightSide ? Mount::Right : Mount::Left);
         float speed = std::max(1.f, 6144 + glm::dot(d.velocity, heading));
         shots.push_back({p, heading * speed, {1, 1, 0}, int(index), -1, -1, 0, 360, 10, 0, 0, -1});
@@ -111,12 +90,13 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
     // CPU rear actions follow the special command path, bypassing the timer.
     if (!press || (!index && !inventory.ammo[slot]) || (cooling && !(index && input.lookBack)))
         return;
+    int target = index ? input.target : selectTarget(s, drivers, index, input.lookBack);
     fireSelected(s, drivers, index, input.lookBack, target);
 }
 
 void Combat::freeze(const Scene& s, std::span<Driver> drivers, size_t index) {
     auto& d = drivers[index];
-    launch(*this, s, d, Freeze, 3, selectTarget(drivers, index, false), false);
+    launch(*this, s, d, Freeze, 3, selectTarget(s, drivers, index, false), false);
     contactImpulse(s.models[d.model], d, d.pendingImpulse);
     d.pendingImpulse = {};
 }
@@ -146,7 +126,7 @@ void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t inde
     } else if (slot == Radar) {
         launchBeam(*this, s, index, nullptr);
     } else if (slot == Remote || slot == Eye) {
-        auto heading = glm::cross(d.up, glm::normalize(glm::cross(d.forward(), d.up)));
+        auto heading = d.aimAxis();
         auto source = d.pivot(s) - heading * model.vehicle.halfLength;
         auto ground = trace(s, source, source - vertical * 16384.f, Trace::Road);
         if (ground.found)
