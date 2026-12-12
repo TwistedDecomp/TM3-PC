@@ -51,7 +51,7 @@ void Combat::ignite(Driver& d) {
         sounds.push_back({10, 1400, d.position});
     else if (d.model)
         // refreshVehicleEffect reschedules the CPU's short turbo response.
-        d.turboDelay = 2 * (4 + randomEffect() % 15);
+        d.turboDelay = 4 + randomEffect() % 15;
     d.burning = 240;
 }
 void Combat::updateFire(const Scene& s, std::span<Driver> drivers) {

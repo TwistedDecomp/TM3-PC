@@ -27,6 +27,9 @@ Scene loadScene(Disc& disc, size_t world, size_t car, bool battle) {
         if (settings != ter.u32(12)) {
             auto& spec = m.vehicle;
             spec.actionInterval = spec.actionInterval * ter.i16(settings + 264) / 4096;
+            int divisor = ter.i16(settings + 266);
+            if (divisor > 0)
+                spec.alternateActionInterval = spec.actionInterval * 4096 / divisor;
             spec.pathInterval = ter.u16(settings + 280);
             int64_t sum = 0;
             for (size_t i = 0; i < 12; ++i) {

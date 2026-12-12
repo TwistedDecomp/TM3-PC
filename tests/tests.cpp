@@ -23,6 +23,7 @@ int main() {
         testDrive();
         testCombat();
         testCommands();
+        testActions();
         testArcs();
         testBeams();
         testRain();

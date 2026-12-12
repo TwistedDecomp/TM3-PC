@@ -36,6 +36,8 @@ void testMatch() {
     cpu.chooseAction(arena, actor, drivers, combat, action);
     expect(!action.primary && !action.secondary, "skip low health CPU");
     spec.proximity[0] = {500, 150};
+    cpu.remoteDelay = 75;
+    cpu.remotePosition = {600, 0, 0};
     combat.shots.push_back({{600, 0, 0}, {}, {}, 1, -1, Remote, 0, 36000, 800, 0, 0, -2});
     cpu.chooseAction(arena, actor, drivers, combat, action);
     expect(action.secondary && actor.inventory.selected == Remote, "proximity before action timer");

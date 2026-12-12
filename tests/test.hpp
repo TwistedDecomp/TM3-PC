@@ -7,6 +7,7 @@ inline void expect(bool ok, const char* why) {
 void testDrive();
 void testCombat();
 void testCommands();
+void testActions();
 void testArcs();
 void testBeams();
 void testRain();

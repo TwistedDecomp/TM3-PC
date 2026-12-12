@@ -28,6 +28,12 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 
 Slot 14 is a dummy entry in the reference. Slot 15 dispatches to the current vehicle. The Rev 1 command table in `vehicle_drive_settings.c` contains jump, freeze, rear attack and invisibility. No separate shield or mine command appears there. Remote is a separate inventory item.
 
+### Computer opponents
+
+`tests/actions.cpp` checks the four-phase decision schedule, machine-gun hold, secondary cooldown, target loss, jump priority and invisibility. A controlled match keeps one opponent facing the player to check that jumps occur and visibility returns after six seconds. `tests/streams.cpp` checks the delayed turbo response to repeated flame hits.
+
+Remote uses the deployment location and region. After 75 decisions, the computer can trigger it without a nearby victim once clear of the blast. Rain and Sweet Tooth’s head check their current positions. Action probabilities use the normal difficulty CAR and TER tables. The current pursuit controller follows the player. The retail game can switch targets, and the PC uses independent random streams.
+
 ### Hits and destruction
 
 The CAR loader measures all undamaged high-detail vertices with their part offsets. Projectile tests use the original minimum and maximum on each axis. Homing, electricity and ring damage use the vehicle pivot half a model height above its origin. Swept intersections still use floating-point arithmetic. Face order, rounding and simultaneous collisions can differ from the console.

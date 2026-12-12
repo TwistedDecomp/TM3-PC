@@ -2,7 +2,7 @@
 
 A Linux-first native PC port of *Twisted Metal III*, based on the work in [TM3Decomp](https://github.com/TwistedDecomp/TM3Decomp). The goal is to run the original game on modern computers. This repository contains source code only.
 
-**Hollywood deathmatch preview.** Launch as Warthog against two computer drivers. Opponents navigate the arena, collect pickups, ram and fire at you and each other. The radar shows their positions and the current target's health. Keep clear of exploding vehicles. Their shock waves can damage nearby cars. When your car breaks apart, the HUD shows your remaining lives and counts down to respawn. Defeat both opponents or lose your last life to end the round. Press R or Start to restart.
+**Hollywood deathmatch preview.** Launch as Warthog against two computer drivers. Opponents navigate the arena, collect pickups, ram and fire at you and each other. They can jump and turn invisible for six seconds during combat. The radar shows their positions and the current target's health. Keep clear of exploding vehicles. Their shock waves can damage nearby cars. When your car breaks apart, the HUD shows your remaining lives and counts down to respawn. Defeat both opponents or lose your last life to end the round. Press R or Start to restart.
 
 In Hollywood you can break the sign and use both teleporters. Restarting restores the sign and all pickups.
 

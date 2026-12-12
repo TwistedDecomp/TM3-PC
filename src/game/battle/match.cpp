@@ -62,13 +62,13 @@ void Match::step(Scene& s, Controls input) {
         }
         living |= 1u << i;
         Controls controls = input;
+        Command action = Command::None;
         if (i) {
             controls = player.vitals.alive() ? ai[i].update(s, d, player) : Controls{};
-            ai[i].chooseAction(s, d, drivers, combat, controls);
+            action = ai[i].combatInput(s, d, drivers, combat, controls);
         }
         if (d.invisible)
             --d.invisible;
-        Command action = Command::None;
         if (!i) {
             auto entry = commands.read(controls.directions, combat.tick - 1, d.frozen > 0);
             if (entry.cost > d.specialEnergy)
@@ -114,7 +114,9 @@ void Match::step(Scene& s, Controls input) {
             d.speed = d.steering = 0;
             d.suspension = {};
             d.fallen = false;
-            ai[i] = {};
+            ai[i].route.clear();
+            ai[i].search = ai[i].reverse = ai[i].stalled = 0;
+            ai[i].lastTrigger = -1;
             if (!i)
                 teleported = true;
             combat.sounds.push_back({11, 0x640, d.position});

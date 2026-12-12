@@ -58,13 +58,20 @@ void testStreams() {
            "initial flame hit");
     step(1);
     int wait = cars[1].turboDelay;
-    expect(wait >= 8 && wait <= 36 && wait % 2 == 0, "repeat burn schedules turbo");
+    expect(wait >= 4 && wait <= 18, "repeat burn schedules turbo");
     Pursuit ai;
-    for (int i = 0; i < wait; ++i)
-        expect(!ai.update(s, cars[1], cars[0]).turbo, "wait for turbo response");
-    for (int i = 0; i < 8; ++i)
-        expect(ai.update(s, cars[1], cars[0]).turbo, "four-tick turbo response");
-    expect(!ai.update(s, cars[1], cars[0]).turbo, "turbo response ends");
+    Combat clock;
+    auto boost = [&]() {
+        clock.beginFrame();
+        Controls input;
+        ai.combatInput(s, cars[1], cars, clock, input);
+        return input.turbo;
+    };
+    for (int i = 0; i < 2 + wait * 8; ++i)
+        expect(!boost(), "wait for turbo response");
+    for (int i = 0; i < 32; ++i)
+        expect(boost(), "four-phase turbo response");
+    expect(!boost(), "turbo response ends");
     step(14);
     expect(combat.streams.front().frame == 2 && combat.streams.front().width() == 208,
            "flame animation holds at frame two");

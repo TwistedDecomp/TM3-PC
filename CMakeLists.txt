@@ -71,6 +71,7 @@ if(BUILD_TESTING)
     tests/audio.cpp
     tests/combat.cpp
     tests/commands.cpp
+    tests/actions.cpp
     tests/arcs.cpp
     tests/beams.cpp
     tests/rain.cpp

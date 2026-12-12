@@ -16,7 +16,7 @@ struct DriveSettings {
     int playerHealth = 4096, computerHealth = 4096;
     int impactDealt = 2048, impactReceived = 2048;
     int throttle = 15, reverseThrottle = 11, pathSpeed = 6000, prediction = 20, targetRadius = 8192;
-    int actionInterval = 10, pathInterval = 45;
+    int actionInterval = 10, alternateActionInterval = 40, pathInterval = 45;
     std::array<int, 12> weights{};
     struct Proximity {
         int distance, radius;

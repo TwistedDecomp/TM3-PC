@@ -103,7 +103,7 @@ Controls Pursuit::update(const Scene& s, Driver& car, const Driver& target) {
                         auto& dest = s.navigation.nodes[link.neighbor];
                         auto dir = dest.position - node.position;
                         if (dest.kind == 4 && glm::dot(dir, heading) > 0.866f * glm::length(dir))
-                            turbo = 60;
+                            turbo = 30 * 8;
                     }
                 lastTrigger = idx;
             }
@@ -114,12 +114,6 @@ Controls Pursuit::update(const Scene& s, Driver& car, const Driver& target) {
     float angle =
         std::atan2(glm::dot(delta, glm::vec2(-heading.y, heading.x)), glm::dot(delta, heading));
     controls.steer = std::clamp(int(std::round(angle * 22)), -16, 16);
-    if (car.turboDelay >= 0 && car.turboDelay-- == 0)
-        turbo = 8;
-    if (turbo > 0) {
-        --turbo;
-        controls.turbo = true;
-    }
     if (reverse > 0) {
         --reverse;
         controls.reverse = settings.reverseThrottle;
