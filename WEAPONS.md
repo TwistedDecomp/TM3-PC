@@ -142,6 +142,8 @@ Unit tests check the two trail rates, vertical offsets, impact sounds, wreck and
 
 `entity_render.c` draws two crossed planes for Napalm and Freeze. Rain drops use a single plane. Each plane extends 400 units behind the head and spans 140 units. The PC rotates its corners with the Q12 projectile frame. Napalm and Rain first change texture on the third console tick, then every two ticks. Freeze holds the initial frame. Tests check the corners, frame timing and the drop direction after gravity. Hollywood side views covered all three in flight.
 
+`updateMovingEffect` builds the Rain drop’s side vector from the horizontal part of the new velocity on every tick. A drop moving straight up or down has a visible head and a zero-width flame plane. A local check compared all nine rotation components over 12 ticks for four axial, four diagonal and one vertical launch. All 108 frames matched the disc routine. OpenGL inspection covered each direction over Hollywood. `tests/projectile_render.cpp` retains the axial and vertical cases.
+
 ### Rain
 
 `projectile_init.c` offsets the center mount's direction upward by 1600 in Q12. `steering_projectile.c` levels it each tick. Homing Rain is a cheat in `vehicle_weapons.c`. A second press, direct hit or expiry splits the missile. The first press arms it, and the split spends one round. A direct hit deals 200 damage. Manual splits and CPU proximity tests use the previous complete step if triggered during an interpolated frame.

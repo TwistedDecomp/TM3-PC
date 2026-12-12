@@ -43,6 +43,20 @@ void testProjectileRender() {
     shot = {};
 
     s.effects[3] = {{{}, {32, 64}, 31}, {{}, {32, 64}, 32}};
+    shot.variant = -5;
+    shot.frame.faceDrop({512, -1367, 0});
+    expect(shot.frame.right == glm::ivec3(0, 0, -4107) &&
+               shot.frame.down == glm::ivec3(3839, 1436, 0),
+           "Rain plane across an eastbound drop");
+    shot.frame.faceDrop({0, -1367, -512});
+    expect(shot.frame.right == glm::ivec3(-4098, 0, 0) &&
+               shot.frame.down == glm::ivec3(0, 1436, -3837),
+           "Rain plane follows negative Z without retaining the previous side");
+    shot.frame.faceDrop({0, -1367, 0});
+    expect(shot.frame.right == glm::ivec3{} && shot.frame.down == glm::ivec3{} &&
+               shot.frame.forward == glm::ivec3(0, -4097, 0),
+           "vertical Rain drop has no horizontal width");
+    shot = {};
     shot.variant = 4;
     shot.age = 5;
     shot.frame.face({4096, 0, 0});

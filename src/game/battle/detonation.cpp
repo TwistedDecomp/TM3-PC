@@ -42,7 +42,7 @@ void Combat::detonate(Scene& s, std::span<Driver> drivers) {
                 auto radial = cosSinQ12(i * (4096 / 6)) * 768;
                 vec3 v = worldVector(base + glm::ivec3(roundQ12(radial.x), -1536, roundQ12(radial.y)));
                 fan.push_back({p, v, {1, 1, 1}, shot.owner, -1, Rain, 0, 240, 0, 0, 0, -5});
-                fan.back().frame.face(normalizeQ12(consoleVector(v)));
+                fan.back().frame.faceDrop(consoleVector(v));
             }
         } else {
             bool remote = shot.slot == Remote;

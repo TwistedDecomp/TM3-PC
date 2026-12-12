@@ -3,6 +3,19 @@
 #include "game/battle/flight.hpp"
 #include <algorithm>
 namespace tm3 {
+void ProjectileFrame::faceDrop(glm::ivec3 velocity) {
+    // updateMovingEffect rebuilds the horizontal side even for an axial
+    // drop. A vertical drop has no side vector, leaving only the head sprite.
+    forward = normalizeQ12(velocity);
+    right = {forward.z, 0, -forward.x};
+    if (right == glm::ivec3{}) {
+        forward = normalizeQ12(forward);
+        down = {};
+        return;
+    }
+    orthonormalize();
+}
+
 void Combat::updateDrop(Scene& s, Shot& shot) {
     // updateMovingEffect traces a complete step. Scenery, fire and the
     // rising burst use the endpoint, even when the face lies partway along.
@@ -14,7 +27,7 @@ void Combat::updateDrop(Scene& s, Shot& shot) {
     auto hit = traceMapSegment(s, end - half * 2.f, end);
     shot.velocity.y -= 222;
     if (!hit.found) {
-        shot.frame.face(normalizeQ12(consoleVector(shot.velocity)));
+        shot.frame.faceDrop(consoleVector(shot.velocity));
         return;
     }
     damageObject(s, hit.entry, 800, end);
