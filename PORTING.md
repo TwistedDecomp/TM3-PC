@@ -21,7 +21,7 @@ After setting `TM3_DATA`, run `./build/tm3` for the default Warthog match. The f
 
 Use `./build/tm3_replay --render` to sample OpenGL frames during play, pickups, respawns, both outcomes and restarts. This requires a graphics context. The default CTest replay runs without a window.
 
-The Linux release build passed all three CTest checks with US Rev 1 data. The pilot brakes in tight turns and releases the selected attack button between shots. Timings vary as simulation accuracy improves. Offscreen OpenGL checks covered all 16 cars in Hollywood and all 11 world files in solo mode. Audio checks used SDL’s dummy device.
+The Linux release build passed all four CTest checks with US Rev 1 data. The pilot brakes in tight turns and releases the selected attack button between shots. Timings vary as simulation accuracy improves. Offscreen OpenGL checks covered all 16 cars in Hollywood and all 11 world files in solo mode. Audio checks used SDL’s dummy device.
 
 ## Physics notes
 
@@ -52,6 +52,8 @@ See [WEAPONS.md](WEAPONS.md) for the comparison of individual attacks. Machine g
 Warthog fires a triple volley with age-dependent damage. All 16 specials activate. The port handles sustained attacks, shock waves, the vortex, fire, freezing and special regeneration. A second press detonates Remote, splits Rain into six projectiles or triggers Sweet Tooth’s blast. Private VAB banks in the CAR files supply special sounds. The media check activates each car’s special. Firestarter and Darkside emit growing pairs of camera-facing sprites. Thumper emits textured quads aligned to the original launch direction. `src/game/battle/streams.cpp` handles their motion and repeated midpoint contacts every console tick. These effects stop at terrain and may hit more than one car. A renewed burn schedules a short CPU turbo response. The PC projects chassis velocity in place of the original average of contacts six and seven.
 
 `src/game/battle/arcs.cpp` shares the rotating node and textured ribbon routines between Outlaw, Lightning and Spaceship. The TER spawn point table supplies the locations for the two level items. Each ribbon tracks one target. Its endpoint tests contacts independently of the path drawn on screen. The map effect uses a reduced white tint in OpenGL.
+
+Club Kid’s vortex follows `ground_area_effect_init.c` and `ground_area_effect_update.c`. The port traces to the road beneath the vehicle and scales and rotates the third TER effect model. After 180 console ticks, the vortex gives way to a separate shock wave, two bursts and 12 spinning triangles. Sweet Tooth shares the burst and triangle effects. The vortex, Auger drill and Outlaw node keep their sample cursors while pitch or distance changes. The mixer honors loop markers on these voices and releases them when the effect ends or the match resets.
 
 The contact specials in `src/game/battle/contact.cpp` use vehicle overlap and travel. Hammerhead damages each closing target once per lunge. Auger checks the front face, tracks the captured driver and rotates the target visually. The simplified suspension still resolves upright. Axel's ring keeps its original forward velocity and fades over 15 console ticks. The renderer alternates Sweet Tooth and Outlaw parts every three console ticks and uses the corresponding steering transforms on Axel, Firestarter and Mr. Grimm.
 

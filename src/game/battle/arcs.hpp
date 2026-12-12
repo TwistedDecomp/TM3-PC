@@ -14,6 +14,7 @@ struct ArcNode {
     vec3 position;
     int range, lift, damage;
     int age = 0;
+    unsigned voice = 0;
     glm::mat3 basis{1};
     std::vector<Ribbon> links{Ribbon{}};
 };

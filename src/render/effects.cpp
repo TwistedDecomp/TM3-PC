@@ -49,6 +49,12 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera
             mesh.push_back(vertex);
         }
     }
+    for (auto& p : combat.triangles) {
+        auto a = p.angle * glm::radians(360.f / 4096);
+        auto rotation = glm::rotate(glm::rotate(glm::mat4(1), a, vec3(1, 0, 0)), -a, vec3(0, 1, 0));
+        for (auto offset : {vec3(-16, 16, 0), vec3(16, 16, 0), vec3(-16, -16, 0)})
+            mesh.push_back({p.position + glm::mat3(rotation) * offset, {}, vec3(36 / 255.f, 0, 0), ~0u});
+    }
     size_t opaque = mesh.size();
     drawSpecials(mesh, s, match, camera);
     for (auto& shot : combat.shots)

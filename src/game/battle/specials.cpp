@@ -6,11 +6,6 @@
 namespace tm3 {
 namespace {
 constexpr vec3 up{0, 1, 0};
-void ringHit(Driver& d, vec3 axis, float distance, float lift) {
-    float strength = std::clamp(1 - distance / 2048, 0.f, 1.f);
-    d.vitals.damage(int((2048 + lift) * .25f * strength));
-    d.velocity += (axis * 2048.f + up * lift) * strength;
-}
 } // namespace
 void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, bool rear) {
     auto start = [&](Effect kind, int ticks) {
@@ -32,8 +27,6 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
         ring.height = 40;
         ring.color = vec3(128);
     }
-    if (name == "CLUBKID")
-        start(Effect::Vortex, 181);
     if (name == "FIRE" || name == "DARKSIDE")
         // updateFlameEmitter emits before testing oldAge > lifetime.
         start(Effect::Flame, 30 + 2);
@@ -49,20 +42,35 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
                 : name == "AUGER"                      ? 0x600
                 : name == "FIRE" || name == "DARKSIDE" ? 0x514
                                                        : 0x4b0;
-    combat.sounds.push_back({name == "CLUBKID" ? 4 : carSoundBase + owner, pitch, d.position});
+    if (name == "AUGER" && !d.parts.drillVoice)
+        d.parts.drillVoice = combat.nextVoice++;
+    combat.sounds.push_back({carSoundBase + owner, pitch, d.position, d.parts.drillVoice});
 }
 
 void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
     advanceContactAttacks(drivers, combat.specials);
+    for (auto& d : drivers) {
+        auto& p = d.parts;
+        if (!p.drillVoice)
+            continue;
+        bool active = p.drillSpeed > 0 ||
+                      std::any_of(combat.specials.begin(), combat.specials.end(), [&](auto& e) {
+                          return e.kind == Effect::Drill && e.owner == int(d.model);
+                      });
+        int pitch = active && d.vitals.alive() ? 0x600 + ((p.drillSpeed * 3072 + 2048) >> 12) : 0;
+        if (!pitch || !(p.frames & 1))
+            combat.sounds.push_back({carSoundBase + int(d.model), pitch, d.position, p.drillVoice});
+        if (!pitch)
+            p.drillVoice = 0;
+    }
     for (auto& effect : combat.specials) {
         Driver& owner = drivers[effect.owner];
         auto kind = effect.kind;
-        if (!owner.vitals.alive() && kind != Effect::Vortex && kind != Effect::Blast &&
-            kind != Effect::Ring) {
+        if (!owner.vitals.alive() && kind != Effect::Blast && kind != Effect::Ring) {
             effect.age = effect.duration;
             continue;
         }
-        if (kind != Effect::Vortex && kind != Effect::Blast && kind != Effect::Ring)
+        if (kind != Effect::Blast && kind != Effect::Ring)
             effect.position = owner.position;
         if (!effect.age && (kind == Effect::Blast || kind == Effect::Ring))
             combat.sounds.push_back({26, 1200, effect.position});
@@ -88,31 +96,16 @@ void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
             auto delta = d.position - effect.position;
             auto dist = std::max(glm::length(delta), 1.f);
             auto axis = delta / dist;
-            switch (kind) {
-            case Effect::Blast:
-            case Effect::Ring:
-                if (consoleTick && !(effect.touched & (1u << i)) &&
-                    d.touches(s, effect.position, float(effect.radius))) {
-                    auto attenuate = [&](int value) {
-                        return std::max(0, value - value * int(dist) / 2048);
-                    };
-                    d.vitals.damage(attenuate((effect.radial + effect.lift) / 4));
-                    contactImpulse(s.models[d.model], d,
-                                   axis * float(attenuate(effect.radial)) +
-                                       up * float(attenuate(effect.lift)));
-                    effect.touched |= 1u << i;
-                }
-                break;
-            case Effect::Vortex:
-                if (dist <= 2048 && consoleTick) {
-                    float strength = 0x1f00 / dist + 256;
-                    d.velocity += (-axis + glm::cross(axis, up) * .25f) * strength;
-                    if (effect.age == effect.duration)
-                        ringHit(d, axis, dist, 800);
-                }
-                break;
-            default:
-                break;
+            if (consoleTick && !(effect.touched & (1u << i)) &&
+                d.touches(s, effect.position, float(effect.radius))) {
+                auto attenuate = [&](int value) {
+                    return std::max(0, value - value * int(dist) / 2048);
+                };
+                d.vitals.damage(attenuate((effect.radial + effect.lift) / 4));
+                contactImpulse(s.models[d.model], d,
+                               axis * float(attenuate(effect.radial)) +
+                                   up * float(attenuate(effect.lift)));
+                effect.touched |= 1u << i;
             }
         }
     }

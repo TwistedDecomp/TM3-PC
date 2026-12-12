@@ -9,7 +9,7 @@ struct Driver {
     float yaw = 0, speed = 0, steering = 0;
     vec3 velocity{}, pendingImpulse{}, travel{};
     struct Animation {
-        unsigned frames = 0;
+        unsigned frames = 0, drillVoice = 0;
         int drillSpeed = 0, drillAngle = 0;
         bool held = false;
         vec3 axis{0, 0, -1};

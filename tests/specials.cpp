@@ -35,6 +35,8 @@ void testSpecials() {
     };
     auto contact = [&]() { return resolveImpact(s, owner, target, true, combat.specials); };
     start("AUGER");
+    unsigned drill = combat.sounds.at(0).voice;
+    expect(drill && drill == owner.parts.drillVoice, "drill starts tracked playback");
     target.position = {80, 0, -10};
     expect(contact() && combat.specials.front().captured < 0, "side contact misses drill");
     owner.position = {};
@@ -52,8 +54,17 @@ void testSpecials() {
     advance(116);
     expect(combat.specials.empty(), "drill ends after 60 ticks");
     advance(2);
-    expect(owner.parts.drillSpeed == 674, "drill spin down");
-    advance(172);
+    expect(owner.parts.drillSpeed == 674 && owner.parts.drillVoice == drill, "drill spin down");
+    for (int i = 0; i < 172; ++i) {
+        advance(1);
+        if (!owner.parts.drillVoice) {
+            expect(combat.sounds.at(0).voice == drill && !combat.sounds.front().pitch,
+                   "spin down releases the active sound");
+            break;
+        }
+    }
+    expect(!owner.parts.drillVoice, "drill loop stopped");
+    advance(2);
     expect(!owner.parts.drillSpeed && !target.parts.roll, "drill stops and target settles");
     for (bool rear : {false, true}) {
         start("HAMMER", rear);
@@ -131,8 +142,22 @@ void testSpecials() {
     start("CLUBKID");
     advance(2);
     expect(target.velocity.z > 0 && target.velocity.x != 0, "Club Kid pulls and spins");
-    advance(360);
-    expect(target.vitals.health < 4096 && combat.specials.empty(), "vortex finishes with damage");
+    expect(combat.vortices.at(0).scale == .125f && combat.vortices.at(0).angle == 14 &&
+               combat.sounds.front().pitch == 1240,
+           "vortex first console step");
+    advance(358);
+    expect(combat.vortices.at(0).scale == 5.71875f && combat.sounds.at(0).pitch == 8400 &&
+               owner.velocity == vec3{} && target.vitals.health == 4096,
+           "vortex accelerates without direct damage");
+    advance(2);
+    expect(combat.vortices.empty() && combat.specials.at(0).kind == Effect::Blast &&
+               combat.triangles.size() == 12 && !combat.sounds.front().pitch,
+           "vortex becomes ring and triangles");
+    advance(4);
+    expect(target.vitals.health < 4096 && owner.vitals.health < 4096,
+           "vortex closing ring includes its owner");
+    advance(400);
+    expect(combat.triangles.empty() && combat.specials.empty(), "vortex cleanup");
     for (auto name : {"FIRE", "DARKSIDE"}) {
         start(name);
         advance(32);

@@ -46,15 +46,15 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 
 | Car | Current behavior | Next comparison |
 | --- | --- | --- |
-| Auger | Front capture, 15 damage per tick, speed modulation, rotation, release and spin-down | Target rotation is visual. Contact physics and tracked sound need work |
+| Auger | Front capture, 15 damage per tick, speed modulation, rotation, release and spin-down | Target rotation is visual. Compare contact physics and listen to spin-down |
 | Axel | Textured shock ring inherits forward motion. Growth, single hit, lift and owner immunity tested | Ground alignment and clipping |
-| Club Kid | Pull, spin and end damage tested | Vortex geometry, motion and final impulse |
+| Club Kid | Ground placement, rotating TER model, pull, pitch ramp and final shock wave | Suspended cars, impulse distribution and sound balance |
 | Firestarter | 32 flame emissions, forward speed, ignition and growing paired sprites | Contact bounds and timing on slopes |
 | Flower Power | Spinning flower model | Tracking and contact |
 | Mr. Grimm | Unguided skull | Impact |
 | Hammerhead | Forward and reverse launch, closing travel, physical contact and once per target tested | Eight-contact impulse distribution |
 | Minion | Freeze and three missiles | Spread, mounts and timing |
-| Outlaw | Multiple ribbons, wall penetration, range cutoff, repeated damage and initial lift tested | Sound lifetime and visual alignment |
+| Outlaw | Multiple ribbons, wall penetration, range cutoff, repeated damage and initial lift tested | Loop balance and visual alignment |
 | Roadkill | Tumbling projectile with blast ring | Contact effects |
 | Spectre | Direct hit beyond wall tested | Tracking and impact effect |
 | Sweet Tooth | Rotating head, alternating CAR parts, second press and impact beyond wall tested | Launch, explosion geometry and blending |
@@ -62,6 +62,12 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Warthog | Three mounts with red, white and blue trails. Volley and age damage tested | Spread and individual steering |
 | Darkside | Freeze plus forward stream. Frozen and burning target checked | Exact spacing and launch offset |
 | Primeval | Three projectiles | Separation and target tracking |
+
+### Vortex and sustained sounds
+
+The vortex pulls opponents within 2048 units. The owner is immune until the final expanding ring. `tests/specials.cpp` checks the first and last growth steps, pitch, delayed damage, owner contact and cleanup. In Hollywood, visual checks covered growth, rotation, the transition to the burst and the effect on Club Kid. The port approximates the pull at individual suspension contacts with one chassis impulse.
+
+`tests/audio.cpp` checks cursor continuity through a pitch change, loop wrap, explicit stop and one-shot playback. The combat tests cover the transition to silence for Auger, Club Kid and Outlaw. Hardware listening checks are pending.
 
 ### Electrical effects
 

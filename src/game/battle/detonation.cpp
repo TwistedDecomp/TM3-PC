@@ -41,11 +41,12 @@ void Combat::detonate(Scene& s, std::span<Driver> drivers) {
             ring.texture = 0;
             ring.height = 80;
             ring.color = {96, 64, 16};
-            auto burst = p + vec3(0, remote ? 0 : 200, 0);
-            spawnParticle(s, burst, 1200, 0);
-            spawnParticle(s, burst, 1200, 1, {});
-            sounds.push_back({0, 1000, burst});
-            if (shot.slot == Remote) {
+            if (!remote)
+                burstAndTriangles(s, p + vec3(0, 200, 0));
+            else {
+                spawnParticle(s, p, 1200, 0, {0, 700, 0});
+                spawnParticle(s, p, 1200, 1, {});
+                sounds.push_back({0, 1000, p});
                 for (int i = 0; i < 8; i++) {
                     float a = i * std::numbers::pi_v<float> / 4;
                     for (int j = 1; j <= 5; j++) {

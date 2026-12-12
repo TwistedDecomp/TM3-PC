@@ -12,12 +12,9 @@ class EngineMixer {
   public:
     void select(const Bytes& bank, EngineSound settings);
     void collect() { pickupPosition = 0; }
-    void install(size_t model, const Sample& sample) {
-        auto& clip = clips[carSoundBase + model];
-        clip = sample;
-        clip.loop.reset();
-    }
-    void trigger(const Bytes&, int sample, int pitch, float volume);
+    void install(size_t model, const Sample& sample) { clips[carSoundBase + model] = sample; }
+    void trigger(const Bytes&, int sample, int pitch, float volume, unsigned voice = 0);
+    void stopTracked() { tracked.clear(); }
     void mix(std::span<float> output, int shiftInput, bool engineOn = true);
 
   private:
@@ -27,6 +24,7 @@ class EngineMixer {
         float step = 0, gain = 0;
     };
     std::map<int, Sample> clips;
+    std::map<unsigned, Voice> tracked;
     std::array<Voice, 16> voices{};
     size_t nextVoice = 0;
     EngineSound sound;
@@ -44,7 +42,8 @@ class Effects {
         if (stream)
             mixer.install(model, sample);
     }
-    void trigger(int sample, int pitch, float distance);
+    void trigger(int sample, int pitch, float distance, unsigned voice = 0);
+    void stopTracked() { mixer.stopTracked(); }
     void update(int shiftInput, bool paused, bool engineOn = true);
 
   private:

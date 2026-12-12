@@ -55,7 +55,8 @@ void startArc(Combat& combat, const Scene& scene, const Driver& d, int slot) {
         auto& node = combat.arcs.emplace_back(ArcNode{int(d.model), pivot(scene, d), 2048, 1536, 10});
         auto right = glm::normalize(glm::cross(d.forward(), d.up));
         node.basis = {right, d.up, glm::cross(right, d.up)};
-        combat.sounds.push_back({carSoundBase + int(d.model), 0x616, node.position});
+        node.voice = combat.nextVoice++;
+        combat.sounds.push_back({carSoundBase + int(d.model), 0x616, node.position, node.voice});
         return;
     }
     bool ship = slot == Ship;
@@ -70,13 +71,16 @@ void startArc(Combat& combat, const Scene& scene, const Driver& d, int slot) {
 
 void advanceArcs(Combat& combat, const Scene& s, std::span<Driver> cars) {
     std::erase_if(combat.arcs, [&](ArcNode& node) {
+        bool expired = ++node.age > 180;
         if (node.owner >= 0) {
             auto& owner = cars[node.owner];
-            if (!owner.vitals.alive())
-                return true;
             node.position = pivot(s, owner);
+            expired |= !owner.vitals.alive();
+            if (expired || !(node.age & 1))
+                combat.sounds.push_back(
+                    {carSoundBase + node.owner, expired ? 0 : 0x616, node.position, node.voice});
         }
-        if (++node.age > 180)
+        if (expired)
             return true;
         if (node.age & 1)
             return false;

@@ -10,6 +10,22 @@ void Combat::spawnParticle(const Scene& s, vec3 p, int size, int sequence, vec3 
         particles.push_back({p, flightStep(velocity), size, sequence, duration});
 }
 
+void Combat::burstAndTriangles(const Scene& s, vec3 p) {
+    spawnParticle(s, p, 1200, 0, {0, 700, 0});
+    spawnParticle(s, p, 1200, 1, {});
+    sounds.push_back({0, 1000, p});
+    auto top = vec3(p.x, 16384, p.z);
+    auto hit = trace(s, top, vec3(p.x, -16384, p.z));
+    float floor = 16384 - 32768 * hit.fraction - 32;
+    auto component = [&]() {
+        int v = randomEffect();
+        return (v & 1) ? v - 32768 : v;
+    };
+    for (int i = 0; i < 12; ++i) {
+        int x = component(), y = randomEffect(), z = component();
+        triangles.push_back({p, {2 * x, y, -2 * z}, floor, z % 16});
+    }
+}
 void Combat::updateDrop(Scene& s, Shot& shot) {
     auto end = shot.position + flightStep(shot.velocity);
     auto hit = trace(s, shot.position, end);

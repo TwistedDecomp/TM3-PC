@@ -57,9 +57,11 @@ void testArcs() {
     advance(2);
     expect(c.arcs.empty(), "Outlaw expiry");
     fire(Special);
+    auto voice = c.sounds.at(0).voice;
     player.vitals.health = 0;
     advance(1);
-    expect(c.arcs.empty(), "Outlaw removed with owner");
+    expect(c.arcs.empty() && voice && c.sounds.at(0).voice == voice && !c.sounds.front().pitch,
+           "Outlaw node and loop removed with owner");
     s.targets = {{{0, 300, 0}, 3, 0}, {{0, 350, 0}, 5, 0}, {{0, 1300, 0}, 2, 0}, {{0, 12000, 0}, 5, 0}};
     for (auto slot : {Ship, Lightning}) {
         fire(slot);

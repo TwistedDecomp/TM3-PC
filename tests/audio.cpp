@@ -44,6 +44,16 @@ void testSound() {
     mixer.select(bank, {1, 4096, 4096, 128, 0});
     mixer.mix(output, 0, false);
     expect(output[0] == 0, "restart drops old voices");
+    mixer.trigger(bank, 1, 4096, .5f, 7);
+    mixer.mix(std::span(output).first(1), 0, false);
+    expect(output[0] == .0625f, "tracked voice starts");
+    mixer.trigger(bank, 1, 2048, .5f, 7);
+    mixer.mix(output, 0, false);
+    expect(output[0] == -.0625f && output[1] == -.03125f && output[54] == .0625f,
+           "pitch changes without restarting a loop");
+    mixer.trigger(bank, 1, 0, 0, 7);
+    mixer.mix(output, 0, false);
+    expect(output[0] == 0 && output[54] == 0, "tracked voice stops");
     bank.pop_back();
     try {
         decodeSample(bank, 5);

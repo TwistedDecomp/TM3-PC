@@ -1,6 +1,7 @@
 #pragma once
 #include "game/battle/arcs.hpp"
 #include "game/battle/streams.hpp"
+#include "game/battle/vortex.hpp"
 #include "game/drive.hpp"
 #include <span>
 namespace tm3 {
@@ -52,9 +53,16 @@ struct Particle {
     vec3 position, step;
     int size, sequence, duration, age = 0;
 };
+struct TriangleParticle {
+    vec3 position;
+    glm::ivec3 velocity;
+    float floor;
+    int spin, angle = 0;
+};
 struct SoundEvent {
     int sample, pitch;
     vec3 position;
+    unsigned voice = 0;
 };
 int selectTarget(std::span<const Driver>, size_t owner, bool rear);
 struct Combat {
@@ -66,6 +74,10 @@ struct Combat {
     std::vector<SpecialEffect> specials;
     std::vector<StreamSegment> streams;
     std::vector<ArcNode> arcs;
+    std::vector<Vortex> vortices;
+    std::vector<TriangleParticle> triangles;
+    unsigned nextVoice = 1;
+    void burstAndTriangles(const Scene&, vec3);
     bool arcFlash = false;
     uint32_t effectSeed = 1;
     int randomEffect();

@@ -9,18 +9,6 @@ void strip(Mesh& mesh, vec3 a, vec3 b, vec3 halfWidth, vec3 color) {
          {a - halfWidth, a + halfWidth, b - halfWidth, b - halfWidth, a + halfWidth, b + halfWidth})
         mesh.push_back({v, {}, color, ~0u});
 }
-void circle(Mesh& mesh, vec3 center, float radius, vec3 x, vec3 y, float width, vec3 color,
-            float phase = 0) {
-    constexpr int sides = 36;
-    auto previous = center + x * radius;
-    for (int i = 1; i <= sides; i++) {
-        float angle = i * (2 * std::numbers::pi_v<float> / sides);
-        auto ray = x * std::cos(angle) + y * std::sin(angle);
-        auto p = center + ray * radius;
-        strip(mesh, previous, p, ray * width, color * (.75f + .25f * std::cos(angle * 3 + phase)));
-        previous = p;
-    }
-}
 // drawRingEffect joins 32 outer points to a raised inner edge. Axel's
 // inner radius is zero, so those segments meet at a single peak.
 void drawRing(Mesh& mesh, const Scene& s, const SpecialEffect& e) {
@@ -55,20 +43,19 @@ void drawSpecials(Mesh& mesh, const Scene& s, const Match& match, const Camera& 
     const auto& combat = match.combat;
     auto right = glm::normalize(glm::cross(camera.forward, camera.up));
     auto vertical = glm::cross(right, camera.forward);
-    for (auto& effect : combat.specials) {
-        auto center = effect.position + up * 45.f;
-        if (effect.kind == Effect::Vortex) {
-            float size = std::min(1.f, .125f + effect.age / 150.f);
-            for (int i = 0; i < 8; ++i) {
-                float phase = effect.age * .22f + i * .8f;
-                float radius = size * (500 - i * 56);
-                auto p = center + up * (i * 32.f);
-                circle(mesh, p, radius, {1, 0, 0}, {0, 0, 1}, 12, {.04f, .32f, .5f}, phase);
-            }
-        } else if (effect.kind == Effect::Ring || effect.kind == Effect::Blast) {
-            drawRing(mesh, s, effect);
+    for (auto& vortex : combat.vortices) {
+        float c = std::cos(vortex.yaw), t = std::sin(vortex.yaw);
+        for (auto vertex : s.effectModels[2]) {
+            auto p = vertex.position;
+            vertex.position =
+                vortex.position + vec3(c * p.x - t * p.z, p.y, t * p.x + c * p.z) * vortex.scale;
+            vertex.color = vortex.color;
+            mesh.push_back(vertex);
         }
     }
+    for (auto& effect : combat.specials)
+        if (effect.kind == Effect::Ring || effect.kind == Effect::Blast)
+            drawRing(mesh, s, effect);
     if (!s.effectSprites[3].empty()) {
         auto tex = s.effectSprites[3].front();
         for (auto& node : combat.arcs)

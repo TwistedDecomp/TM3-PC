@@ -114,7 +114,10 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
                 camera.reset();
             for (auto& sound : match->combat.sounds)
                 effects.trigger(sound.sample, sound.pitch,
-                                glm::distance(sound.position, match->drivers.front().position));
+                                glm::distance(sound.position, match->drivers.front().position),
+                                sound.voice);
+            if (match->outcome != Outcome::Playing)
+                effects.stopTracked();
             if (match->collected)
                 effects.collect();
             camera.update(scene, match->drivers.front(), controls.lookBack);

@@ -194,6 +194,8 @@ void check(Disc& disc) {
         bank = disc.read("TM3.VAB");
     else
         std::cout << "No TM3.VAB, skipping effects check\n";
+    if (!bank.empty() && !decodeSample(bank, 4).loop)
+        throw std::runtime_error("Missing vortex loop");
     for (size_t i = 0; i < cars.size(); i++) {
         auto s = loadScene(disc, i % worlds.size(), i, i == 0);
         if (!bank.empty()) {
@@ -208,7 +210,8 @@ void check(Disc& disc) {
         fire.secondary = true;
         std::span<Driver> solo(&driver, 1);
         combat.fire(s, solo, 0, fire);
-        if ((combat.shots.empty() && combat.specials.empty() && combat.arcs.empty()) ||
+        if ((combat.shots.empty() && combat.specials.empty() && combat.arcs.empty() &&
+             combat.vortices.empty()) ||
             combat.sounds.empty())
             throw std::runtime_error("Missing special attack");
         for (int tick = 0; tick < 180; ++tick) {

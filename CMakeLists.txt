@@ -32,6 +32,7 @@ add_library(tm3core
   src/game/battle/fire.cpp
   src/game/battle/specials.cpp
   src/game/battle/streams.cpp
+  src/game/battle/vortex.cpp
   src/game/battle/match.cpp
   src/game/battle/impact.cpp
   src/game/battle/hits.cpp

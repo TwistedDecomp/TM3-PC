@@ -56,6 +56,16 @@ int selectTarget(std::span<const Driver> drivers, size_t owner, bool rear) {
 void Combat::beginFrame() {
     sounds.clear();
     ++tick;
+    if (!(tick & 1)) {
+        std::erase_if(triangles, [](TriangleParticle& p) {
+            if (p.position.y < p.floor)
+                return true;
+            p.velocity.y -= 0x760;
+            p.position += vec3((p.velocity + glm::ivec3(512)) >> 10);
+            p.angle = (p.angle + p.spin) & 4095;
+            return false;
+        });
+    }
     std::erase_if(fading, [](Shot& shot) {
         if (!(++shot.age & 1))
             shot.trail.sample(shot.position, shot.heading, shot.age / 2);
@@ -146,6 +156,8 @@ void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t inde
         sounds.push_back({20, 0x366, source});
     } else if (slot == Ship || slot == Lightning || (slot == Special && model.name == "OUTLAW")) {
         startArc(*this, s, d, slot);
+    } else if (slot == Special && model.name == "CLUBKID") {
+        startVortex(*this, s, d);
     } else if (slot == Special) {
         beginSpecial(*this, model, d, index, rear);
         launchSpecial(*this, s, d, target, rear);
@@ -185,6 +197,7 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
     updateFire(s, drivers);
     updateSpecials(*this, s, drivers);
     advanceArcs(*this, s, drivers);
+    updateVortices(*this, s, drivers);
     if (!(tick & 1))
         updateStreams(*this, s, drivers);
     for (auto& shot : shots) {

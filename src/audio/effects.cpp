@@ -6,20 +6,21 @@
 
 namespace tm3 {
 namespace {
-float play(const Sample& sample, double& position, float step) {
+float play(const Sample& sample, double& position, float step, bool looping = true) {
     if (position >= sample.pcm.size())
         return 0;
     auto i = static_cast<size_t>(position);
-    auto next = i + 1 < sample.pcm.size() ? i + 1 : sample.loop.value_or(i);
+    auto next = i + 1 < sample.pcm.size() ? i + 1 : looping ? sample.loop.value_or(i) : i;
     float value = std::lerp(float(sample.pcm[i]), float(sample.pcm[next]), float(position - i));
     position += step;
-    if (position >= sample.pcm.size() && sample.loop)
+    if (position >= sample.pcm.size() && looping && sample.loop)
         position -= sample.pcm.size() - *sample.loop;
     return value / 32768.f;
 }
 } // namespace
 
 void EngineMixer::select(const Bytes& bank, EngineSound settings) {
+    stopTracked();
     voices = {};
     sound = settings;
     engine = decodeSample(bank, sound.sample);
@@ -32,11 +33,19 @@ void EngineMixer::select(const Bytes& bank, EngineSound settings) {
     pitch = sound.pitch;
 }
 
-void EngineMixer::trigger(const Bytes& bank, int sample, int pitch, float volume) {
-    if (!clips.contains(sample)) {
-        auto clip = decodeSample(bank, sample);
-        clip.loop.reset();
-        clips.emplace(sample, std::move(clip));
+void EngineMixer::trigger(const Bytes& bank, int sample, int pitch, float volume, unsigned voice) {
+    if (voice && !pitch) {
+        tracked.erase(voice);
+        return;
+    }
+    if (!clips.contains(sample))
+        clips.emplace(sample, decodeSample(bank, sample));
+    if (voice) {
+        auto& active = tracked[voice];
+        active.sample = sample;
+        active.step = pitch / 4096.f;
+        active.gain = volume;
+        return;
     }
     voices[nextVoice] = {sample, 0, pitch / 4096.f, volume};
     nextVoice = (nextVoice + 1) % voices.size();
@@ -53,12 +62,17 @@ void EngineMixer::mix(std::span<float> output, int shiftInput, bool engineOn) {
         sample = gain * play(engine, enginePosition, pitch / 4096.f) +
                  0.5f * play(pickup, pickupPosition, 2000.f / 4096);
     }
+    for (auto& [id, voice] : tracked) {
+        auto& clip = clips.at(voice.sample);
+        for (auto& sample : output)
+            sample += play(clip, voice.position, voice.step) * voice.gain;
+    }
     for (auto& voice : voices) {
         if (voice.sample < 0)
             continue;
         auto& clip = clips.at(voice.sample);
         for (float& sample : output) {
-            sample += play(clip, voice.position, voice.step) * voice.gain;
+            sample += play(clip, voice.position, voice.step, false) * voice.gain;
             if (voice.position >= clip.pcm.size()) {
                 voice.sample = -1;
                 break;
@@ -90,9 +104,10 @@ void Effects::select(EngineSound settings) {
     SDL_ClearAudioStream(stream.get());
 }
 
-void Effects::trigger(int sample, int pitch, float distance) {
-    if (stream && distance < 12000)
-        mixer.trigger(bank, sample, pitch, 0.45f / (1.f + distance / 1600.f));
+void Effects::trigger(int sample, int pitch, float distance, unsigned voice) {
+    if (stream && (voice || distance < 12000))
+        mixer.trigger(bank, sample, pitch, distance < 12000 ? 0.45f / (1.f + distance / 1600.f) : 0,
+                      voice);
 }
 
 void Effects::update(int shiftInput, bool pause, bool engineOn) {
