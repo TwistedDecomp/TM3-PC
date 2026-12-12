@@ -37,6 +37,7 @@ size_t Match::safestSpawn(const Scene& s) const {
 }
 void Match::step(Scene& s, Controls input) {
     collected = respawned = teleported = false;
+    drivers.front().rumbleRequests.clear();
     messages.step();
     combat.beginFrame();
     combat.advanceDebris(s);
@@ -171,6 +172,7 @@ void Match::step(Scene& s, Controls input) {
         if ((living & (1u << i)) && !drivers[i].vitals.alive()) {
             ai[i].setOpponent(-1);
             combat.explode(s, drivers[i]);
+            drivers[i].vibrate(17);
             if (!i)
                 messages.push(player.vitals.eliminated() ? "NO LIVES LEFT"
                               : player.vitals.reserves   ? "2 LIVES LEFT"

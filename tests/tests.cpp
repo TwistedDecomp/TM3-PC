@@ -30,6 +30,7 @@ int main() {
         testRings();
         testProjectileContact();
         testProjectileRender();
+        testRumble();
         testRain();
         testStandard();
         testSpecials();

@@ -341,6 +341,11 @@ void checkHollywood(Scene& s) {
 }
 } // namespace
 void check(Disc& disc) {
+    if (disc.rumble.front().hold != 1 || disc.rumble[17].duration != 120 ||
+        disc.rumble[17].priority != 0 || disc.rumble.back().initial != 255 ||
+        std::any_of(disc.rumble.begin(), disc.rumble.end(),
+                    [](auto p) { return (!p.hold && !p.duration) || p.priority > 4; }))
+        throw std::runtime_error("Invalid controller preset table");
     Bytes bank;
     if (disc.contains("TM3.VAB"))
         bank = disc.read("TM3.VAB");
@@ -366,6 +371,9 @@ void check(Disc& disc) {
         fire.secondary = true;
         std::span<Driver> solo(&driver, 1);
         combat.fire(s, solo, 0, fire);
+        constexpr uint8_t expected[]{35, 22, 23, 24, 25, 26, 27, 28, 29, 30, 37, 31, 32, 33, 34, 36};
+        if (driver.rumbleRequests.empty() || driver.rumbleRequests.back() != expected[i])
+            throw std::runtime_error("Incorrect special rumble for " + s.models.front().name);
         if ((combat.shots.empty() && combat.specials.empty() && combat.arcs.empty() &&
              combat.vortices.empty()) ||
             combat.sounds.empty())

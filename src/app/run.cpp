@@ -32,6 +32,7 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
         effects.select(scene.models.front().vehicle.sound);
         for (size_t i = 0; i < scene.models.size(); ++i)
             effects.install(i, scene.models[i].specialSound);
+        pad.stopRumble();
         match.emplace(scene);
         if (options.music && currentWorld != world) {
             music.play(disc, world);
@@ -65,6 +66,7 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
                 SDL_SetWindowFullscreen(win, !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN));
                 break;
             case Action::Respawn:
+                pad.stopRumble();
                 match->restart(scene);
                 effects.select(scene.models.front().vehicle.sound);
                 camera.reset();
@@ -102,6 +104,7 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
         if (smoke && (w <= 0 || h <= 0))
             throw std::runtime_error("No drawable framebuffer");
         if (!smoke && (paused || !w || !h)) {
+            pad.stopRumble();
             effects.update(match->drivers.front().transmission.shiftInput, true);
             SDL_Delay(32);
             continue;
@@ -110,6 +113,7 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
         elapsed += delta;
         while (elapsed >= Driver::dt) {
             match->step(scene, controls);
+            pad.updateRumble(disc.rumble, match->drivers.front().rumbleRequests);
             if (match->respawned || match->teleported)
                 camera.reset();
             for (auto& sound : match->combat.sounds)

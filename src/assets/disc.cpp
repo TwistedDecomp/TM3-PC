@@ -84,7 +84,15 @@ Disc::Disc(fs::path path) {
         if (files.empty())
             throw std::runtime_error("No ISO 9660 volume. Use the data track, starting at sector 0.");
     }
-    verifyRevision(read("SCUS_942.49"));
+    auto exe = read("SCUS_942.49");
+    verifyRevision(exe);
+    // Rev 1 controllerRumblePresets. The PS-X EXE payload starts after
+    // the 2048-byte header at the load address stored in that header.
+    size_t base = 2048 + (0x8007e86cu - le32(exe, 0x18));
+    for (size_t i = 0; i < rumble.size(); ++i) {
+        size_t p = base + 8 * i;
+        rumble[i] = {exe.at(p), exe.at(p + 1), exe.at(p + 2), exe.at(p + 3), le32(exe, p + 4)};
+    }
 }
 
 Bytes Disc::readExtent(Entry e) {

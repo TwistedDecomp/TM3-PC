@@ -92,6 +92,12 @@ Each car starts with two special rounds. The recharge routine compares the timer
 
 See the [control table](README.md#special-energy-commands) for inputs and costs. `tests/commands.cpp` covers all four actions, timing boundaries, low energy, frozen inputs, the grounded-wheel gate, cooldowns, ammo and CPU targeting. `tests/input.cpp` exercises keyboard and SDL virtual gamepad sequences. The ice shell uses the corner colors from `vehicle_ice_draw.c` on the CAR triangles and quads. Normal, invisible, frozen and combined states were inspected on Warthog in Hollywood. OpenGL blending approximates the console draw order. The PC keeps the previous jump and rear-view shortcuts.
 
+### Gamepad feedback
+
+`contact_impulse.c` selects a preset from the rounded impulse magnitude. The PC uses the six thresholds from `buildWeaponImpulseThresholds` for Rev 1. The machine guns use preset 0. Forward volleys request feedback for each launch. Rear missiles skip the launch kick. A vehicle special requests its own preset using the original vehicle variant order. Direct contacts pulse the small motor, and destruction takes priority over other ramps.
+
+`tests/rumble.cpp` checks timing, priority, the six bands, the out-of-range fallback, multi-shot recoil, rear fire, ramming, jump and turbo. The disc check verifies the special preset for every car. The Hollywood replay captures both motor channels from SDL’s virtual controller, including the destruction pulse and the stop on restart. Hardware intensity and wheel contact feedback remain unverified.
+
 ### Impact effects and trails
 
 `projectile_init.c` and `rotation_columns.c` build three Q12 axes. The PC uses those columns for lateral steering, the model, projected shadows and both trail ribbons. `tests/projectile_render.cpp` checks a sloped turn, three transformed trail points and the two faces of each segment. The color increment is the integer channel value divided by the number of stored points. `tests/standard.cpp` checks that impact preserves the sampling phase through the 30-tick countdown.

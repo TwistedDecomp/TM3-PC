@@ -136,6 +136,7 @@ void Combat::advanceProjectile(Scene& scene, Shot& shot, std::span<Driver> cars)
         (!shot.pendingTerrain.found || squared(contact.point - start) < squared(end - start))) {
         shot.pendingTerrain = {};
         shot.pendingVehicle = contact.index;
+        cars[contact.index].vibrate(15);
         shot.hitPosition = worldVector(contact.point);
     }
 }

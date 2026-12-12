@@ -36,6 +36,8 @@ void Combat::advanceHead(const Scene& s, Shot& shot, std::span<Driver> cars) {
     auto contact =
         traceVehicles(s, cars, shot.owner, consoleVector(start), consoleVector(shot.position), 0);
     shot.pendingVehicle = contact.index;
+    if (contact.index >= 0)
+        cars[contact.index].vibrate(15);
 }
 
 void advanceRing(Combat& combat, const Scene& s, std::span<Driver> cars, SpecialEffect& ring) {

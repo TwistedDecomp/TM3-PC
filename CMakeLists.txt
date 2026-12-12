@@ -38,6 +38,7 @@ add_library(tm3core
   src/game/battle/ricochet.cpp
   src/game/battle/rings.cpp
   src/game/battle/fire.cpp
+  src/game/battle/feedback.cpp
   src/game/battle/particles.cpp
   src/game/battle/specials.cpp
   src/game/battle/streams.cpp
@@ -54,6 +55,7 @@ add_library(tm3core
   src/game/suspension.cpp
   src/game/transmission.cpp
   src/input/input.cpp
+  src/input/rumble.cpp
 )
 target_include_directories(tm3core PUBLIC src)
 target_link_libraries(tm3core PUBLIC glm::glm SDL3::SDL3 PRIVATE OpenSSL::Crypto)
@@ -86,6 +88,7 @@ if(BUILD_TESTING)
     tests/rings.cpp
     tests/projectile_contact.cpp
     tests/projectile_render.cpp
+    tests/rumble.cpp
     tests/rain.cpp
     tests/standard.cpp
     tests/specials.cpp

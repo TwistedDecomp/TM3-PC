@@ -13,7 +13,12 @@ The Linux build launches into Hollywood with two computer drivers. A round ends 
 | Level | Textured Hollywood terrain, sign destruction, both teleporters, 27 billboard effects | Original fragment motion, phase and blend details |
 | Presentation | Four views, rear view, radar, target health, status and inventory panels, CD music, engine, pickup and battle samples | Trail detail and audio balance |
 | Match | Hollywood win, loss, reserve lives and restart | Retail timing and presentation |
+| Controller feedback | Disc presets for recoil, hits, specials, ramming, jump, turbo and destruction through SDL3 | Wheel contacts, skid effects and physical gamepad tests |
 | Verification | Synthetic physics, SDL virtual gamepad, keyboard and virtual-pad matches, media checks and offscreen OpenGL | Physical pad and listening tests |
+
+## Controller output
+
+After the revision check, `Disc` reads 38 controller presets from the local executable using the PS-X EXE load address. The simulation queues preset IDs for the player only. `src/input/rumble.cpp` implements the small motor hold and large motor priority and ramp timing. Each 30 Hz tick spans two PC simulation steps. SDL maps the large motor to low frequency and the small motor to high frequency. Output expires after 100 ms unless refreshed, and resets on a restart, scene change, loss of focus or gamepad change.
 
 ## Reproducing a round
 

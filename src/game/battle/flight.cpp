@@ -11,12 +11,23 @@ vec3 mountPosition(const CarModel& car, const Driver& driver, Mount mount) {
     return worldVector(VehicleFrame(driver).world(p));
 }
 
-void contactImpulse(const CarModel& car, Driver& driver, vec3 impulse) {
+static void applyImpulse(const CarModel& car, Driver& driver, vec3 impulse) {
     // vehicle_contact_setup.c and motion_step.c distribute the same Q12 impulse
     // to four wheel and four body contacts. Use their mean velocity change.
     auto& body = car.vehicle;
     float scale = (4096.f / body.wheelMass + 4096.f / body.bodyMass) * .5f;
     driver.velocity += impulse * (scale * (0x2222 / 262144.f));
+}
+
+void contactImpulse(const CarModel& car, Driver& driver, vec3 impulse) {
+    driver.impulseFeedback(impulse);
+    applyImpulse(car, driver, impulse);
+}
+
+void applyPendingImpulse(const CarModel& car, Driver& driver) {
+    // Each launch has already requested feedback for its own recoil.
+    applyImpulse(car, driver, driver.pendingImpulse);
+    driver.pendingImpulse = {};
 }
 
 vec3 flightStep(vec3 velocity) { return glm::floor(velocity * (136.f / 4096) + .5f) * .5f; }

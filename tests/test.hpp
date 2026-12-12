@@ -14,6 +14,7 @@ void testBeams();
 void testRings();
 void testProjectileContact();
 void testProjectileRender();
+void testRumble();
 void testRain();
 void testStandard();
 void testSpecials();

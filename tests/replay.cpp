@@ -47,7 +47,20 @@ Controls read(Pad& pad, SDL_Joystick* stick, Controls u) {
     keys[SDL_SCANCODE_RIGHT] = u.directions & Right;
     return pad.read(keys);
 }
-void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer) {
+struct Capture {
+    Motors last;
+    bool high = false, low = false, ramp = false;
+};
+bool SDLCALL captureRumble(void* data, Uint16 low, Uint16 high) {
+    auto& capture = *static_cast<Capture*>(data);
+    capture.high |= high == 65535;
+    capture.low |= low > 0;
+    capture.ramp |= low > 0 && low < capture.last.low;
+    capture.last = {low, high};
+    return true;
+}
+void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer, const RumblePresets& presets,
+            Capture* capture = nullptr) {
     Pad pad;
     if (stick)
         pad.open(SDL_GetJoystickID(stick));
@@ -92,6 +105,7 @@ void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer) {
                        actual.directions == input.directions,
                    "input mismatch");
             match.step(scene, actual);
+            pad.updateRumble(presets, match.drivers.front().rumbleRequests);
             for (size_t i = 1; i < match.drivers.size(); ++i)
                 frozeOpponent |= match.drivers[i].frozen > 0;
             for (const auto& car : match.drivers)
@@ -141,6 +155,15 @@ void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer) {
                    "R event");
         }
         expect(pad.action(event) == Action::Respawn, "restart input");
+        if (capture) {
+            expect(capture->high && capture->low && capture->ramp,
+                   "both gamepad motors and a descending ramp");
+            if (expected == Outcome::Defeat)
+                expect(capture->last == Motors{65535, 65535}, "destruction overrides combat feedback");
+            pad.stopRumble();
+            expect(capture->last == Motors{}, "restart stops both motors");
+            *capture = {};
+        }
         match.restart(scene);
         camera.reset();
         camera.update(scene, match.drivers.front(), false);
@@ -182,17 +205,20 @@ int main(int argc, char** argv) {
             window.emplace(true);
             renderer.emplace().upload(s);
         }
-        replay(s, nullptr, render ? &*renderer : nullptr);
+        replay(s, nullptr, render ? &*renderer : nullptr, disc.rumble);
+        Capture capture;
         SDL_VirtualJoystickDesc desc;
         SDL_INIT_INTERFACE(&desc);
         desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
         desc.name = "TM3 replay";
+        desc.userdata = &capture;
+        desc.Rumble = captureRumble;
         desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
         desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
         auto id = SDL_AttachVirtualJoystick(&desc);
         auto stick = SDL_OpenJoystick(id);
         expect(stick, "virtual gamepad");
-        replay(s, stick, render ? &*renderer : nullptr);
+        replay(s, stick, render ? &*renderer : nullptr, disc.rumble, &capture);
         renderer.reset();
         window.reset();
         SDL_CloseJoystick(stick);

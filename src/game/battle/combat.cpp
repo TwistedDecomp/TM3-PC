@@ -55,6 +55,7 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         sounds.push_back({8, 0x6f4, p});
         d.rightSide = !d.rightSide;
         d.gunDelay = 8;
+        d.vibrate(0);
     }
     if (press && std::any_of(specials.begin(), specials.end(), [&](const SpecialEffect& e) {
             return e.owner == int(index) && (e.kind == Effect::Drill || e.kind == Effect::Lunge);
@@ -78,8 +79,7 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
 void Combat::freeze(const Scene& s, std::span<Driver> drivers, size_t index) {
     auto& d = drivers[index];
     launch(*this, s, d, Freeze, 3, selectTarget(s, drivers, index, false), false);
-    contactImpulse(s.models[d.model], d, d.pendingImpulse);
-    d.pendingImpulse = {};
+    applyPendingImpulse(s.models[d.model], d);
 }
 
 void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t index, bool rear,
@@ -89,8 +89,10 @@ void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t inde
     auto& model = s.models[d.model];
     auto slot = inventory.selected;
     if (active(index, slot)) {
-        if (slot == Special && model.name == "SWEET")
+        if (slot == Special && model.name == "SWEET") {
             sounds.push_back({carSoundBase + int(d.model), 0x4b0, d.position});
+            d.specialFeedback(model);
+        }
         if (slot == Eye)
             for (auto& shot : shots)
                 if (shot.owner == int(index) && shot.slot == Eye)
@@ -122,8 +124,9 @@ void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t inde
         launchSpecial(*this, s, d, target, rear);
     } else
         return;
-    contactImpulse(model, d, d.pendingImpulse);
-    d.pendingImpulse = {};
+    applyPendingImpulse(model, d);
+    if (slot == Special && !index)
+        d.specialFeedback(model);
     inventory.cooldown() = slot == Speed ? 12 : slot == Special && model.name == "OUTLAW" ? 240 : 60;
     if (!index && !active(index, slot) && --inventory.ammo[slot] == 0)
         inventory.cycle(1);

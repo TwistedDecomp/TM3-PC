@@ -67,8 +67,11 @@ void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant
         shot.trail.colorStep = glm::ivec3(glm::round(tint * 255.f)) / shot.trail.count;
         shot.trail.points.fill({start, start, start});
     }
-    if (!rear)
-        d.pendingImpulse -= axis * float(def.recoil);
+    if (!rear) {
+        auto recoil = -axis * float(def.recoil);
+        d.impulseFeedback(recoil);
+        d.pendingImpulse += recoil;
+    }
     if (def.sample >= 0)
         combat.sounds.push_back({def.sample, def.pitch, start});
 }

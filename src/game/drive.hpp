@@ -28,6 +28,13 @@ struct Driver {
     Vitals vitals;
     // Nonfatal player hits in this step, in contact order.
     std::vector<int> playerHits;
+    std::vector<uint8_t> rumbleRequests;
+    void vibrate(uint8_t preset) {
+        if (!model)
+            rumbleRequests.push_back(preset);
+    }
+    void impulseFeedback(vec3 impulse);
+    void specialFeedback(const CarModel&);
     bool takeDamage(int amount, int source);
     std::optional<vec3> fatalImpact;
     vec3 pivot(const Scene&) const;

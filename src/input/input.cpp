@@ -4,22 +4,44 @@
 #include <cmath>
 
 namespace tm3 {
-Pad::~Pad() {
+Pad::~Pad() { close(); }
+void Pad::stopRumble() {
+    if (pad && sent != Motors{})
+        SDL_RumbleGamepad(pad, 0, 0, 0);
+    sent = {};
+    rumble = {};
+    refreshIn = 0;
+}
+void Pad::updateRumble(const RumblePresets& presets, std::span<const uint8_t> requests) {
+    if (!hasRumble)
+        return;
+    auto output = rumble.update(presets, requests);
+    // Refresh sustained effects before SDL's timeout. A stalled application
+    // leaves at most 100 ms of output on the device.
+    if (output == sent && (output == Motors{} || --refreshIn > 0))
+        return;
+    SDL_RumbleGamepad(pad, output.low, output.high, output == Motors{} ? 0 : 100);
+    sent = output;
+    refreshIn = 3;
+}
+void Pad::close() {
+    stopRumble();
     if (pad)
         SDL_CloseGamepad(pad);
+    hasRumble = false;
+    pad = nullptr;
+    padMask = 0;
 }
 void Pad::open(SDL_JoystickID id) {
-    if (pad)
-        SDL_CloseGamepad(pad);
-    padMask = 0;
+    close();
     pad = SDL_OpenGamepad(id);
+    hasRumble = pad && SDL_GetBooleanProperty(SDL_GetGamepadProperties(pad),
+                                              SDL_PROP_GAMEPAD_CAP_RUMBLE_BOOLEAN, false);
 }
 void Pad::refresh() {
     if (pad && SDL_GamepadConnected(pad))
         return;
-    if (pad)
-        SDL_CloseGamepad(pad);
-    pad = nullptr;
+    close();
     int n = 0;
     auto ids = SDL_GetGamepads(&n);
     for (int i = 0; i < n && !pad; i++)

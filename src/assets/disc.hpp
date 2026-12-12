@@ -1,4 +1,5 @@
 #pragma once
+#include "assets/rumble.hpp"
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -18,6 +19,7 @@ class Disc {
         std::streamoff start = 0;
     };
     std::map<int, Track> music;
+    RumblePresets rumble{};
     bool contains(const std::string& name) const;
     Bytes read(const std::string& name);
 

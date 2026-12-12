@@ -159,10 +159,13 @@ void Driver::step(const Scene& s, Controls controls, bool jumpPaid) {
         if ((jumpPaid || (controls.jump && !jumpHeld && specialEnergy >= 400)) &&
             suspension.grounded >= 3) {
             velocity += up * (0x8fc0 / 30.f);
+            vibrate(19);
             if (!jumpPaid)
                 specialEnergy -= 400;
         }
     }
+    if (transmission.boosting)
+        vibrate(20);
     jumpHeld = controls.jump;
     specialEnergy = std::min(energyLimit, specialEnergy + 1);
     velocity.y -= gravity * dt;
