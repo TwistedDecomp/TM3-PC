@@ -60,7 +60,8 @@ void updateStreams(Combat& combat, Scene& scene, std::span<Driver> cars) {
                 combat.ignite(target);
             else
                 contactImpulse(scene.models[target.model], target, part.forward * float(8 * damage));
-            target.vitals.damage(damage);
+            // applyAnimatedEffectContact passes no source for flames.
+            target.takeDamage(damage, flame ? -1 : part.owner);
         }
         return false;
     });

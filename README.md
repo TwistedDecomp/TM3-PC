@@ -2,7 +2,7 @@
 
 A Linux-first native PC port of *Twisted Metal III*, based on the work in [TM3Decomp](https://github.com/TwistedDecomp/TM3Decomp). The goal is to run the original game on modern computers. This repository contains source code only.
 
-**Hollywood deathmatch preview.** Launch as Warthog against two computer drivers. Opponents navigate the arena, collect pickups, ram and fire at you and each other. On normal difficulty one driver at a time can pursue you in Hollywood. The other can roam, chase that driver or shoot at you when you cross its path. They can jump and turn invisible for six seconds during combat. The radar shows their positions and the current target's health. Keep clear of exploding vehicles. Their shock waves can damage nearby cars. When your car breaks apart, the HUD shows your remaining lives and counts down to respawn. Defeat both opponents or lose your last life to end the round. Press R or Start to restart.
+**Hollywood deathmatch preview.** Launch as Warthog against two computer drivers. Opponents navigate the arena, collect pickups, ram and fire at you and each other. On normal difficulty one driver at a time can pursue you in Hollywood. The other can roam, chase that driver or shoot at you when you cross its path. A roaming opponent can turn to pursue you after taking enough damage from you if the pursuit slot is free. Opponents can jump and turn invisible for six seconds during combat. The radar shows their positions and the current target's health. Keep clear of exploding vehicles. Their shock waves can damage nearby cars. When your car breaks apart, the HUD shows your remaining lives and counts down to respawn. Defeat both opponents or lose your last life to end the round. Press R or Start to restart.
 
 In Hollywood you can break the sign and use both teleporters. Restarting restores the sign and all pickups.
 
@@ -152,7 +152,7 @@ The application entry point, command-line options and preview loop live in `src/
 | `src/game/camera.cpp` | `src/player_camera_update.c`, `src/update_vehicle_camera_basis.c` |
 | `src/assets/placements.cpp`, `src/game/pickups.cpp` | `src/pickup_init.c`, `src/pickup_draw.c`, `src/handle_vehicle_pickup_contact.c`, `src/update_pickup_respawn.c` |
 | `src/game/inventory.cpp`, `src/game/vitals.cpp` | `src/weapon_definitions.c`, `src/collect_weapon_ammo.c`, `src/vehicle_damage.c`, `src/vehicle_respawn.c` |
-| `src/game/ai/targets.cpp` | `src/actor_behavior_path.c`, `src/actor_steering_state.c`, `src/navigation_roaming_search.c`, `src/prepare_weapon_aim_target.c` |
+| `src/game/ai/targets.cpp` | `src/consider_damage_source_as_target.c`, `src/actor_owner.c`, `src/actor_behavior_path.c`, `src/actor_steering_state.c`, `src/navigation_roaming_search.c`, `src/prepare_weapon_aim_target.c` |
 | `src/game/ai/actions.cpp` | `src/actor_control_init.c`, `src/actor_target_list.c`, `src/actor_action_select.c` |
 | `src/assets/navigation.cpp`, `src/game/ai/pursuit.cpp` | `src/navigation_bindings.c`, `src/navigation_target_search.c`, `src/actor_navigation_trigger.c` |
 | `src/assets/placements.cpp`, `src/assets/terrain.cpp` | `src/tile_map.c`, `src/map_entry_fragments.c`, `src/apply_vehicle_transform_trigger.c`, `src/textured_quad_effect_draw.c` |

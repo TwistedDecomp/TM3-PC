@@ -17,6 +17,9 @@ struct Pursuit {
     bool primaryHeld = false;
     bool pendingShot = false, timedRoam = false;
     int opponent = -1, pathDelay = -1;
+    int playerDamage = 0;
+    void setOpponent(int index);
+    void reactToDamage(const Scene&, Driver&, std::span<const Driver>, std::span<const Pursuit>);
     void plan(const Scene&, const Driver&, std::span<const Driver>, std::span<const Pursuit>);
     std::vector<int> roam(const Navigation&, int start, int length);
     unsigned random = 0;

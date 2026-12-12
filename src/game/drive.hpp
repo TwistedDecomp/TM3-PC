@@ -4,6 +4,7 @@
 #include "game/transmission.hpp"
 #include "game/vitals.hpp"
 #include <optional>
+#include <vector>
 namespace tm3 {
 struct Driver {
     vec3 position{}, up{0, 1, 0};
@@ -25,6 +26,9 @@ struct Driver {
     Inventory inventory;
     float iconAngle = 0;
     Vitals vitals;
+    // Nonfatal player hits in this step, in contact order.
+    std::vector<int> playerHits;
+    bool takeDamage(int amount, int source);
     std::optional<vec3> fatalImpact;
     vec3 pivot(const Scene&) const;
     int turboDelay = -1;

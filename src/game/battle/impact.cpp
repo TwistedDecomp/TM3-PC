@@ -76,8 +76,8 @@ bool resolveImpact(const Scene& s, Driver& a, Driver& b, bool sustained,
     if (!sustained) {
         // Collision damage uses relative travel over a console frame.
         int travel = std::lround(closing / 30);
-        a.vitals.damage(impactDamage(second.settings, first.settings, travel));
-        b.vitals.damage(impactDamage(first.settings, second.settings, travel));
+        a.takeDamage(impactDamage(second.settings, first.settings, travel), int(b.model));
+        b.takeDamage(impactDamage(first.settings, second.settings, travel), int(a.model));
     }
     vec3 impulse = normal * (closing * (1 + 0x100 / 4096.f) * 0.5f);
     a.velocity -= impulse;

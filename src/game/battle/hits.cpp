@@ -5,7 +5,7 @@ void Combat::impact(const Scene& s, Shot& shot, Driver* victim, const Hit& hit) 
     auto p = shot.position;
     int kind = shot.variant;
     if (victim && kind != 16) {
-        if (victim->vitals.damage(shot.damage))
+        if (victim->takeDamage(shot.damage, shot.owner))
             victim->fatalImpact = kind == 5 ? victim->position : p;
     }
     if (kind == -1) {

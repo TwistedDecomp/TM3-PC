@@ -25,7 +25,7 @@ struct DriveSettings {
     std::array<int, 4> targetAngles{228, 456, 3868, 3640};
     std::array<int, 3> targetDistances{500, 4000, 6000};
     std::array<std::array<uint8_t, 16>, 12> actions{};
-    int nearDistance = 1000, farDistance = 3000;
+    int nearDistance = 1000, farDistance = 3000, damageTargetThreshold = 1800;
     int lowerBoundScale = 4096, widthAdjustment = 4096, lengthAdjustment = 4096;
     float halfTrack = 48, halfLength = 84;
 };

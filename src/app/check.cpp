@@ -263,6 +263,26 @@ void checkScenery(Scene& s, Match& match) {
         match.restart(s);
     }
 }
+void checkRetaliation(Scene& s) {
+    // Thumper's first regular decision is frame five. Resolve Power on
+    // frame four, so an ordinary acquisition cannot satisfy this check.
+    for (int prior : {1000, 1001}) {
+        Match match(s);
+        auto& player = match.drivers[0];
+        auto& target = match.drivers[2];
+        match.drivers[1].vitals.health = 0;
+        target.position = player.position + player.forward() * 330.f;
+        target.yaw = player.yaw + glm::radians(180.f);
+        target.takeDamage(prior, 0);
+        player.inventory.selected = Power;
+        player.inventory.ammo[Power] = 1;
+        for (int frame = 0; frame < 4; ++frame)
+            match.step(s, {.secondary = frame == 0});
+        if (target.vitals.maximum - target.vitals.health != prior + 800 ||
+            match.pursuitTarget(2) != (prior == 1000 ? -1 : 0))
+            throw std::runtime_error("Hollywood damage response failed");
+    }
+}
 void checkHollywood(Scene& s) {
     Match match(s);
     if (s.navigation.nodes.size() != 72 || match.opponents() != 2)
@@ -271,6 +291,7 @@ void checkHollywood(Scene& s) {
         !s.effectSizes[6].x || s.effectSprites[2].size() != 3 || s.effectSprites[4].empty() ||
         s.effectModels[2].empty())
         throw std::runtime_error("Missing Hollywood shot assets");
+    checkRetaliation(s);
     checkScenery(s, match);
     std::array<bool, 3> arrived{};
     bool tookDamage = false, chasedCPU = false;
@@ -337,6 +358,9 @@ void check(Disc& disc) {
         Driver driver;
         driver.reset(s, 0);
         checkSpecialInventory(s.models.front(), driver.inventory, i);
+        if (s.models.front().vehicle.damageTargetThreshold !=
+            (s.models.front().name == "PRIMEVAL" ? 1000 : 1800))
+            throw std::runtime_error("Invalid damage target threshold for " + s.models.front().name);
         Combat combat;
         Controls fire;
         fire.secondary = true;

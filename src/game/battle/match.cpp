@@ -167,13 +167,16 @@ void Match::step(Scene& s, Controls input) {
     }
     for (size_t i = 0; i < drivers.size(); i++)
         if ((living & (1u << i)) && !drivers[i].vitals.alive()) {
-            ai[i].opponent = -1;
+            ai[i].setOpponent(-1);
             combat.explode(s, drivers[i]);
             if (!i)
                 messages.push(player.vitals.eliminated() ? "NO LIVES LEFT"
                               : player.vitals.reserves   ? "2 LIVES LEFT"
                                                          : "ONE LIFE LEFT");
         }
+    for (size_t i = 1; i < drivers.size(); ++i)
+        if (!drivers[i].playerHits.empty())
+            ai[i].reactToDamage(s, drivers[i], drivers, ai);
     target = selectTarget(s, drivers, 0, input.lookBack);
     if (player.vitals.eliminated())
         outcome = Outcome::Defeat;

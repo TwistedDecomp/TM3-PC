@@ -3,6 +3,71 @@
 using namespace tm3;
 
 namespace {
+void testRetaliation() {
+    Scene s;
+    s.models.resize(3);
+    s.navigation.nodes = {{{0, -1600}, 0, 0, 128, true, {{1, 1}}}, {{0, 0}, 0, 0, 128, true, {}}};
+    std::array<Driver, 3> cars;
+    std::array<Pursuit, 3> ai;
+    auto& car = cars[1];
+    auto& driver = ai[1];
+    car.model = 1;
+    car.position.z = -1600;
+    cars[2].model = 2;
+    auto react = [&] { driver.reactToDamage(s, car, cars, ai); };
+    driver.setOpponent(2);
+    car.takeDamage(100, 2);
+    car.takeDamage(100, -1);
+    react();
+    expect(!driver.playerDamage, "computer and unowned damage cannot provoke retaliation");
+    car.takeDamage(800, 0);
+    car.takeDamage(1000, 0);
+    react();
+    expect(driver.playerDamage == 1800 && driver.opponent == 2, "threshold is strict");
+    ai[2].setOpponent(0);
+    car.takeDamage(10, 0);
+    react();
+    expect(driver.playerDamage == 1810 && driver.opponent == 2,
+           "full roster retains accumulated damage");
+    ai[2].setOpponent(-1);
+    react();
+    expect(driver.opponent == 2, "a slot opening alone does not trigger pursuit");
+    car.takeDamage(10, 0);
+    react();
+    expect(driver.opponent == 0 && !driver.playerDamage && driver.route == std::vector<int>{0, 1},
+           "next hit redirects pursuit along a valid path");
+    car.takeDamage(10, 0);
+    react();
+    expect(!driver.playerDamage, "current player pursuit does not accumulate damage");
+
+    driver.setOpponent(-1);
+    driver.timedRoam = true;
+    driver.route = {0};
+    s.models[1].vehicle.damageTargetThreshold = 1000;
+    s.navigation.nodes[0].edges.clear();
+    car.vitals.health = car.vitals.maximum;
+    car.takeDamage(1001, 0);
+    react();
+    expect(!driver.playerDamage && driver.opponent < 0 && driver.timedRoam,
+           "unsuccessful retaliation spends the total without changing owner");
+    s.navigation.nodes[0].edges = {{1, 1}};
+    car.takeDamage(1000, 0);
+    car.takeDamage(-30, 0);
+    react();
+    expect(driver.playerDamage == 970, "signed ring falloff adjusts damage total");
+    car.takeDamage(31, 0);
+    react();
+    expect(driver.opponent == 0 && !driver.timedRoam, "damage interrupts a timed detour");
+    driver.setOpponent(2);
+    car.takeDamage(50, 0);
+    react();
+    expect(driver.playerDamage == 50, "new pursuit accumulates from zero");
+    driver.setOpponent(-1);
+    expect(!driver.playerDamage, "owner switch clears damage totals");
+    car.takeDamage(car.vitals.health, 0);
+    expect(car.playerHits.empty(), "fatal hits do not request pursuit");
+}
+
 void testPursuit() {
     Scene s;
     s.models.resize(3);
@@ -77,6 +142,7 @@ void testPursuit() {
 } // namespace
 
 void testActions() {
+    testRetaliation();
     testPursuit();
     Scene s;
     s.models.resize(2);

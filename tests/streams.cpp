@@ -37,6 +37,7 @@ void testStreams() {
                first.width() == 132 && !cars[0].burning,
            "wave center mount, step and texture");
     expect(cars[1].vitals.health == 4080 && cars[1].velocity.z < 0, "wave contact damage");
+    expect(cars[1].playerHits == std::vector<int>{16}, "traveling wave credits the player");
     step(2);
     expect(combat.streams.size() == 3 && combat.streams[1].frame == 2 && combat.streams[2].frame == 0 &&
                cars[2].vitals.health < 4096 && cars[1].vitals.health < 4064,
@@ -57,6 +58,7 @@ void testStreams() {
     expect(cars[1].vitals.health == 4092 && cars[1].burning == 240 && cars[1].turboDelay == -1,
            "initial flame hit");
     step(1);
+    expect(cars[1].playerHits.empty(), "flame contact has no credited attacker");
     int wait = cars[1].turboDelay;
     expect(wait >= 4 && wait <= 18, "repeat burn schedules turbo");
     Pursuit ai;

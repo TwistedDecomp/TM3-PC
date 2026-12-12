@@ -5,6 +5,50 @@
 #include <tuple>
 
 namespace tm3 {
+namespace {
+bool available(const Navigation& nav, std::span<const Driver> cars, std::span<const Pursuit> actors,
+               int index) {
+    int count = 0;
+    for (size_t i = 1; i < actors.size(); ++i)
+        if (actors[i].opponent == index && cars[i].vitals.alive())
+            ++count;
+    return count < (index == 0 ? nav.pursuerLimit : 1);
+}
+} // namespace
+
+void Pursuit::setOpponent(int index) {
+    // setActorOwner clears the running totals even on a switch to roaming.
+    playerDamage = 0;
+    opponent = index;
+}
+
+void Pursuit::reactToDamage(const Scene& s, Driver& car, std::span<const Driver> cars,
+                            std::span<const Pursuit> actors) {
+    // considerDamageSourceAsTarget permits roaming (including timed
+    // detours) and pursuit of another CPU. Player tracking is excluded.
+    for (int amount : car.playerHits) {
+        if (!car.vitals.alive() || !cars.front().vitals.alive() || opponent == 0)
+            break;
+        playerDamage += amount;
+        if (playerDamage <= s.models[car.model].vehicle.damageTargetThreshold ||
+            !available(s.navigation, cars, actors, 0))
+            continue;
+        // A failed search spends the accumulated damage but preserves
+        // the current owner. A full pursuer roster keeps the total.
+        playerDamage = 0;
+        auto path =
+            findRoute(s.navigation, nearestNode(s, car.position), nearestNode(s, cars.front().position));
+        if (path.empty())
+            continue;
+        setOpponent(0);
+        timedRoam = false;
+        route = std::move(path);
+        search = 0;
+        break;
+    }
+    car.playerHits.clear();
+}
+
 // navigation_roaming_search.c uses fresh random costs on enabled links.
 // Stop at the requested depth or use the final reachable node.
 std::vector<int> Pursuit::roam(const Navigation& nav, int start, int length) {
@@ -49,7 +93,7 @@ std::vector<int> Pursuit::roam(const Navigation& nav, int start, int length) {
 Command Pursuit::drive(const Scene& s, Driver& car, std::span<const Driver> drivers,
                        std::span<const Pursuit> actors, const Combat& combat, Controls& input) {
     if (opponent >= 0 && !drivers[opponent].vitals.alive()) {
-        opponent = -1;
+        setOpponent(-1);
         route.clear();
         search = 0;
     }
@@ -80,7 +124,7 @@ void Pursuit::plan(const Scene& scene, const Driver& car, std::span<const Driver
         pathDelay = spec.pathInterval + (roll() % 300) / 4;
         auto detour = roam(nav, nearestNode(scene, car.position), roll() % 4 + 2);
         if (!detour.empty()) {
-            opponent = -1;
+            setOpponent(-1);
             timedRoam = true;
             route = std::move(detour);
             search = 0;
@@ -88,22 +132,17 @@ void Pursuit::plan(const Scene& scene, const Driver& car, std::span<const Driver
         return;
     }
 
-    auto available = [&](int index) {
-        int count = 0;
-        for (size_t i = 1; i < actors.size(); ++i)
-            if (actors[i].opponent == index && cars[i].vitals.alive())
-                ++count;
-        return count < (index == 0 ? nav.pursuerLimit : 1);
-    };
     if (route.empty()) {
         timedRoam = false;
         // chooseEligibleActorOwner only considers player slots here.
-        if (cars.front().vitals.alive() && available(0)) {
-            opponent = 0;
+        if (cars.front().vitals.alive() && available(nav, cars, actors, 0)) {
+            setOpponent(0);
             search = 0;
             return;
         }
         route = roam(nav, nearestNode(scene, car.position), 15);
+        if (!route.empty())
+            setOpponent(-1);
     }
     if (timedRoam)
         return;
@@ -112,12 +151,12 @@ void Pursuit::plan(const Scene& scene, const Driver& car, std::span<const Driver
     // eligible target, with roster order breaking ties.
     float best = std::numeric_limits<float>::max();
     for (size_t i = 0; i < cars.size(); ++i) {
-        if (!available(i) || !visibleContact(scene, car, cars[i]))
+        if (!available(nav, cars, actors, int(i)) || !visibleContact(scene, car, cars[i]))
             continue;
         auto delta = cars[i].position - car.position;
         float distance = glm::length(glm::vec2(delta.x, delta.z));
         if (distance > spec.nearDistance && distance < best) {
-            opponent = int(i);
+            setOpponent(int(i));
             best = distance;
         }
     }

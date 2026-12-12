@@ -25,6 +25,7 @@ void loadCar(CarModel& s, const Bytes& bytes, const std::string& name) {
     s.radarColor = f.rgb(settings) / 255.f;
     auto& drive = s.vehicle;
     drive.actionInterval = f.i16(settings + 114);
+    drive.damageTargetThreshold = f.i16(settings + 134);
     for (size_t i = 0; i < 4; ++i)
         drive.targetAngles[i] = f.i16(settings + 120 + i * 2);
     for (size_t i = 0; i < 3; ++i)

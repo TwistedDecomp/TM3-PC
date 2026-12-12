@@ -70,6 +70,18 @@ vec3 moveBody(const Scene& scene, const DriveSettings& car, vec3 origin, vec3 he
 }
 } // namespace
 
+bool Driver::takeDamage(int amount, int source) {
+    if (!vitals.alive())
+        return false;
+    if (amount < 0)
+        vitals.health = std::min(vitals.maximum, vitals.health - amount);
+    else if (vitals.damage(amount))
+        return true;
+    if (model && source == 0)
+        playerHits.push_back(amount);
+    return false;
+}
+
 vec3 Driver::forward() const { return {std::sin(yaw), 0, -std::cos(yaw)}; }
 
 vec3 Driver::aimAxis(bool rear) const {

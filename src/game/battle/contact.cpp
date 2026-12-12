@@ -36,7 +36,7 @@ bool contactAttack(const Scene& s, Driver& attacker, Driver& other, std::span<Sp
             // damage a car just because the engine is pushing forward.
             if (glm::dot(attacker.travel, axis) > 0 &&
                 glm::dot(attacker.travel - other.travel, axis) > 0) {
-                other.vitals.damage(600);
+                other.takeDamage(600, int(attacker.model));
                 effect.touched |= 1u << other.model;
             }
         }
@@ -68,7 +68,7 @@ void advanceContactAttacks(std::span<Driver> cars, std::span<SpecialEffect> effe
         if (e.captured >= 0) {
             auto& target = cars[e.captured];
             if (!target.vitals.alive() || distance3D(target.position - owner.position) > 1024 ||
-                (tick && target.vitals.damage(15)))
+                (tick && target.takeDamage(15, e.owner)))
                 e.captured = -1;
             else {
                 auto& pose = target.parts;

@@ -48,7 +48,11 @@ The rendered center and the 80-unit contact sphere sit 64 units above the segmen
 
 Remote uses the deployment location and region. After 75 decisions, the computer can trigger it without a nearby victim once clear of the blast. Rain and Sweet Tooth’s head check their current positions. Action probabilities use the normal difficulty CAR and TER tables. The PC uses independent random streams.
 
-The eligible sector determines the attack and its direction. Forward and rear shots keep the current pursuit target. Without a pursuit target the CPU can lock onto the player through the normal selector. `tests/actions.cpp` checks the pursuit limit, death, timed detours, visibility, handoff and fallback selection. A rendered Hollywood run showed Club Kid chasing Warthog and Thumper chasing Club Kid. Thumper took over pursuit of Warthog during Club Kid’s detour. Retargeting in response to accumulated damage and exact navigation visibility remain open.
+The eligible sector determines the attack and its direction. Forward and rear shots keep the current pursuit target. Without a pursuit target the CPU can lock onto the player through the normal selector. `tests/actions.cpp` checks the pursuit limit, death, timed detours, visibility, handoff and fallback selection. A rendered Hollywood run showed Club Kid chasing Warthog and Thumper chasing Club Kid. Thumper took over pursuit of Warthog during Club Kid’s detour. Navigation visibility remains approximate.
+
+A roaming opponent or one pursuing another CPU can switch to the player when cumulative player damage exceeds 1,800, or 1,000 for Primeval. The original checks a strict threshold, a free pursuit slot and a path to the player’s node. An occupied slot keeps the accumulated damage for the next hit. A failed path search or a new pursuit assignment resets it. Burn ticks and animated flame contact carry no source. Thumper’s traveling waves do.
+
+`tests/actions.cpp` checks the threshold, source attribution, timed detours, a full roster and failed path searches. `--check` reads all 16 thresholds from the disc and uses a Power missile against Thumper in Hollywood. With prior damage set to 1,000 and 1,001, the test distinguishes 1,800 from 1,801 before Thumper’s first normal decision. A separate rendered check used three simultaneous Power impacts to observe Thumper returning fire. The PC processes each driver’s hits at the end of the step in roster order. Simultaneous claims on the pursuit slot may resolve in a different order on console.
 
 ### Hits and destruction
 

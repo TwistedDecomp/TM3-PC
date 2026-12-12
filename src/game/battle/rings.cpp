@@ -63,10 +63,7 @@ void advanceRing(Combat& combat, const Scene& s, std::span<Driver> cars, Special
         push.y -= 4096 * attenuate(ring.lift);
         contactImpulse(s.models[car.model], car, worldVector(push) / 4096.f);
         int damage = attenuate((ring.radial + ring.lift) / 4);
-        if (damage < 0)
-            car.vitals.health = std::min(car.vitals.maximum, car.vitals.health - damage);
-        else
-            car.vitals.damage(damage);
+        car.takeDamage(damage, ring.owner);
     }
 }
 } // namespace tm3

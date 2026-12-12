@@ -114,7 +114,7 @@ void advanceArcs(Combat& combat, const Scene& s, std::span<Driver> cars) {
             // The ribbon's collision sphere is at its endpoint.
             for (auto& car : cars)
                 if (car.vitals.alive() && car.touches(s, link.end, 128))
-                    car.vitals.damage(node.damage);
+                    car.takeDamage(node.damage, node.owner);
         }
         return false;
     });

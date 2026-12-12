@@ -81,7 +81,7 @@ void advanceBeams(Combat& combat, Scene& s, std::span<Driver> cars) {
                 if (!d.vitals.alive() || !d.touches(s, midpoint, radius))
                     continue;
                 combat.ignite(d);
-                d.vitals.damage(800);
+                d.takeDamage(800, beam.owner);
             }
         }
         // Retail checks age++ > 45 at the end of each console update.
