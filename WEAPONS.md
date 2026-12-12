@@ -11,7 +11,7 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Machine guns | Unlimited | Alternating CAR mounts, four-tick cadence, line gradient, 10 vehicle and 20 scenery damage. Unit, sign, rendered and match checks | Line width and sound mixing |
 | Fire | 2 / 10 | 300 direct damage, Q12 steering, yellow trail and recoil | Compare launches during suspension travel |
 | Homing | 0 / 10 | 400 direct damage, Q12 steering, target loss and purple trail | Close turns |
-| Power | 0 / 5 | 800 direct damage, unguided, terrain occlusion and automatic cycling | Contact impulse |
+| Power | 0 / 5 | 800 direct damage, unguided, terrain occlusion and automatic cycling | Independent suspension response |
 | Freeze | 0 / 10 | 200 direct damage, three seconds frozen, brake and crossed sprites | Ice blending and sound |
 | Napalm | 1 / 10 | 600 direct damage and contact burn. Ground hits leave three fires and a fast ring | Placement on uneven terrain |
 | Remote | 0 / 5 | Rear contacts, manual and proximity triggers, owner damage and 40 scenery rays tested | Distant contacts and slopes on console |
@@ -192,6 +192,12 @@ Tokyo’s mode 1 grid entity aims at the nearest vehicle other than the first Ra
 `tests/streams.cpp` checks flame jitter along the forward axis, frame order, speed inherited from the car, burn refresh, CPU turbo delay and scenery hits. The 30-tick flame emitter spawns before comparing its old age to 30, so the final emission is at tick 32. Each traveling segment survives 16 movement ticks before removal. Thumper's quads start at 100 by 40, widen by 32 per tick, fade and can hit multiple cars. Repeated hits during overlap are intentional. The game uses its own random sequence for effect variation. These tests do not synchronize the complete console random stream.
 
 Hollywood checks used the player's car facing an opponent. Firestarter, Darkside and Thumper were inspected during emission, contact and fade. Axel's ring and Thumper's waves use the separate TER model texture table.
+
+### Recoil and knockback
+
+`vehicle_contact_setup.c` computes the acceleration scale from each contact mass. `motion_step.c` rounds the signed product for each axis. The port does both steps in console coordinates before averaging the four wheel and four body responses. `tests/launcher.cpp` checks unequal masses, opposite signs at a rounding boundary and fractional recoil applied once per volley. The chassis still combines these responses into a single velocity. The original applies suspension forces and friction to each contact before integration.
+
+Side views in Hollywood showed Power pushing a car forward after 800 damage and Ricochet lifting it after 400 damage. The Rain check covered recoil, climb, a second press and the airborne split. These captures used a stationary opponent placed in front of Warthog.
 
 ## Running checks
 

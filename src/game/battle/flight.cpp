@@ -25,11 +25,22 @@ vec3 mountPosition(const CarModel& car, const Driver& driver, Mount mount) {
 }
 
 static void applyImpulse(const CarModel& car, Driver& driver, vec3 impulse) {
-    // vehicle_contact_setup.c and motion_step.c distribute the same Q12 impulse
-    // to four wheel and four body contacts. Use their mean velocity change.
-    auto& body = car.vehicle;
-    float scale = (4096.f / body.wheelMass + 4096.f / body.bodyMass) * .5f;
-    driver.velocity += impulse * (scale * (0x2222 / 262144.f));
+    if (impulse == vec3{})
+        return;
+    // vehicle_contact_setup.c rounds the reciprocal mass scale first.
+    // advanceContactPoint then rounds each signed component in console axes.
+    auto force = consoleVector(impulse * 4096.f);
+    auto response = [&](int mass) {
+        auto rounded = [](int64_t product) { return int((product + 0x20000) >> 18); };
+        int scale = rounded(int64_t(0x40000000 / mass) * 0x2222);
+        glm::ivec3 delta{};
+        for (int i = 0; i < 3; ++i)
+            delta[i] = rounded(int64_t(force[i]) * scale);
+        return delta;
+    };
+    // The PC chassis shares the mean of four wheel and four body velocities.
+    auto sum = response(car.vehicle.wheelMass) + response(car.vehicle.bodyMass);
+    driver.velocity += worldVector(sum) / 8192.f;
 }
 
 void contactImpulse(const CarModel& car, Driver& driver, vec3 impulse) {

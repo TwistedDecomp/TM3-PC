@@ -7,6 +7,21 @@ using namespace tm3;
 void testLauncher() {
     Scene s;
     auto& model = s.models.front();
+    // Uneven masses produce scales 261247 and 168032. Opposite half-step
+    // products round toward positive infinity in the original Y-down axes.
+    Driver struck;
+    model.vehicle.wheelMass = 137;
+    model.vehicle.bodyMass = 213;
+    contactImpulse(model, struck, {32, 32, -1780});
+    expect(struck.velocity * 8192.f == vec3(214640, 214639, -11939322),
+           "round signed wheel and body impacts before averaging");
+    struck.velocity = {};
+    struck.pendingImpulse = {-3391.f / 4096.f, 0, 600};
+    applyPendingImpulse(model, struck);
+    applyPendingImpulse(model, struck);
+    expect(struck.velocity * 8192.f == vec3(-5553, 0, 4024491),
+           "apply fractional volley recoil exactly once");
+    model.vehicle = {};
     model.bounds = {{-60, 0, -100}, {100, 120, 90}};
     model.extent = {100, 120, 100};
     model.vehicle.widthAdjustment = 2048;
