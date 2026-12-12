@@ -1,5 +1,5 @@
 #include "assets/mesh.hpp"
-#include "assets/pickups.hpp"
+#include "assets/placements.hpp"
 namespace tm3 {
 namespace {
 void background(Scene& s, File f, size_t p, size_t end) {
@@ -52,6 +52,9 @@ void collision(Scene& s, File f, size_t p, size_t count, size_t materials, size_
             continue;
         Face face{};
         face.count = f.u16(p + 18);
+        int entry = f.i16(p + 34);
+        if (size_t(entry) < s.objects.size())
+            face.entry = entry;
         require(face.count == 3 || face.count == 4, "Invalid collision polygon");
         vec3 n{float(int32_t(f.u32(p))), -float(int32_t(f.u32(p + 4))), -float(int32_t(f.u32(p + 8)))};
         if (glm::dot(n, n) == 0)
@@ -98,8 +101,25 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
     size_t materials = animations + f.u16(h + 34) + f.u32(h + 36);
     size_t stream = materials + 32 * f.u16(h + 14);
     require(stream < end, "Invalid terrain layout");
+    // MapFrame packet lists refer to offsets within the terrain stream.
+    // Separate the geometry of entries whose final state is empty.
+    s.objects.resize(f.u32(h + 24));
+    std::vector<Mesh> removable(s.objects.size());
+    std::map<size_t, size_t> owner;
+    for (size_t i = 0; i < s.objects.size(); ++i) {
+        size_t entry = entries + 316 * i, frame = entry + 8;
+        if (f.u8(entry) != 2 || f.u8(frame + 8) || f.u32(frame + 72 + 60) || f.u32(frame + 72 + 68))
+            continue;
+        size_t first = f.u32(frame + 56), count = f.u32(frame + 60);
+        require(first + count <= f.u32(h + 28), "Invalid destructible packet list");
+        auto& obj = s.objects[i];
+        obj.threshold = f.i16(frame);
+        obj.fragments = f.u8(frame + 4) != 0;
+        for (size_t j = first; j < first + count; ++j)
+            owner[stream + f.u32(offsets + 4 * j)] = i;
+    }
     collision(s, f, faces, f.u16(h + 10), materials, f.u16(h + 14));
-    loadPickups(s, f, spawnRecords, offsets, f.u32(h + 16));
+    loadPlacements(s, f, spawnRecords, offsets, f.u32(h + 16));
     auto sprite = [&](int index) {
         size_t p = end + index * 8;
         return Sprite{f.uv(p), f.uv(p + 4) - f.uv(p) + glm::vec2(1),
@@ -150,10 +170,16 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
                     size_t color = smooth && k ? p + 4 + 4 * k : p;
                     v[k] = textured(f, pos, color, tex, k);
                 }
-                emit(s.terrain, v, quad);
+                auto it = owner.find(p);
+                emit(it == owner.end() ? s.terrain : removable[it->second], v, quad);
             }
             p += size;
         }
+    }
+    s.fixedVertices = s.terrain.size();
+    for (size_t i = 0; i < s.objects.size(); ++i) {
+        s.objects[i].range = {s.terrain.size(), removable[i].size()};
+        s.terrain.insert(s.terrain.end(), removable[i].begin(), removable[i].end());
     }
     require(!s.terrain.empty() && !s.spawns.empty() && !s.collision.empty(), "Incomplete world");
     background(s, f, f.u32(16), f.u32(20));

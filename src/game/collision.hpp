@@ -6,6 +6,7 @@ struct Hit {
     vec3 normal{};
     bool found = false;
     uint8_t surface = 0;
+    int entry = -1;
 };
 enum class Trace { All, Road, Barrier };
 Hit trace(const Scene&, vec3 from, vec3 to, Trace filter = Trace::All);

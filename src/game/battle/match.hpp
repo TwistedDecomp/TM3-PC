@@ -14,8 +14,8 @@ class Match {
     bool collected = false, respawned = false;
     int target = -1;
     explicit Match(const Scene&);
-    void restart(const Scene&);
-    void step(const Scene&, Controls);
+    void restart(Scene&);
+    void step(Scene&, Controls);
     int opponents() const;
     size_t safestSpawn(const Scene&) const;
 

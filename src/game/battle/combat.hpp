@@ -8,6 +8,11 @@ struct Shot {
     float turn, impulse;
     int variant;
 };
+struct Fragment {
+    MeshRange range;
+    vec3 center, velocity;
+    int age = 0;
+};
 struct Burst {
     vec3 position;
     float radius;
@@ -20,11 +25,15 @@ struct SoundEvent {
 int selectTarget(std::span<const Driver>, size_t owner, bool rear);
 struct Combat {
     std::vector<Shot> shots;
+    std::vector<int> destroyed;
+    std::vector<Fragment> fragments;
+    unsigned tick = 0;
     std::vector<Burst> bursts;
     std::vector<SoundEvent> sounds;
     void beginFrame();
     void fire(const Scene&, std::span<Driver>, size_t, Controls);
-    void update(const Scene&, std::span<Driver>);
+    void update(Scene&, std::span<Driver>);
+    void damageObject(Scene&, int entry, int damage, vec3 point);
     void explode(const Driver&);
 };
 } // namespace tm3

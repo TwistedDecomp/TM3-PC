@@ -10,6 +10,7 @@ class Pickups {
   public:
     explicit Pickups(const Scene& scene);
     void advance();
+    void release(int entry);
     bool collect(const Scene&, Driver&, int roster = 1, int active = 1);
     bool step(const Scene& scene, Driver& driver) {
         advance();

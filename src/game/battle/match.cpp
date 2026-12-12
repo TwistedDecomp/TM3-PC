@@ -9,7 +9,9 @@ Match::Match(const Scene& s)
         drivers.emplace_back().reset(s, slot, i);
     }
 }
-void Match::restart(const Scene& scene) {
+void Match::restart(Scene& scene) {
+    for (auto& obj : scene.objects)
+        obj.damage = 0;
     if (drivers.size() == 1)
         drivers.front().reset(scene, drivers.front().spawn + 1);
     else
@@ -33,7 +35,7 @@ size_t Match::safestSpawn(const Scene& s) const {
     }
     return best;
 }
-void Match::step(const Scene& s, Controls input) {
+void Match::step(Scene& s, Controls input) {
     collected = respawned = false;
     combat.beginFrame();
     if (outcome != Outcome::Playing)
@@ -67,6 +69,22 @@ void Match::step(const Scene& s, Controls input) {
             controls = {};
         }
         d.step(s, controls);
+        for (auto& portal : s.portals) {
+            if (!d.touches(s, portal.origin, portal.radius))
+                continue;
+            d.position = portal.destination;
+            d.yaw = std::atan2(portal.forward.x, -portal.forward.z);
+            d.velocity = {};
+            d.up = {0, 1, 0};
+            d.speed = d.steering = 0;
+            d.suspension = {};
+            d.fallen = false;
+            ai[i] = {};
+            if (!i)
+                respawned = true;
+            combat.sounds.push_back({11, 0x640, d.position});
+            break;
+        }
         if (d.transmission.boosting)
             d.burning = 0;
         if (d.burning && --d.burning % 2 == 0)
@@ -78,6 +96,8 @@ void Match::step(const Scene& s, Controls input) {
             collected = true;
     }
     combat.update(s, drivers);
+    for (auto entry : combat.destroyed)
+        pickups.release(entry);
     for (size_t i = 0; i < drivers.size(); ++i) {
         for (size_t j = 0; j < i; j++) {
             auto& cooldown = contacts[i * drivers.size() + j];

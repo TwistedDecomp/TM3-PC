@@ -8,6 +8,11 @@ Pickups::Pickups(const Scene& scene) {
         states.push_back({spawn, spawn.entry >= 0 ? -1 : 0});
 }
 
+void Pickups::release(int entry) {
+    for (auto& item : states)
+        if (item.entry == entry)
+            item.remaining = 0;
+}
 void Pickups::advance() {
     constexpr float turn = 2 * std::numbers::pi_v<float>;
     for (auto& item : states) {
@@ -24,18 +29,11 @@ void Pickups::advance() {
 bool Pickups::collect(const Scene& scene, Driver& driver, int roster, int active) {
     if (!driver.vitals.alive())
         return false;
-    auto extent = scene.models[driver.model].extent;
-    auto right = glm::normalize(glm::cross(driver.forward(), driver.up));
-    auto forward = glm::cross(driver.up, right);
     bool collected = false;
     for (auto& item : states) {
         if (item.remaining != 0)
             continue;
-        // Test the 40-unit pickup sphere against the oriented vehicle box.
-        vec3 d = item.position - driver.position;
-        vec3 local{glm::dot(d, right), glm::dot(d, driver.up), glm::dot(d, forward)};
-        vec3 nearest = glm::clamp(local, vec3(-extent.x, 0, -extent.z), extent);
-        if (glm::distance(local, nearest) > 40)
+        if (!driver.touches(scene, item.position, 40))
             continue;
         int ticks = item.respawnTicks;
         if (item.health()) {

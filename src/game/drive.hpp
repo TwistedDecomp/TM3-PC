@@ -21,6 +21,7 @@ struct Driver {
     std::array<float, 4> spin{};
     size_t spawn = 0, model = 0;
     vec3 forward() const;
+    bool touches(const Scene&, vec3 point, float radius) const;
     void reset(const Scene&, size_t slot, size_t modelIndex = 0);
     void step(const Scene&, Controls);
     static constexpr float dt = 1.f / 60;

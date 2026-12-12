@@ -11,7 +11,7 @@ pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
 add_library(tm3core
   src/assets/disc.cpp
   src/assets/effects.cpp
-  src/assets/pickups.cpp
+  src/assets/placements.cpp
   src/assets/navigation.cpp
   src/assets/scene.cpp
   src/assets/car.cpp

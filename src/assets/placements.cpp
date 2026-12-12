@@ -1,9 +1,9 @@
-#include "assets/pickups.hpp"
+#include "assets/placements.hpp"
 #include "assets/mesh.hpp"
 #include <algorithm>
 
 namespace tm3 {
-void loadPickups(Scene& s, File f, size_t p, size_t end, size_t count) {
+void loadPlacements(Scene& s, File f, size_t p, size_t end, size_t count) {
 
     size_t settings = f.u32(8);
     int scale = settings == f.u32(12) ? 4096 : f.i16(settings + 0x10e);
@@ -15,7 +15,25 @@ void loadPickups(Scene& s, File f, size_t p, size_t end, size_t count) {
         require(p + 12 <= end, "Missing map spawn");
         auto size = f.u16(p + 10);
         require(size >= 12 && p + size <= end, "Invalid map spawn");
-        if (f.u8(p) == 2) {
+        auto type = f.u8(p);
+        if (type == 7) {
+            require(size >= 28, "Invalid transform trigger");
+            s.portals.push_back({f.point(p + 4), f.point(p + 12), f.point(p + 20), float(f.u16(p + 2))});
+        } else if (type == 11 && size >= 56 && f.u8(p + 46) < 2) {
+            auto addr = f.u32(p + 52);
+            size_t tex = f.u32(0) + size_t(addr);
+            if (addr >= 0x1f800340 && addr < 0x1f800400) {
+                size_t h = f.u32(0) + 0x2810;
+                tex = h + 44 + 56 * f.u16(h) + addr - 0x1f800340;
+            }
+            auto a = f.point(p + 12);
+            glm::vec2 span{glm::distance(a, f.point(p + 20)), glm::distance(a, f.point(p + 28))};
+            auto uv = f.uv(tex);
+            Sprite sprite{uv, f.uv(tex + 10) - uv + glm::vec2(1),
+                          f.u16(tex + 6) | (uint32_t(f.u16(tex + 2)) << 16)};
+            s.billboards.push_back(
+                {f.point(p + 4), span, f.u8(p + 46) == 1 ? f.u8(p + 47) : 0, f.i16(p + 44), sprite});
+        } else if (type == 2) {
             require(size >= 20, "Truncated pickup");
             auto kind = f.u8(p + 12);
             if (kind < 16) {

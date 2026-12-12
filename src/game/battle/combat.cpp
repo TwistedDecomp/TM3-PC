@@ -68,6 +68,9 @@ int selectTarget(std::span<const Driver> drivers, size_t owner, bool rear) {
 }
 void Combat::beginFrame() {
     sounds.clear();
+    ++tick;
+    destroyed.clear();
+    std::erase_if(fragments, [](Fragment& f) { return ++f.age >= 150; });
     std::erase_if(bursts, [](Burst& b) { return ++b.age >= 30; });
 }
 void Combat::explode(const Driver& d) {
@@ -175,7 +178,30 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         inventory.cycle(1);
 }
 
-void Combat::update(const Scene& s, std::span<Driver> drivers) {
+void Combat::damageObject(Scene& scene, int entry, int damage, vec3 point) {
+    if (entry < 0)
+        return;
+    auto& obj = scene.objects.at(entry);
+    if (obj.threshold <= 0 || obj.destroyed())
+        return;
+    obj.damage += damage;
+    if (!obj.destroyed())
+        return;
+    destroyed.push_back(entry);
+    bursts.push_back({point, 250});
+    sounds.push_back({21, 1100, point});
+    if (!obj.fragments)
+        return;
+    for (size_t i = obj.range.first; i < obj.range.first + obj.range.count; i += 3) {
+        auto& mesh = scene.terrain;
+        vec3 middle = (mesh[i].position + mesh[i + 1].position + mesh[i + 2].position) / 3.f;
+        vec3 outward = middle - point;
+        outward.y = std::abs(outward.y) + 150;
+        fragments.push_back({{i, 3}, middle, glm::normalize(outward) * (500.f + float(i % 600))});
+    }
+}
+
+void Combat::update(Scene& s, std::span<Driver> drivers) {
     for (auto& shot : shots) {
         auto& p = shot.position;
         auto& v = shot.velocity;
@@ -235,6 +261,8 @@ void Combat::update(const Scene& s, std::span<Driver> drivers) {
         } else if (!hit.found)
             continue;
         bool bullet = shot.slot < 0;
+        if (victim < 0)
+            damageObject(s, hit.entry, bullet ? 20 : shot.damage, p);
         bursts.push_back({p, bullet ? 35.f : 150.f});
         if (!bullet)
             sounds.push_back({21, 1800, p});

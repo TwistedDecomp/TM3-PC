@@ -10,7 +10,7 @@ The first playable match should launch into Hollywood on Linux, allow combat wit
 | Vehicle life | CAR health, damage, repairs, damaged meshes, reserve lives, ram and projectile damage, destruction bursts and five-second respawn | Part debris and exact impulses |
 | Combat and pickups | Health, ammo and turbo pickups, inventory, firing, special volleys and impact effects | Remaining specials, item behavior and linked pickups |
 | Opponents | Two CPU drivers, directed navigation, pursuit, obstacle recovery, CAR action weights | Tactical driving and pickup routing |
-| Level | Textured Hollywood terrain, background and collision | Interactive and destructible objects |
+| Level | Textured Hollywood terrain, sign destruction, both teleporters, 27 billboard effects | Original fragment motion, phase and blend details |
 | Presentation | Four views, rear view, radar, target health, status and inventory panels, CD music, engine, pickup and battle samples | Status effects, trails and audio balance |
 | Match | Hollywood win, loss, reserve lives and restart | Retail timing and presentation |
 | Verification | Synthetic physics, SDL virtual gamepad, keyboard and virtual-pad matches, media checks and offscreen OpenGL | Physical pad and listening tests |
@@ -25,7 +25,7 @@ The media check drives Warthog for ten seconds from every Hollywood spawn with s
 
 Normal difficulty uses CAR health rows 1 and 2 for the player and computer drivers. The renderer switches to the second geometry range below half health. Falls and vehicle impacts apply damage. Tests inject nonlethal hits, healing and repeated deaths. Reserves start at two. Manual spawn changes reset solo preview state.
 
-Hollywood has 33 unlinked pickup records. The right panel shows the selected slot, quantity and rotating terrain model. The model projection is approximate. The inventory supports collection, selection and firing. Health timers use the normal difficulty multiplier. Linked items in other worlds stay hidden.
+Hollywood has 33 unlinked pickup records. The right panel shows the selected slot, quantity and rotating terrain model. The model projection is approximate. The inventory supports collection, selection and firing. Health timers use the normal difficulty multiplier. Linked items become available when their owning object reaches its empty state. Multi-stage and deferred transitions outside Hollywood are pending.
 
 ## Hollywood opponents
 
@@ -38,3 +38,9 @@ The media test checks that both drivers approach Warthog and cause damage. Unit 
 Machine guns alternate sides. The selected slot uses a shared cooldown. Direct hits use swept segments against terrain and oriented vehicle bounds. Computer drivers select attacks from the per-car and world probability tables. Rendering reads the textured projectile mesh and burst sequences from TER data. The mixer plays VAB effects with approximate distance attenuation.
 
 Warthog fires a triple volley with age-dependent damage. Spectre, Mr. Grimm, Roadkill, Flower Power, Minion and Primeval have partial special attacks. Other vehicle specials are pending. Use Tab or Y to switch slots if the selected special is unavailable. Steering, recoil, mount offsets, area effects, shot visuals, freezing, burning, remote detonation and special regeneration still differ from the console. Rain currently behaves as a single projectile. The combat replay covers the default Warthog lineup.
+
+## Hollywood scenery
+
+The map has one destructible entry. The sign uses a 50-point threshold, twelve packet references and one collision face. The port hides the associated near-detail geometry, disables its collision, scatters fragments and restores everything on restart. Fragments currently separate by triangle. The two transform triggers read position, heading, radius and destination from the TER. Billboards use camera-facing quads and approximate additive blending.
+
+The media check shoots the sign, verifies collision before and after destruction and after restarting, then tests both teleport destinations, orientation and velocity reset.

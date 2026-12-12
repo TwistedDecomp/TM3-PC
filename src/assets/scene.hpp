@@ -26,6 +26,7 @@ struct Face {
     std::array<vec3, 4> vertices;
     int count;
     uint8_t surface = 0;
+    int entry = -1;
 };
 struct Spawn {
     vec3 position, direction;
@@ -50,6 +51,22 @@ struct Sprite {
     glm::vec2 uv, size;
     uint32_t texture;
 };
+struct Breakable {
+    int threshold = 0, damage = 0;
+    bool fragments = false;
+    MeshRange range;
+    bool destroyed() const { return threshold > 0 && damage >= threshold; }
+};
+struct Portal {
+    vec3 origin, destination, forward;
+    float radius;
+};
+struct Billboard {
+    vec3 position;
+    glm::vec2 size;
+    int phaseStep, blend;
+    Sprite sprite;
+};
 struct CarModel {
     std::string name;
     std::vector<uint16_t> vram;
@@ -72,6 +89,10 @@ struct Scene {
     int shadeAt(vec3 position) const;
     vec3 horizon{50, 54, 55};
     std::vector<Face> collision;
+    std::vector<Breakable> objects;
+    std::vector<Portal> portals;
+    std::vector<Billboard> billboards;
+    size_t fixedVertices = 0;
     std::vector<Spawn> spawns;
 };
 Scene loadScene(Disc& disc, size_t world, size_t car, bool battle = false);

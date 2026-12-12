@@ -12,7 +12,7 @@ namespace {
 void checkSound(const Bytes& bank, EngineSound settings) {
     EngineMixer mixer;
     mixer.select(bank, settings);
-    for (int sample : {7, 8, 13, 15, 21})
+    for (int sample : {7, 8, 11, 13, 15, 21})
         mixer.trigger(bank, sample, 1200, .25f);
     // Run beyond the end of every engine loop at the lowest idle pitch.
     std::array<float, 1024> samples;
@@ -74,11 +74,51 @@ void checkDriving(const Scene& s) {
             throw std::runtime_error("Pickup collection failed");
     }
 }
-} // namespace
-void checkHollywood(const Scene& s) {
+void checkScenery(Scene& s, Match& match) {
+    if (s.objects.size() != 1 || s.portals.size() != 2 || s.billboards.size() != 27 ||
+        s.objects[0].range.count != 36)
+        throw std::runtime_error("Hollywood placement counts changed");
+    // Fire through the authored face from just in front of the sign.
+    auto face =
+        std::find_if(s.collision.begin(), s.collision.end(), [](auto& f) { return f.entry == 0; });
+    if (face == s.collision.end())
+        throw std::runtime_error("Missing Hollywood sign");
+    vec3 center = (face->vertices[0] + face->vertices[2]) * .5f;
+    auto start = center + face->normal * 150.f;
+    auto end = center - face->normal * 5.f;
+    auto& d = match.drivers[0];
+    d.position = start - vec3(0, s.models[0].extent.y * .5f, 0);
+    d.yaw = std::atan2(-face->normal.x, face->normal.z);
+    Controls controls;
+    controls.primary = true;
+    for (int i = 0; i < 19; ++i) {
+        match.combat.beginFrame();
+        match.combat.fire(s, match.drivers, 0, controls);
+        match.combat.update(s, match.drivers);
+        if (i == 12 && s.objects[0].damage != 40)
+            throw std::runtime_error("Sign damage mismatch");
+    }
+    if (!s.objects[0].destroyed() || match.combat.fragments.empty() || trace(s, start, end).found)
+        throw std::runtime_error("Sign destruction failed");
+    match.restart(s);
+    if (trace(s, start, end).entry != 0)
+        throw std::runtime_error("Sign not restored");
+    for (auto& portal : s.portals) {
+        auto& driver = match.drivers.front();
+        driver.position = portal.origin - vec3(0, 70, 0);
+        driver.velocity = {0, 0, 250};
+        match.step(s, {});
+        if (driver.position != portal.destination || glm::length(driver.velocity) > 0.01f ||
+            glm::dot(driver.forward(), glm::normalize(portal.forward)) < .99f)
+            throw std::runtime_error("Teleport failed");
+        match.restart(s);
+    }
+}
+void checkHollywood(Scene& s) {
     Match match(s);
     if (s.navigation.nodes.size() != 72 || match.opponents() != 2)
         throw std::runtime_error("Incomplete Hollywood roster or graph");
+    checkScenery(s, match);
     std::array<bool, 3> arrived{};
     for (int i = 0; i < 1500; ++i) {
         match.step(s, {});
@@ -106,6 +146,7 @@ void checkHollywood(const Scene& s) {
         }
     }
 }
+} // namespace
 void check(Disc& disc) {
     Bytes bank;
     if (disc.contains("TM3.VAB"))

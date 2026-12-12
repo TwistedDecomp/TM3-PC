@@ -1,6 +1,7 @@
 #include "render/effects.hpp"
 #include <algorithm>
 #include <cmath>
+#include <glm/gtc/matrix_transform.hpp>
 namespace tm3 {
 namespace {
 vec3 unit(vec3 v, vec3 fallback) { return glm::dot(v, v) > .01f ? glm::normalize(v) : fallback; }
@@ -34,7 +35,25 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Combat& combat, const Came
             mesh.push_back(vertex);
         }
     }
+    for (auto& piece : combat.fragments) {
+        float t = piece.age * Driver::dt;
+        auto rotation = glm::mat3(glm::rotate(glm::mat4(1), t * 4, glm::normalize(vec3(1, 1, 0))));
+        for (size_t i = 0; i < piece.range.count; i++) {
+            auto vertex = s.terrain[piece.range.first + i];
+            vertex.position = piece.center + rotation * (vertex.position - piece.center) +
+                              piece.velocity * t - vec3(0, 944 * t * t, 0);
+            mesh.push_back(vertex);
+        }
+    }
     size_t opaque = mesh.size();
+    for (auto& light : s.billboards) {
+        float phase = (combat.tick * light.phaseStep % 8192) * .00076699f;
+        auto x = right * std::cos(phase) + up * std::sin(phase);
+        auto y = up * std::cos(phase) - right * std::sin(phase);
+        float intensity = light.blend == 3 ? .25f : 1.f;
+        quad(mesh, light.position, x * (light.size.x * .5f), y * (light.size.y * .5f), vec3(intensity),
+             light.sprite);
+    }
     for (auto& b : combat.bursts) {
         auto& seq = s.effects[b.radius < 50 ? 2 : 0];
         if (seq.empty())

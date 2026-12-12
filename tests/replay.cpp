@@ -65,7 +65,7 @@ Controls read(Pad& pad, SDL_Joystick* stick, Controls u) {
     keys[SDL_SCANCODE_F] = u.secondary;
     return pad.read(keys);
 }
-void replay(const Scene& scene, SDL_Joystick* stick) {
+void replay(Scene& scene, SDL_Joystick* stick) {
     Pad pad;
     if (stick)
         pad.open(SDL_GetJoystickID(stick));
