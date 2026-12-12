@@ -17,6 +17,6 @@ struct Projectile {
 };
 const Projectile& projectile(int variant);
 void launch(Combat&, const Scene&, Driver&, int slot, int variant, int target, bool rear,
-            Mount mount = Mount::Center);
+            Mount mount = Mount::Center, float height = 0);
 void launchSpecial(Combat&, const Scene&, Driver&, int target, bool rear);
 } // namespace tm3

@@ -53,15 +53,19 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Flower Power | Spinning flower model | Tracking and contact |
 | Mr. Grimm | Unguided skull | Impact |
 | Hammerhead | Forward and reverse launch, closing travel, physical contact and once per target tested | Eight-contact impulse distribution |
-| Minion | Freeze and three missiles | Spread, mounts and timing |
+| Minion | Raised Freeze and three missiles. Sloped and rear launch positions tested | Spread and tracking |
 | Outlaw | Multiple ribbons, wall penetration, range cutoff, repeated damage and initial lift tested | Loop balance and visual alignment |
-| Roadkill | Tumbling projectile with blast ring | Contact effects |
+| Roadkill | Tumbling projectile with blast ring and corrected launch pitch | Contact effects |
 | Spectre | Direct hit beyond wall tested | Tracking and impact effect |
-| Sweet Tooth | Rotating head, alternating CAR parts, second press and impact beyond wall tested | Launch, explosion geometry and blending |
+| Sweet Tooth | Rotating head, alternating CAR parts, second press with repeated sound and impact beyond wall tested | Launch, explosion geometry and blending |
 | Thumper | 15 expanding waves, three textures, repeated contact and push | Console blending and clipping |
 | Warthog | Three mounts with red, white and blue trails. Volley and age damage tested | Spread and individual steering |
-| Darkside | Freeze plus forward stream. Frozen and burning target checked | Exact spacing and launch offset |
-| Primeval | Three projectiles | Separation and target tracking |
+| Darkside | Freeze plus forward stream. Center mount and combined status tested | Spacing on slopes |
+| Primeval | Three projectiles from unmodified mounts | Separation and target tracking |
+
+### Volley positions
+
+`vehicle_spawn_callbacks.c` applies a rotated 200-unit offset to Minion’s Freeze shot. Primeval calculates the same offset and launches from the unmodified mounts. `tests/specials.cpp` checks the center positions on a slope with both aim directions. A side camera in Hollywood confirmed the separation for Minion and the normal launch height on Primeval and Darkside. Darkside’s stream still follows the front of the truck during a rear Freeze launch.
 
 ### Vortex and sustained sounds
 

@@ -84,7 +84,11 @@ void testCombat() {
         combat.update(scene, drivers);
         expect(combat.active(0, slot), "hold does not detonate");
         combat.fire(scene, drivers, 0, {});
+        combat.beginFrame();
         combat.fire(scene, drivers, 0, input);
+        if (slot == Special)
+            expect(combat.sounds.at(0).sample == carSoundBase && combat.sounds.front().pitch == 1200,
+                   "Sweet Tooth repeats the special sound on manual detonation");
         combat.update(scene, drivers);
         expect(!combat.active(0, slot) && !player.inventory.ammo[slot], "detonation consumes ammo");
         if (slot == Rain)

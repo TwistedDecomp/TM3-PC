@@ -40,6 +40,7 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
         start(Effect::Wave, 15);
     int pitch = name == "AXEL"                         ? 0x3ac
                 : name == "AUGER"                      ? 0x600
+                : name == "RDKILL"                     ? 0x3e8
                 : name == "FIRE" || name == "DARKSIDE" ? 0x514
                                                        : 0x4b0;
     if (name == "AUGER" && !d.parts.drillVoice)

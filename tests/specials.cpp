@@ -13,9 +13,10 @@ void testSpecials() {
     std::array<Driver, 2> cars;
     auto& owner = cars[0];
     auto& target = cars[1];
-    auto start = [&](const char* name, bool rear = false) {
+    auto start = [&](const char* name, bool rear = false, vec3 up = {0, 1, 0}) {
         combat = {};
         cars = {};
+        owner.up = up;
         target.model = 1;
         target.position = {0, 0, -800};
         s.models[0].name = name;
@@ -103,6 +104,19 @@ void testSpecials() {
     };
     volley("MINION", {3, 19, 20, 20});
     expect(combat.shots[2].position.x < 0 && combat.shots[3].position.x > 0, "Minion side launchers");
+    for (bool rear : {false, true}) {
+        start("MINION", rear, {0, .8f, .6f});
+        auto& freeze = combat.shots.at(0);
+        auto center = combat.shots.at(1).position;
+        expect(glm::distance(freeze.position, center + owner.up * 200.f) < .001f &&
+                   freeze.trail.points.front().top == freeze.position &&
+                   combat.sounds.at(1).position == freeze.position && (freeze.heading.z > 0) == rear,
+               "Minion raised Freeze launch follows the slope in either direction");
+        start("PRIMEVAL", rear, {0, .8f, .6f});
+        expect(combat.shots.at(0).position == center, "Primeval uses the regular center mount");
+        start("DARKSIDE", rear, {0, .8f, .6f});
+        expect(combat.shots.at(0).position == center, "Darkside Freeze uses the regular center mount");
+    }
     volley("PRIMEVAL", {22, 22, 23});
     volley("WARTHOG", {14, 14, 14});
     expect(combat.shots[1].color == vec3(1, 0, 0) && combat.shots[2].color == vec3(0, 0, 1),
@@ -114,6 +128,7 @@ void testSpecials() {
     advance(12);
     expect(target.vitals.health == 3096, "Grimm hit");
     volley("RDKILL", {17});
+    expect(combat.sounds.front().pitch == 1000, "Roadkill special pitch");
     target.position.z = -235;
     advance(1);
     expect(target.vitals.health == 3396 && combat.specials.at(0).kind == Effect::Blast,

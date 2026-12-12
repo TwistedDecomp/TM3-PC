@@ -136,6 +136,8 @@ void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t inde
     auto& model = s.models[d.model];
     auto slot = inventory.selected;
     if (active(index, slot)) {
+        if (slot == Special && model.name == "SWEET")
+            sounds.push_back({carSoundBase + int(d.model), 0x4b0, d.position});
         inventory.cooldown = 60;
         for (auto& shot : shots)
             if (shot.owner == int(index) && shot.slot == slot && shot.detonable())

@@ -36,9 +36,9 @@ const Projectile& projectile(int variant) {
 }
 
 void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant, int target, bool rear,
-            Mount mount) {
+            Mount mount, float height) {
     auto& car = scene.models[d.model];
-    auto start = mountPosition(car, d, mount);
+    auto start = mountPosition(car, d, mount) + d.up * height;
     auto right = glm::normalize(glm::cross(d.forward(), d.up));
     vec3 forward = glm::cross(d.up, right) * (rear ? -1.f : 1.f);
     auto& def = projectile(variant);
@@ -77,8 +77,10 @@ void launchSpecial(Combat& combat, const Scene& s, Driver& d, int target, bool r
         fire(14, Mount::Right);
     } else if (name == "MINION" || name == "PRIMEVAL") {
         bool minion = name == "MINION";
+        // fireQuadVolleySpecial rotates the offset with the car. Only the
+        // Freeze shot uses it. Primeval uses the three unmodified mounts.
         if (minion)
-            fire(3);
+            launch(combat, s, d, Freeze, 3, target, rear, Mount::Center, 200);
         fire(minion ? 19 : 22);
         fire(minion ? 20 : 22, Mount::Left);
         fire(minion ? 20 : 23, Mount::Right);
