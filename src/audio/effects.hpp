@@ -1,55 +1,59 @@
 #pragma once
 #include "assets/vab.hpp"
 #include "assets/vehicle.hpp"
+#include "audio/spatial.hpp"
+#include "game/battle/sound.hpp"
 #include <SDL3/SDL.h>
 #include <array>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
+#include <vector>
 
 namespace tm3 {
-class EngineMixer {
+struct Combat;
+struct Scene;
+class Match;
+SoundEvent engineSound(EngineSound, unsigned id, glm::vec3 position, int shiftInput, bool alive);
+class EffectMixer {
   public:
-    void select(const Bytes& bank, EngineSound settings);
-    void collect() { pickupPosition = 0; }
+    void reset();
+    void step(const Bytes&, const Scene&, const Match&, const Camera&);
     void install(size_t model, const Sample& sample) { clips[carSoundBase + model] = sample; }
-    void trigger(const Bytes&, int sample, int pitch, float volume, unsigned voice = 0);
-    void stopTracked() { tracked.clear(); }
-    void mix(std::span<float> output, int shiftInput, bool engineOn = true);
+    void step(const Bytes&, const Combat&, const Camera&);
+    void mix(std::span<Stereo> output);
 
   private:
     struct Voice {
-        int sample = -1;
+        SoundEvent event;
+        std::array<glm::ivec3, 2> previous;
         double position = 0;
-        float step = 0, gain = 0;
+        int distance = 0;
+        float step = 0;
+        Stereo gain{};
+        bool loops() const {
+            return event.voice && (event.kind == SoundKind::Point || event.kind == SoundKind::Engine);
+        }
     };
+    void stopTracked();
+    void trigger(const Bytes&, SoundEvent, unsigned tick);
     std::map<int, Sample> clips;
-    std::map<unsigned, Voice> tracked;
-    std::array<Voice, 16> voices{};
-    size_t nextVoice = 0;
-    EngineSound sound;
-    Sample engine, pickup;
-    double enginePosition = 0, pickupPosition = 0;
-    float pitch = 0;
+    std::vector<Voice> voices;
+    std::array<std::optional<glm::ivec3>, 2> eyes;
 };
 
 class Effects {
   public:
     void init(Disc& disc);
-    void select(EngineSound settings);
-    void collect() { mixer.collect(); }
-    void install(size_t model, const Sample& sample) {
-        if (stream)
-            mixer.install(model, sample);
-    }
-    void trigger(int sample, int pitch, float distance, unsigned voice = 0);
-    void stopTracked() { mixer.stopTracked(); }
-    void update(int shiftInput, bool paused, bool engineOn = true);
+    void select(const Scene&);
+    void step(const Scene&, const Match&, const Camera&);
+    void pause(bool);
 
   private:
     std::unique_ptr<SDL_AudioStream, decltype(&SDL_DestroyAudioStream)> stream{nullptr,
                                                                                SDL_DestroyAudioStream};
-    EngineMixer mixer;
+    EffectMixer mixer;
     Bytes bank;
     bool paused = true;
 };

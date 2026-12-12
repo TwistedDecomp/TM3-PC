@@ -119,6 +119,7 @@ void Combat::advanceProjectile(Scene& scene, Shot& shot, std::span<Driver> cars)
         }
         shot.pendingTerrain = terrain;
     }
+    shot.contactCenter = worldVector((start + end) / 2);
     shot.position = worldVector(end);
     steer(scene, shot, cars);
     if (shot.age >= shot.duration) {

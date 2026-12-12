@@ -53,7 +53,7 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         int speed = 6144 + projectedSpeed(d, heading, side);
         auto velocity = worldVector(scaleQ12(heading, speed));
         shots.push_back({p, velocity, {1, 1, 0}, int(index), -1, -1, 0, 360, 10, 0, 0, -1});
-        sounds.push_back({8, 0x6f4, p});
+        sounds.push_back({8, 0x6f4, p, unsigned(index + 1), 132, SoundKind::Gun});
         d.rightSide = !d.rightSide;
         d.gunDelay = 8;
         d.vibrate(0);
@@ -148,7 +148,6 @@ void Combat::damageObject(Scene& scene, int entry, int damage, vec3 point) {
     if (obj.destroyed())
         destroyed.push_back(entry);
     spawnParticle(scene, point, 500, 0);
-    sounds.push_back({0, 1000, point});
     if (!frame.fragments)
         return;
     for (size_t i = frame.range.first; i < frame.range.first + frame.range.count; i += 3) {

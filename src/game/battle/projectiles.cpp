@@ -59,9 +59,10 @@ void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant
         combat.shots.emplace_back(Shot{start, velocity, tint, int(d.model), target, slot, 0, duration,
                                        def.damage, def.turn, float(def.impulse), variant});
     if (variant == 7 || variant == 16)
-        shot.contactCenter = shot.position = worldVector(consoleVector(start));
+        shot.position = worldVector(consoleVector(start));
     shot.speed = speed;
     shot.frame.face(direction);
+    shot.contactCenter = shot.position;
     if (def.trailWidth) {
         shot.trail.width = def.trailWidth;
         shot.trail.count = variant == 6 ? 4 : 8;
@@ -74,8 +75,12 @@ void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant
         d.impulseFeedback(recoil);
         d.pendingImpulse += recoil;
     }
-    if (def.sample >= 0)
-        combat.sounds.push_back({def.sample, def.pitch, start});
+    if (def.sample >= 0) {
+        shot.voice = combat.nextVoice++;
+        int volume = variant == 2 || variant == 8 || variant == 19 ? 160 : 128;
+        combat.sounds.push_back(
+            {def.sample, def.pitch, start, shot.voice, volume, SoundKind::Projectile});
+    }
 }
 void launchSpecial(Combat& combat, const Scene& s, Driver& d, int target, bool rear) {
     auto& name = s.models[d.model].name;

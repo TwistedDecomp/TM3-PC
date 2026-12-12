@@ -13,7 +13,7 @@ void Combat::impact(const Scene& s, Shot& shot, Driver* victim, const Hit& hit) 
         static constexpr int samples[]{6, -1, 24, 16, -1, -1, 6, 6, 6};
         int sample = samples[victim ? 0 : hit.surface];
         if (sample >= 0)
-            sounds.push_back({sample, sample == 6 ? 2800 : 1400, p});
+            sounds.push_back({sample, sample == 6 ? 2800 : 1400, p, 0, 256, SoundKind::Burst});
         return;
     }
     if (shot.trail.count) {
@@ -30,8 +30,7 @@ void Combat::impact(const Scene& s, Shot& shot, Driver* victim, const Hit& hit) 
         // two sprite effects share the impact point.
         for (int i = 0; i < 3; i++) {
             auto at = p + (i == 2 ? vec3(0, 0, 200) : vec3{});
-            fires.push_back({at, 0, 480, 160});
-            sounds.push_back({10, 1400, at});
+            startFire(at, 160);
         }
         spawnParticle(s, p, 768, 0, {0, 700, 0});
         spawnParticle(s, p, 768, 1, {});
@@ -57,6 +56,5 @@ void Combat::impact(const Scene& s, Shot& shot, Driver* victim, const Hit& hit) 
             return;
         spawnParticle(s, p, def.burst, 0);
     }
-    sounds.push_back({0, 1000, p});
 }
 } // namespace tm3

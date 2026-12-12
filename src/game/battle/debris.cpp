@@ -53,7 +53,7 @@ void Combat::explode(const Scene& scene, const Driver& d) {
     ring.height = 80;
     ring.radiusScale = 0x555;
     wreckBurst(scene, impact, d.collisionRadius(scene));
-    sounds.push_back({21, 1100, impact});
+    sounds.push_back({21, 1100, impact, 0, 256, SoundKind::Global});
 }
 
 void Combat::advanceDebris(const Scene& scene) {

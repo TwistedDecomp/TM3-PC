@@ -104,6 +104,14 @@ See the [control table](README.md#special-energy-commands) for inputs and costs.
 
 `tests/rumble.cpp` checks timing, priority, the six bands, the out-of-range fallback, multi-shot recoil, rear fire, ramming, jump and turbo. The disc check verifies the special preset for every car. The Hollywood replay captures both motor channels from SDL’s virtual controller, including the destruction pulse and the stop on restart. Hardware intensity and wheel contact feedback remain unverified.
 
+### Combat audio
+
+`projectile_definitions.c` supplies the launch sample, pitch and volume. Power, Mortar and Minion’s center missile use volume 160. The other audible projectile variants use 128. Flower Power has a vehicle sample and skips the projectile sound. Machine guns replace the firing car’s previous gun sound at the new muzzle with volume 132. The launch sample follows the projectile's collision midpoint and stops when the sample or its owner ends.
+
+`tracked_sound.c` varies burst pitch by the low byte of the vertical blank count minus 128. The PC uses its 60 Hz match counter, so the starting phase can differ. Both layers of a paired burst play at the origin. A ram uses sample 29 and eight times the relative travel for volume. A burning vehicle and each stationary fire own separate sounds. Turbo releases the vehicle sound. The individual ground sounds end with their fires.
+
+`tests/audio.cpp` checks panning, distance falloff, rear phase, Doppler pitch, sample replacement, projectile motion, pitch variation, looping and priority with 25 sources. The rendered Hollywood rounds mix every stereo frame from the local VAB and CAR samples. The measured output reached the digital limit on about 0.32% of channel samples across the 27 rounds. The PC approximates the console arctangent, retains sample cursors outside the nearest 24 and uses linear interpolation. Comparison with console recordings and listening on hardware remain pending.
+
 ### Impact effects and trails
 
 `projectile_init.c` and `rotation_columns.c` build three Q12 axes. The PC uses those columns for lateral steering, the model, projected shadows and both trail ribbons. `tests/projectile_render.cpp` checks a sloped turn, three transformed trail points and the two faces of each segment. The color increment is the integer channel value divided by the number of stored points. `tests/standard.cpp` checks that impact preserves the sampling phase through the 30-tick countdown.

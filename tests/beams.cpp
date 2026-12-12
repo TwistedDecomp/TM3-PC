@@ -1,5 +1,6 @@
 #include "game/battle/combat.hpp"
 #include "test.hpp"
+#include <algorithm>
 using namespace tm3;
 
 void testBeams() {
@@ -67,8 +68,13 @@ void testBeams() {
     step(86);
     expect(c.beams.size() == 1 && c.beamTint == vec3(0), "fade before last tick");
     step(2);
-    expect(c.beams.empty() && voice && c.sounds.at(0).voice == voice && !c.sounds.front().pitch,
+    expect(c.beams.empty() && voice &&
+               std::any_of(c.sounds.begin(), c.sounds.end(),
+                           [&](auto& e) { return e.voice == voice && e.sample == 14 && !e.pitch; }),
            "expiry and sound stop");
+    expect(near.burnVoice && near.burnVoice != voice && c.sounds.front().voice == near.burnVoice &&
+               c.sounds.front().position == near.position && c.sounds.front().pitch == 1400,
+           "the victim's fire continues independently of the beam");
 
     setup(Radar);
     s.collision.push_back(

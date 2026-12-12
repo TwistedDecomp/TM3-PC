@@ -1,4 +1,5 @@
 #include "app/window.hpp"
+#include "audio/effects.hpp"
 #include "pilot.hpp"
 #include "render/renderer.hpp"
 #include "test.hpp"
@@ -14,6 +15,15 @@ void round(Disc& disc, size_t car, int slot, Renderer* renderer) {
     auto s = loadScene(disc, 0, car, true);
     if (renderer)
         renderer->upload(s);
+    // Rendered rounds mix exactly 1/60 second of stereo for each game step.
+    Bytes bank;
+    EffectMixer mixer;
+    if (renderer && disc.contains("TM3.VAB")) {
+        bank = disc.read("TM3.VAB");
+        for (size_t i = 0; i < s.models.size(); ++i)
+            mixer.install(i, s.models[i].specialSound);
+    }
+    bool stereo = false;
     Match m(s);
     auto& player = m.drivers.front();
     Pilot pilot;
@@ -58,6 +68,16 @@ void round(Disc& disc, size_t car, int slot, Renderer* renderer) {
             if (m.respawned || m.teleported)
                 camera.reset();
             camera.update(s, player, input.lookBack);
+            if (!bank.empty()) {
+                mixer.step(bank, s, m, camera);
+                std::array<Stereo, 44100 / 60> audio;
+                mixer.mix(audio);
+                for (auto pair : audio) {
+                    expect(std::isfinite(pair.left) && std::isfinite(pair.right),
+                           "invalid stereo sample");
+                    stereo |= pair.left != pair.right;
+                }
+            }
             if ((fired >= 0 && frames - fired <= 120 && (frames - fired) % 6 == 0) ||
                 frames % 600 == 0 || m.outcome != Outcome::Playing) {
                 renderer->draw(s, m, camera, 960, 540);
@@ -70,6 +90,7 @@ void round(Disc& disc, size_t car, int slot, Renderer* renderer) {
               << "s\n";
     expect(fired >= 0 && (guns || spent), "selected weapon was not used");
     expect(m.outcome != Outcome::Playing, "Hollywood timeout");
+    expect(bank.empty() || stereo, "no spatial sound in rendered round");
 }
 } // namespace
 int main(int argc, char** argv) {

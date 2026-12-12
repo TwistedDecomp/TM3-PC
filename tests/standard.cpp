@@ -41,7 +41,12 @@ void testStandard() {
     for (int slot : {Fire, Homing, Power, Freeze, Napalm, Ricochet, Speed, Mortar}) {
         fire(slot, {0, 0, -235});
         expect(player.velocity.z > 0 && player.inventory.ammo[slot] == 1, "recoil and ammo");
-        expect(c.sounds.front().pitch == pitches[slot], "launch sound pitch");
+        const auto& sound = c.sounds.front();
+        expect(sound.pitch == pitches[slot] &&
+                   sound.volume == (slot == Power || slot == Mortar ? 160 : 128) &&
+                   sound.kind == SoundKind::Projectile && sound.voice &&
+                   sound.voice == c.shots.front().voice,
+               "projectile pitch, volume and sound owner");
         if (slot != Ricochet) {
             advance(3);
             expect(c.shots.at(0).pendingVehicle == 1 && target.vitals.health == target.vitals.maximum,

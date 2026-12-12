@@ -60,7 +60,11 @@ void testRumble() {
     cpu.position = {85, 0, 0};
     cpu.velocity = {-3000, 0, 0};
     player = {};
-    expect(resolveImpact(s, player, cpu, false, {}) &&
+    std::vector<SoundEvent> crash;
+    expect(resolveImpact(s, player, cpu, false, {}, &crash) &&
                player.rumbleRequests == std::vector<uint8_t>{9} && cpu.rumbleRequests.empty(),
            "ram feedback uses closing travel and only reaches the player");
+    expect(crash.size() == 1 && crash.front().sample == 29 && crash.front().volume == 800 &&
+               crash.front().position == vec3(42, 0, 0),
+           "ram sound uses midpoint and relative travel");
 }

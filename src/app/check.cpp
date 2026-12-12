@@ -10,18 +10,24 @@
 namespace tm3 {
 namespace {
 void checkSound(const Bytes& bank, EngineSound settings) {
-    EngineMixer mixer;
-    mixer.select(bank, settings);
-    for (int sample : {0, 4, 6, 7, 8, 10, 11, 13, 14, 15, 16, 20, 21, 22, 24, 26})
-        mixer.trigger(bank, sample, 1200, .25f);
+    EffectMixer mixer;
+    Combat combat;
+    for (int sample : {0, 4, 6, 7, 8, 10, 11, 13, 14, 15, 16, 20, 21, 22, 24, 26, 29})
+        combat.sounds.push_back({sample, 1200, {100, 0, -1000}});
+    mixer.step(bank, combat, Camera{});
     // Run beyond the end of every engine loop at the lowest idle pitch.
-    std::array<float, 1024> samples;
+    std::array<Stereo, 1024> samples;
     for (int block = 0; block < 144; block++) {
+        combat.beginFrame();
+        combat.sounds.push_back(engineSound(settings, 1, {}, block < 32 ? 0 : 1200, true));
         if (block == 32)
-            mixer.collect();
-        mixer.mix(samples, block < 32 ? 0 : 1200);
-        if (std::any_of(samples.begin(), samples.end(), [](float f) { return !std::isfinite(f); }) ||
-            std::all_of(samples.begin(), samples.end(), [](float f) { return f == 0; }))
+            combat.sounds.push_back({5, 2000, {}});
+        mixer.step(bank, combat, Camera{});
+        mixer.mix(samples);
+        if (std::any_of(samples.begin(), samples.end(),
+                        [](Stereo f) { return !std::isfinite(f.left) || !std::isfinite(f.right); }) ||
+            std::all_of(samples.begin(), samples.end(),
+                        [](Stereo f) { return f.left == 0 && f.right == 0; }))
             throw std::runtime_error("Invalid or silent engine block");
     }
 }

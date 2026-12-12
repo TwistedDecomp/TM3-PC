@@ -62,7 +62,7 @@ void startArc(Combat& combat, const Scene& scene, const Driver& d, int slot) {
             continue;
         combat.arcs.push_back(
             {-1, point.position, ship ? 6144 : 8192, ship ? 512 : 1536, ship ? 20 : 10});
-        combat.sounds.push_back({26, 4096, point.position});
+        combat.sounds.push_back({26, 0x51c, point.position, 0, 256, SoundKind::Global});
     }
 }
 

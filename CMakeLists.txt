@@ -19,6 +19,8 @@ add_library(tm3core
   src/assets/vab.cpp
   src/audio/effects.cpp
   src/audio/music.cpp
+  src/audio/spatial.cpp
+  src/audio/voices.cpp
   src/game/ai/pursuit.cpp
   src/game/ai/navigation.cpp
   src/game/ai/targets.cpp

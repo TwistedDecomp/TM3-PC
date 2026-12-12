@@ -2,6 +2,7 @@
 #include "game/battle/arcs.hpp"
 #include "game/battle/beams.hpp"
 #include "game/battle/projectile_frame.hpp"
+#include "game/battle/sound.hpp"
 #include "game/battle/streams.hpp"
 #include "game/battle/vortex.hpp"
 #include "game/drive.hpp"
@@ -28,6 +29,7 @@ struct Shot {
     vec3 contactCenter{};
     int ricochetAngle = 0, pendingVehicle = -1;
     Hit pendingTerrain{};
+    unsigned voice = 0;
     vec3 hitPosition{};
     bool pending() const { return pendingVehicle >= 0 || pendingTerrain.found; }
     vec3 triggerPosition() const;
@@ -51,6 +53,7 @@ struct FirePatch {
     int age = 0;
     int duration = 480;
     int width = 128;
+    unsigned voice = 0;
 };
 struct Particle {
     vec3 position, step;
@@ -61,11 +64,6 @@ struct TriangleParticle {
     glm::ivec3 velocity;
     float floor;
     int spin, angle = 0;
-};
-struct SoundEvent {
-    int sample, pitch;
-    vec3 position;
-    unsigned voice = 0;
 };
 int selectTarget(const Scene&, std::span<const Driver>, size_t owner, bool rear);
 struct Combat {
@@ -89,6 +87,7 @@ struct Combat {
     bool arcFlash = false;
     uint32_t effectSeed = 1;
     int randomEffect();
+    void startFire(vec3, int width = 128);
     void ignite(Driver&);
     std::vector<int> destroyed;
     std::vector<Fragment> fragments;

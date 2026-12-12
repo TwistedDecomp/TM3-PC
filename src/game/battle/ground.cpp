@@ -16,7 +16,10 @@ void Combat::placeMarker(const Scene& scene, const Driver& driver, int owner, in
     auto p = rearContactCenter(driver, scene.models[driver.model]);
     p.y = groundHeight(scene, p);
     shots.push_back({p, {}, {}, owner, -1, slot, 0, std::numeric_limits<int>::max(), 0, 0, 0, -2});
-    sounds.push_back({20, 0x366, p});
+    auto& shot = shots.back();
+    shot.contactCenter = p;
+    shot.voice = nextVoice++;
+    sounds.push_back({20, 0x366, p, shot.voice, 0x3fff, SoundKind::Projectile});
 }
 
 void Combat::castGroundRays(Scene& scene, vec3 center) {

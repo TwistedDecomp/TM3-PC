@@ -61,7 +61,7 @@ export TM3_DATA="$HOME/Games/TM3/Twisted Metal III (v1.1).cue"
 
 Track 01 contains the game data. The music player uses the separate audio BIN files for tracks 02 through 10 when available. Pass `--no-music` to disable CD music. If music is missing, check that the CUE lists each audio track in its own file and that capitalization matches on Linux.
 
-Engine, pickup and combat sounds come from `TM3.VAB` on the data track. The game also reads the special sounds stored in each CAR file. Pass `--no-sfx` to disable them. If you use an extracted folder without this file, the game runs without these sounds.
+Engine, pickup and combat sounds come from `TM3.VAB` on the data track. The game also reads the special sounds stored in each CAR file. The stereo mix follows the camera. Incoming missiles change pitch as they pass, and engines, ground fires and collisions move between channels as you turn. Pass `--no-sfx` to disable them. If you use an extracted folder without this file, the game runs without these sounds.
 
 You can also use `--data` to supply a path for a single run. It overrides `TM3_DATA`. These alternatives work without CD music.
 
@@ -130,7 +130,7 @@ ctest --test-dir build --output-on-failure
 ./build/tm3 --smoke-test
 ```
 
-The unit tests use synthetic game data and an SDL virtual controller. CTest skips the media and Hollywood match tests unless you set `TM3_DATA`. The media check (`--check`) loads every world and car, drives from all eight Hollywood spawns, checks camera views, shifting, pickups, scenery changes that release hidden items, all 16 specials, sign destruction, teleporters and available engine sounds without opening a window. The Hollywood test (`./build/tm3_replay`) runs matches through keyboard state and an SDL virtual pad. It checks pickups, the Freeze command, damage, both vibration motors, respawns, victory, defeat and restarting. Run `./build/tm3_replay --render` to check OpenGL frames during the matches and on both restarts. The arsenal test runs 27 additional Hollywood matches across the machine guns, ten standard items and all 16 specials. It supplies one round for missing items in the test only. Use `./build/tm3_arsenal --render` to check frames from each match.
+The unit tests use synthetic game data and an SDL virtual controller. CTest skips the media and Hollywood match tests unless you set `TM3_DATA`. The media check (`--check`) loads every world and car, drives from all eight Hollywood spawns, checks camera views, shifting, pickups, scenery changes that release hidden items, all 16 specials, sign destruction, teleporters and available engine sounds without opening a window. The Hollywood test (`./build/tm3_replay`) runs matches through keyboard state and an SDL virtual pad. It checks pickups, the Freeze command, damage, both vibration motors, respawns, victory, defeat and restarting. Run `./build/tm3_replay --render` to check OpenGL frames during the matches and on both restarts. The arsenal test runs 27 additional Hollywood matches across the machine guns, ten standard items and all 16 specials. It supplies one round for missing items in the test only. Use `./build/tm3_arsenal --render` to check frames from each match. With `TM3.VAB` present this also mixes the full match in memory and checks for finite output and distinct stereo channels.
 
 The smoke test needs game data and an OpenGL context. It renders all four views and look-back in a hidden window, checking each frame for errors and a nonuniform image. For a headless run, try
 
@@ -168,6 +168,7 @@ The application entry point, command-line options and preview loop live in `src/
 | `src/game/battle/debris.cpp` | `src/vehicle_explode.c`, `src/model_debris.c`, `include/debris_motion.h` |
 | `src/render/hud.cpp`, `src/game/battle/messages.hpp` | `src/hud_frame_init.c`, `src/vehicle_hud.c`, `src/hud_message_panel.c`, `src/timer_reset.c` |
 | `src/assets/vab.cpp`, `src/audio/effects.cpp` | `src/vab_sample_upload.c`, `src/vehicle_frame.c` |
+| `src/audio/spatial.cpp`, `src/audio/voices.cpp` | `src/calculate_spatial_volume.c`, `src/doppler_pitch.c`, `src/sound_voices_update.c` |
 | `src/audio/music.cpp` | `src/main.c`, `src/cd_audio.c` |
 
 The console sources rely on 32-bit pointers, PsyQ and MIPS instructions. The PC implementation decodes file offsets explicitly, builds GPU meshes, and uses a fixed simulation step. OpenGL is the first graphics backend.

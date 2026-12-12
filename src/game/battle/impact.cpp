@@ -52,7 +52,7 @@ int impactDamage(const DriveSettings& source, const DriveSettings& target, int t
 }
 } // namespace
 bool resolveImpact(const Scene& s, Driver& a, Driver& b, bool sustained,
-                   std::span<SpecialEffect> effects) {
+                   std::span<SpecialEffect> effects, std::vector<SoundEvent>* sounds) {
     if (!a.vitals.alive() || !b.vitals.alive())
         return false;
     auto& ma = s.models[a.model];
@@ -86,6 +86,11 @@ bool resolveImpact(const Scene& s, Driver& a, Driver& b, bool sustained,
         // Collision damage uses relative travel over a console frame.
         int travel = std::lround(closing / 30);
         int preset = travel < 43 ? 7 : travel < 85 ? 8 : travel < 128 ? 9 : 10;
+        if (sounds) {
+            // vehicle_pair_collision.c scales the crash sample by relative travel.
+            auto point = glm::trunc((a.position + b.position) * .5f);
+            sounds->push_back({29, 0x51c, point, 0, travel * 8, SoundKind::Burst});
+        }
         a.vibrate(preset);
         b.vibrate(preset);
         a.takeDamage(impactDamage(second.settings, first.settings, travel), int(b.model));

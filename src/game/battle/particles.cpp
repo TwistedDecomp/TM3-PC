@@ -6,6 +6,10 @@ namespace tm3 {
 void Combat::spawnParticle(const Scene& s, vec3 p, int size, int sequence, vec3 velocity, int fps) {
     // initializeBurstParticle anchors odd-numbered sets at the bottom.
     // The trail and scattered sparks share set 5 but use different frame rates.
+    // burstAttachments pairs each explosion layer with its own sample.
+    // The sound uses the spawn origin, before the odd-set height adjustment.
+    if (sequence == 0 || sequence == 1)
+        sounds.push_back({0, 1000, p, 0, 256, SoundKind::Burst});
     int ticksPerFrame = 30 / std::clamp(fps, 1, 30);
     int duration = 2 * ticksPerFrame * int(s.effects[sequence].size());
     if (!duration)
@@ -35,13 +39,11 @@ void Combat::wreckBurst(const Scene& s, vec3 origin, int radius) {
     // vehicle_explode.c and model_debris.c share the two-layer burst.
     spawnParticle(s, origin, 2 * radius, 0);
     spawnParticle(s, origin + vec3(0, radius, 0), 2 * radius, 2);
-    sounds.push_back({0, 1000, origin});
 }
 
 void Combat::burstAndTriangles(const Scene& s, vec3 p) {
     spawnParticle(s, p, 1200, 0, {0, 700, 0});
     spawnParticle(s, p, 1200, 1, {});
-    sounds.push_back({0, 1000, p});
     auto top = vec3(p.x, 16384, p.z);
     auto hit = trace(s, top, vec3(p.x, -16384, p.z));
     float floor = 16384 - 32768 * hit.fraction - 32;

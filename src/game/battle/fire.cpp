@@ -18,17 +18,22 @@ void Combat::updateDrop(Scene& s, Shot& shot) {
         return;
     }
     damageObject(s, hit.entry, 800, end);
-    fires.push_back({end});
+    startFire(end);
     spawnParticle(s, end, 800, 0, {0, 700, 0});
-    sounds.push_back({10, 1400, end});
-    sounds.push_back({0, 1000, end});
     shot.age = shot.duration;
 }
 
+void Combat::startFire(vec3 point, int width) {
+    auto& patch = fires.emplace_back(FirePatch{point, 0, 480, width, nextVoice++});
+    sounds.push_back({10, 1400, point, patch.voice});
+}
+
 void Combat::ignite(Driver& d) {
-    if (!d.burning)
-        sounds.push_back({10, 1400, d.position});
-    else if (d.model)
+    if (!d.burning) {
+        if (!d.burnVoice)
+            d.burnVoice = nextVoice++;
+        sounds.push_back({10, 1400, d.position, d.burnVoice});
+    } else if (d.model)
         // refreshVehicleEffect reschedules the CPU's short turbo response.
         d.turboDelay = 4 + randomEffect() % 15;
     d.burning = 240;
@@ -43,11 +48,19 @@ void Combat::updateFire(const Scene& s, std::span<Driver> drivers) {
                 continue;
             ignite(d);
         }
-        ++fire.age;
+        if (++fire.age >= fire.duration && fire.voice)
+            sounds.push_back({10, 0, fire.position, fire.voice});
     }
     std::erase_if(fires, [](auto& fire) { return fire.age >= fire.duration; });
-    for (auto& d : drivers)
-        if (d.vitals.alive() && d.burning && !(tick & 1))
+    for (auto& d : drivers) {
+        bool active = d.vitals.alive() && d.burning;
+        if (d.burnVoice) {
+            sounds.push_back({10, active ? 1400 : 0, d.position, d.burnVoice});
+            if (!active)
+                d.burnVoice = 0;
+        }
+        if (active && !(tick & 1))
             scatterParticle(s, d.position + d.up * 64.f, 120);
+    }
 }
 } // namespace tm3

@@ -29,9 +29,7 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
     auto load = [&]() {
         scene = loadScene(disc, world, car, !options.preview);
         renderer.upload(scene);
-        effects.select(scene.models.front().vehicle.sound);
-        for (size_t i = 0; i < scene.models.size(); ++i)
-            effects.install(i, scene.models[i].specialSound);
+        effects.select(scene);
         pad.stopRumble();
         match.emplace(scene);
         if (options.music && currentWorld != world) {
@@ -68,7 +66,7 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
             case Action::Respawn:
                 pad.stopRumble();
                 match->restart(scene);
-                effects.select(scene.models.front().vehicle.sound);
+                effects.select(scene);
                 camera.reset();
                 camera.update(scene, match->drivers.front(), false);
                 break;
@@ -105,7 +103,7 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
             throw std::runtime_error("No drawable framebuffer");
         if (!smoke && (paused || !w || !h)) {
             pad.stopRumble();
-            effects.update(match->drivers.front().transmission.shiftInput, true);
+            effects.pause(true);
             SDL_Delay(32);
             continue;
         }
@@ -116,19 +114,11 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
             pad.updateRumble(disc.rumble, match->drivers.front().rumbleRequests);
             if (match->respawned || match->teleported)
                 camera.reset();
-            for (auto& sound : match->combat.sounds)
-                effects.trigger(sound.sample, sound.pitch,
-                                glm::distance(sound.position, match->drivers.front().position),
-                                sound.voice);
-            if (match->outcome != Outcome::Playing)
-                effects.stopTracked();
-            if (match->collected)
-                effects.collect();
             camera.update(scene, match->drivers.front(), controls.lookBack);
+            effects.step(scene, *match, camera);
             elapsed -= Driver::dt;
         }
-        effects.update(match->drivers.front().transmission.shiftInput, false,
-                       match->drivers.front().vitals.alive() && match->outcome == Outcome::Playing);
+        effects.pause(false);
         renderer.draw(scene, *match, camera, w, h);
         if (smoke) {
             renderer.checkFrame(w, h);

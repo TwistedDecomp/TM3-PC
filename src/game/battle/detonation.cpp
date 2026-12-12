@@ -33,7 +33,6 @@ void Combat::detonate(Scene& s, std::span<Driver> drivers) {
         vec3 p = shot.variant == 16 ? shot.contactCenter : shot.position;
         if (shot.slot == Rain) {
             spawnParticle(s, p, 512, 0);
-            sounds.push_back({0, 1000, p});
             // spawnProjectileFan uses the forward projection and a truncated
             // angle step of 682 in a 4096-unit turn. PSX +Z maps to PC -Z.
             auto forward = shot.frame.forward;

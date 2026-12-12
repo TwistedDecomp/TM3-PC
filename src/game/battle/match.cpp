@@ -153,8 +153,7 @@ void Match::step(Scene& s, Controls input) {
         if (pickups.collect(s, d, drivers.size(), active)) {
             if (i == 0)
                 collected = true;
-            else
-                combat.sounds.push_back({5, 2000, d.position});
+            combat.sounds.push_back({5, 2000, d.pivot(s)});
         }
     }
     combat.update(s, drivers);
@@ -163,7 +162,7 @@ void Match::step(Scene& s, Controls input) {
     for (size_t i = 0; i < drivers.size(); ++i) {
         for (size_t j = 0; j < i; j++) {
             auto& cooldown = contacts[i * drivers.size() + j];
-            if (resolveImpact(s, drivers[i], drivers[j], cooldown > 0, combat.specials))
+            if (resolveImpact(s, drivers[i], drivers[j], cooldown > 0, combat.specials, &combat.sounds))
                 cooldown = 12;
             else if (cooldown > 0)
                 --cooldown;

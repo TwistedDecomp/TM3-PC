@@ -37,7 +37,9 @@ void testRain() {
     step(true);
     expect(car.velocity.z > 0 && combat.sounds.front().pitch == 880, "Rain launch and recoil");
     step(true);
-    expect(combat.shots[0].position == vec3(0, 148, -326), "Rain mount and first console step");
+    expect(combat.shots[0].position == vec3(0, 148, -326) &&
+               combat.shots[0].contactCenter == vec3(0, 111, -233),
+           "Rain mount, first console step and launch sound midpoint");
     for (int i = 2; i < 20; i++)
         step(true);
     auto shot = combat.shots.front();
@@ -81,7 +83,8 @@ void testRain() {
     match.combat.fires.push_back(patch);
     player.position = patch.position;
     match.step(s, {});
-    expect(player.burning == 240, "ground fire ignites on contact");
+    auto burning = player.burnVoice;
+    expect(player.burning == 240 && burning && burning != patch.voice, "ground fire ignites on contact");
     player.position = {0, 0, 0};
     match.step(s, {});
     match.step(s, {});
@@ -89,15 +92,23 @@ void testRain() {
     Controls turbo;
     turbo.turbo = true;
     match.step(s, turbo);
+    expect(!player.burnVoice && match.combat.sounds.back().voice == burning &&
+               !match.combat.sounds.back().pitch,
+           "turbo releases the vehicle fire sound");
     expect(!player.burning && match.combat.particles.at(0).sequence == 2 &&
                match.combat.particles[0].size == 200 &&
                match.combat.particles[0].position == player.position,
            "turbo extinguishes fire with smoke at the vehicle origin");
     match.restart(s);
     expect(match.combat.fires.empty(), "restart clears fire");
-    for (int i = 0; i < 480; i++)
+    int stops = 0;
+    for (int i = 0; i < 480; i++) {
         step(false);
-    expect(combat.fires.empty(), "ground fire lifetime");
+        for (const auto& event : combat.sounds)
+            if (event.sample == 10 && event.voice && !event.pitch)
+                ++stops;
+    }
+    expect(combat.fires.empty() && stops == 6, "all six Rain fires release their sounds");
 
     prepare();
     other.position = {0, 70, -400};

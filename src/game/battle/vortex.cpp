@@ -15,7 +15,7 @@ void startVortex(Combat& combat, const Scene& scene, const Driver& d) {
         p = glm::mix(from, to, hit.fraction);
     auto id = combat.nextVoice++;
     combat.vortices.push_back({p, int(d.model), id});
-    combat.sounds.push_back({4, 1200, p, id});
+    combat.sounds.push_back({4, 1200, p, id, 255});
 }
 void updateVortices(Combat& combat, const Scene& s, std::span<Driver> cars) {
     std::erase_if(combat.vortices, [&](Vortex& vortex) {
@@ -43,7 +43,7 @@ void updateVortices(Combat& combat, const Scene& s, std::span<Driver> cars) {
             return ((int(std::round(std::abs(a) * 4096)) - 1) / 16) / 128.f;
         };
         vortex.color = {0, component(std::cos(vortex.yaw)), component(std::sin(vortex.yaw))};
-        combat.sounds.push_back({4, 1200 + 40 * age, vortex.position, vortex.voice});
+        combat.sounds.push_back({4, 1200 + 40 * age, vortex.position, vortex.voice, 255});
         for (auto& d : cars) {
             if (!d.vitals.alive() || int(d.model) == vortex.owner ||
                 !d.touches(s, vortex.position, 2048))

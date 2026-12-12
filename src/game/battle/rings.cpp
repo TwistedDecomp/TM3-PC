@@ -42,7 +42,7 @@ void Combat::advanceHead(const Scene& s, Shot& shot, std::span<Driver> cars) {
 
 void advanceRing(Combat& combat, const Scene& s, std::span<Driver> cars, SpecialEffect& ring) {
     if (!ring.age)
-        combat.sounds.push_back({26, 1200, ring.position});
+        combat.sounds.push_back({26, 1200, ring.position, 0, 256, SoundKind::Burst});
     // updateMovingAreaEffect removes the ring on the tick after duration.
     if ((++ring.age & 1) || ring.age > ring.duration)
         return;
