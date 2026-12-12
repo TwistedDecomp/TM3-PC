@@ -31,6 +31,7 @@ void impact(Combat& combat, Scene& s, const MapBeam& beam, vec3 point, const Hit
     combat.fires.push_back({point, 0, 480, 128});
     combat.sounds.push_back({10, 1400, point});
     combat.spawnParticle(s, point, 768, 0, {0, 700, 0});
+    combat.sounds.push_back({0, 1000, point});
     auto& ring = combat.specials.emplace_back(
         SpecialEffect{Effect::Blast, beam.owner, point, 40, 0, 0, -1, 384, 3072, 3072});
     ring.texture = 5;

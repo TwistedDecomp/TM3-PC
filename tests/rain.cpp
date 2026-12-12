@@ -85,7 +85,10 @@ void testRain() {
     Controls turbo;
     turbo.turbo = true;
     match.step(s, turbo);
-    expect(!player.burning, "turbo extinguishes fire");
+    expect(!player.burning && match.combat.particles.at(0).sequence == 2 &&
+               match.combat.particles[0].size == 200 &&
+               match.combat.particles[0].position == player.position,
+           "turbo extinguishes fire with smoke at the vehicle origin");
     match.restart(s);
     expect(match.combat.fires.empty(), "restart clears fire");
     for (int i = 0; i < 480; i++)
@@ -119,7 +122,9 @@ void testRain() {
     expect(s.objects[0].damage == 800 && s.objects[0].destroyed() && combat.shots.empty() &&
                combat.fires.at(0).position == end && combat.sounds.back().position == end,
            "Rain damages scenery and starts fire at the step endpoint");
-    expect(combat.particles.at(0).position == end && combat.particles[0].step.y == 11.5f,
+    expect(combat.particles.at(0).size == 500 && combat.particles[0].position == end &&
+               combat.particles.at(1).position == end && combat.particles[1].size == 800 &&
+               combat.particles[1].step.y == 11.5f,
            "Rain impact burst rises from the endpoint");
 
     prepare();

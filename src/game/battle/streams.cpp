@@ -44,7 +44,7 @@ void updateStreams(Combat& combat, Scene& scene, std::span<Driver> cars) {
         }
         if (flame) {
             if (part.age > lifetime / 2 && (combat.randomEffect() & 63) == 1)
-                combat.spawnParticle(scene, part.position + vec3(0, 80, 0), 128, 2, {});
+                combat.spawnParticle(scene, part.position + vec3(0, 80, 0), 128, 2);
             int interval = lifetime / std::max(1, int(scene.effects[0].size()));
             if (part.frame > 2 && (!interval || (part.age > 0 && part.age % interval == 0)))
                 --part.frame;

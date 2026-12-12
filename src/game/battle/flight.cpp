@@ -62,7 +62,6 @@ void Combat::steer(const Scene& s, Shot& shot, std::span<Driver> cars) {
         auto correction = scaleQ12(right, std::clamp(offset, -shot.turn, shot.turn));
         correction.y += 222;
         axis = worldVector(normalizeQ12(normalizeQ12(forward + correction))) / 4096.f;
-        spawnParticle(s, pos, 128, 5, {0, 400, 0});
     } else if (shot.variant == 7 || (tracking && shot.turn)) {
         auto heading = normalizeQ12(consoleVector(v));
         glm::ivec3 correction;

@@ -45,12 +45,6 @@ struct Debris {
     float spin, radius;
     int traceDelay, age = 0;
 };
-struct Burst {
-    vec3 position;
-    float radius;
-    int age = 0;
-    int sequence = 0;
-};
 struct FirePatch {
     vec3 position;
     int age = 0;
@@ -98,11 +92,13 @@ struct Combat {
     std::vector<int> destroyed;
     std::vector<Fragment> fragments;
     unsigned tick = 0;
-    std::vector<Burst> bursts;
     std::vector<SoundEvent> sounds;
     std::vector<FirePatch> fires;
     std::vector<Particle> particles;
-    void spawnParticle(const Scene&, vec3 position, int size, int sequence, vec3 velocity = {0, 256, 0});
+    void spawnParticle(const Scene&, vec3 position, int size, int sequence, vec3 velocity = {0, 256, 0},
+                       int fps = 12);
+    void scatterParticle(const Scene&, vec3 origin, int size);
+    void wreckBurst(const Scene&, vec3 origin, int radius);
     void updateFire(const Scene&, std::span<Driver>);
     void updateDrop(Scene&, Shot&);
     void beginFrame();
@@ -115,7 +111,7 @@ struct Combat {
     void detonate(Scene&, std::span<Driver>);
     void update(Scene&, std::span<Driver>);
     void damageObject(Scene&, int entry, int damage, vec3 point);
-    uint32_t debrisSeed = 1;
+    uint32_t debrisSeed = 1, particleSeed = 1;
     std::vector<Debris> debris;
     void explode(const Scene&, const Driver&);
     void advanceDebris(const Scene&);

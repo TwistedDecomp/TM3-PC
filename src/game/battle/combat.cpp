@@ -28,7 +28,6 @@ void Combat::beginFrame() {
     });
     destroyed.clear();
     std::erase_if(fragments, [](Fragment& f) { return ++f.age >= 150; });
-    std::erase_if(bursts, [](Burst& b) { return ++b.age >= 30; });
 }
 void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Controls input) {
     auto& d = drivers[index];
@@ -144,8 +143,8 @@ void Combat::damageObject(Scene& scene, int entry, int damage, vec3 point) {
     ++obj.state;
     if (obj.destroyed())
         destroyed.push_back(entry);
-    bursts.push_back({point, 250});
-    sounds.push_back({21, 1100, point});
+    spawnParticle(scene, point, 500, 0);
+    sounds.push_back({0, 1000, point});
     if (!frame.fragments)
         return;
     for (size_t i = frame.range.first; i < frame.range.first + frame.range.count; i += 3) {
@@ -195,7 +194,11 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
             advanceRicochet(s, shot, drivers);
             continue;
         }
+        bool fullStep = shot.age & 1;
         advanceProjectile(s, shot, drivers);
+        // updateAnimatedLateralProjectile also scatters a spark on impact.
+        if (fullStep && (shot.variant == 4 || shot.variant == 8 || shot.variant == 17))
+            scatterParticle(s, shot.position, int(s.effectSizes[0].x));
     }
     detonate(s, drivers);
 }

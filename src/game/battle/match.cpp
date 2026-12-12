@@ -120,8 +120,10 @@ void Match::step(Scene& s, Controls input) {
             combat.sounds.push_back({11, 0x640, d.position});
             break;
         }
-        if (d.transmission.boosting)
+        if (d.transmission.boosting && d.burning) {
             d.burning = 0;
+            combat.spawnParticle(s, d.position, 200, 2);
+        }
         if (d.burning && --d.burning % 2 == 0)
             d.vitals.damage(5);
         combat.fire(s, drivers, i, controls);

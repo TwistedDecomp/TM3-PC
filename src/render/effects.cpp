@@ -150,14 +150,6 @@ EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const 
         quad(mesh, light.position, x * (light.size.x * .5f), y * (light.size.y * .5f), vec3(intensity),
              light.sprite);
     }
-    for (auto& b : combat.bursts) {
-        auto& seq = s.effects[b.radius < 50 ? 2 : b.sequence];
-        if (seq.empty())
-            continue;
-        auto frame = seq[seq.size() * b.age / 30];
-        float size = b.radius * (.5f + .5f * std::sin(b.age * .105f));
-        quad(mesh, b.position, right * size, up * size, vec3(1), frame);
-    }
     return {opaque, shadowEnd};
 }
 } // namespace tm3

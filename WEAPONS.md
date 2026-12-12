@@ -92,6 +92,12 @@ Each car starts with two special rounds. The recharge routine compares the timer
 
 See the [control table](README.md#special-energy-commands) for inputs and costs. `tests/commands.cpp` covers all four actions, timing boundaries, low energy, frozen inputs, the grounded-wheel gate, cooldowns, ammo and CPU targeting. `tests/input.cpp` exercises keyboard and SDL virtual gamepad sequences. The ice shell uses the corner colors from `vehicle_ice_draw.c` on the CAR triangles and quads. Normal, invisible, frozen and combined states were inspected on Warthog in Hollywood. OpenGL blending approximates the console draw order. The PC keeps the previous jump and rear-view shortcuts.
 
+### Impact effects and trails
+
+`src/game/battle/particles.cpp` follows `burst_particle.c`, `scattered_effect_spawn.c`, `vehicle_explode.c` and `model_debris.c`. Sprite sets 1, 3 and 5 place the center half a sprite above the origin. The normal 12 fps request gives two console ticks per frame by integer division. Scattered sparks request 30 fps. Sweet Tooth’s trail uses the same sprite set at the slower rate. Napalm, Mortar and Roadkill scatter sparks using the TER width. Turbo extinguishes a burning car with a silent smoke puff.
+
+Unit tests check the two trail rates, vertical offsets, impact sounds, wreck and debris bursts, smoke cleanup and extinguishing. Hollywood frame inspection covered Sweet Tooth, Rain, Napalm and a vehicle breakup. Particle random draws are independent of the driver simulation. Additive blending, sound mixing and random pitch still need comparison against console output.
+
 ### Rain
 
 `projectile_init.c` offsets the center mount's direction upward by 1600 in Q12. `steering_projectile.c` levels it each tick. Homing Rain is a cheat in `vehicle_weapons.c`. A second press, direct hit or expiry splits the missile. The first press arms it, and the split spends one round. A direct hit deals 200 damage. Manual splits and CPU proximity tests use the previous complete step if triggered during an interpolated frame.

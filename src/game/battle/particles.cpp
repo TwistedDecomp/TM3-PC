@@ -1,0 +1,57 @@
+#include "game/battle/combat.hpp"
+#include "game/battle/fixed.hpp"
+#include <algorithm>
+
+namespace tm3 {
+void Combat::spawnParticle(const Scene& s, vec3 p, int size, int sequence, vec3 velocity, int fps) {
+    // initializeBurstParticle anchors odd-numbered sets at the bottom.
+    // The trail and scattered sparks share set 5 but use different frame rates.
+    int ticksPerFrame = 30 / std::clamp(fps, 1, 30);
+    int duration = 2 * ticksPerFrame * int(s.effects[sequence].size());
+    if (!duration)
+        return;
+    if (sequence & 1)
+        p.y += size / 2;
+    auto step = (consoleVector(velocity) * 136 + 2048) >> 12;
+    particles.push_back({p, worldVector(step) * .5f, size, sequence, duration});
+}
+
+void Combat::scatterParticle(const Scene& s, vec3 origin, int size) {
+    // spawnScatteredRisingParticle uses two draws and a signed integer offset.
+    if (!size || s.effects[5].empty())
+        return;
+    auto roll = [&]() {
+        particleSeed = particleSeed * 0x41c64e6du + 0x3039u;
+        return int(particleSeed >> 16 & 32767);
+    };
+    int speed = std::max(128, size * 4);
+    int spread = std::max(32, size / 2);
+    int rise = speed - roll() % (speed / 2);
+    int offset = roll() % spread - spread / 2;
+    spawnParticle(s, origin + vec3(offset, -(offset / 4), -offset), size, 5, {0, rise, 0}, 30);
+}
+
+void Combat::wreckBurst(const Scene& s, vec3 origin, int radius) {
+    // vehicle_explode.c and model_debris.c share the two-layer burst.
+    spawnParticle(s, origin, 2 * radius, 0);
+    spawnParticle(s, origin + vec3(0, radius, 0), 2 * radius, 2);
+    sounds.push_back({0, 1000, origin});
+}
+
+void Combat::burstAndTriangles(const Scene& s, vec3 p) {
+    spawnParticle(s, p, 1200, 0, {0, 700, 0});
+    spawnParticle(s, p, 1200, 1, {});
+    sounds.push_back({0, 1000, p});
+    auto top = vec3(p.x, 16384, p.z);
+    auto hit = trace(s, top, vec3(p.x, -16384, p.z));
+    float floor = 16384 - 32768 * hit.fraction - 32;
+    auto component = [&]() {
+        int v = randomEffect();
+        return (v & 1) ? v - 32768 : v;
+    };
+    for (int i = 0; i < 12; ++i) {
+        int x = component(), y = randomEffect(), z = component();
+        triangles.push_back({p, {2 * x, y, -2 * z}, floor, z % 16});
+    }
+}
+} // namespace tm3

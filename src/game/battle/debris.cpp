@@ -45,7 +45,6 @@ void Combat::explode(const Scene& scene, const Driver& d) {
                           radius,
                           2 * (1 + roll() % 4)});
     }
-    float size = 2 * d.collisionRadius(scene);
     // explodeVehicle launches a stationary ring. It can hit any survivor.
     auto& ring = specials.emplace_back(
         SpecialEffect{Effect::Blast, int(d.model), impact, 60, 0, 0, -1, 128, 512, 512});
@@ -53,8 +52,7 @@ void Combat::explode(const Scene& scene, const Driver& d) {
     ring.color = vec3(128);
     ring.height = 80;
     ring.radiusScale = 0x555;
-    bursts.push_back({impact, size});
-    bursts.push_back({impact + vec3(0, size * .5f, 0), size, 0, 2});
+    wreckBurst(scene, impact, d.collisionRadius(scene));
     sounds.push_back({21, 1100, impact});
 }
 
@@ -74,8 +72,7 @@ void Combat::advanceDebris(const Scene& scene) {
             return false;
         }
         vec3 contact = glm::mix(part.previous, part.position, hit.fraction);
-        bursts.push_back({contact, 2 * part.radius});
-        bursts.push_back({contact + vec3(0, part.radius, 0), 2 * part.radius, 0, 2});
+        wreckBurst(scene, contact, int(part.radius));
         return true;
     });
 }

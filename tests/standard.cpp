@@ -76,8 +76,16 @@ void testStandard() {
     target.vitals.health = 0;
     advance(4);
     expect(c.shots.at(0).velocity == velocity, "lost target stops guidance");
+    s.effects[5].resize(8);
+    s.effectSizes[0] = {128, 128};
     for (auto slot : {Napalm, Mortar}) {
         expect(tracking(slot) == 0 && c.shots.at(0).heading.x > 0, "delayed lateral tracking");
+        auto spark = c.particles.at(0);
+        auto offset = spark.position - c.shots.at(0).position;
+        expect(spark.sequence == 5 && spark.size == 128 && spark.duration == 16 &&
+                   offset.x == -offset.z && offset.y == 64 - int(offset.x) / 4 && spark.step.y >= 4 &&
+                   spark.step.y <= 8.5f,
+               "lateral projectile scatters a rising spark at one tick per frame");
         advance(2);
         expect(c.shots.at(0).velocity.x > 0, "lateral motion on next tick");
         fire(slot, {10000, 0, 0});
@@ -98,6 +106,7 @@ void testStandard() {
     expect(p == vec3(4, 0, 116) && c.active(0, Remote), "Remote uses adjusted rear contacts");
     // The third elevation ends exactly on this wall. The debris uses the
     // first elevation of the third spoke, independently of the struck face.
+    s.effects[0].resize(14);
     s.objects.resize(1);
     s.objects[0].frames[0].threshold = 500;
     s.collision.push_back({{-1, 0, 0},
@@ -112,8 +121,8 @@ void testStandard() {
     advance(1);
     expect(!c.active(0, Remote) && player.inventory.ammo[Remote] == 1, "opponent triggers Remote");
     expect(s.objects.front().damage == 500 && s.objects.front().destroyed() &&
-               c.bursts.back().position == p + vec3(0, -974, 1203) &&
-               c.sounds.back().position == c.bursts.back().position,
+               c.particles.back().position == p + vec3(0, -974, 1203) &&
+               c.sounds.back().position == c.particles.back().position,
            "Remote casts integer scenery rays with the original debris origin");
     s.collision.pop_back();
     car.bounds = {};

@@ -33,7 +33,7 @@ void Combat::impact(const Scene& s, Shot& shot, Driver* victim, const Hit& hit) 
             fires.push_back({at, 0, 480, 160});
             sounds.push_back({10, 1400, at});
         }
-        spawnParticle(s, p, 768, 0);
+        spawnParticle(s, p, 768, 0, {0, 700, 0});
         spawnParticle(s, p, 768, 1, {});
         specials.push_back(
             {Effect::Blast, shot.owner, p + vec3(0, 96, 0), 30, 0, 0, -1, 384, 1024, 700});

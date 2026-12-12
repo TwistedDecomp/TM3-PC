@@ -196,6 +196,14 @@ void testSpecials() {
     volley("SPECTRE", {15});
     advance(12);
     expect(target.vitals.health == 3696, "Spectre passes wall");
+    s.effects[5].resize(8);
+    volley("SWEET", {16});
+    advance(2);
+    const auto& trail = combat.particles.at(0);
+    expect(trail.position == combat.shots.at(0).position + vec3(0, 64, 0) && trail.sequence == 5 &&
+               trail.duration == 32 && trail.step.y == 1,
+           "Sweet Tooth trail rises from a bottom anchor at two ticks per frame");
+    s.effects[5].clear();
     s.effects[0].resize(8);
     volley("SWEET", {16});
     advance(3);

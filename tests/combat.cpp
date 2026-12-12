@@ -34,10 +34,14 @@ void testDestructionRing() {
     expect(!victim.vitals.alive() && victim.fatalImpact &&
                glm::distance(*victim.fatalImpact, vec3(0, 60, -250)) < .01f,
            "fatal shot stops at actual front face");
+    scene.effects[0].resize(14);
+    scene.effects[2].resize(10);
     combat.explode(scene, victim);
     auto& ring = combat.specials.at(0);
     expect(ring.position == *victim.fatalImpact && ring.radiusScale == 0x555 && ring.texture == 5 &&
-               combat.bursts.at(0).radius == 318,
+               combat.particles.at(0).size == 318 && combat.particles[0].position == ring.position &&
+               combat.particles.at(1).position == ring.position + vec3(0, 159, 0) &&
+               combat.particles[1].sequence == 2,
            "impact-centered blast and CAR diagonal");
     advance(2);
     expect(ring.radius == 128 && cars[0].collisionRadius(scene) == 130, "death ring reaches sphere");
@@ -105,20 +109,27 @@ void testCombat() {
     scene.models[0].car[0].position = {15, 80, 0};
     scene.models[0].damagedParts.push_back({0, 3, {}, -1, {0, 80, 0}});
     other.velocity = {};
+    scene.effects[0].resize(14);
+    scene.effects[2].resize(10);
     combat.explode(scene, other);
+    expect(combat.sounds.back().sample == 21, "destruction sound");
     expect(combat.debris.size() == 1 && combat.debris[0].position.y == 80 &&
                combat.debris[0].velocity.y > 0,
            "damaged part launched at CAR origin");
     scene.collision.push_back(
         {{0, 1, 0}, {{{-5000, 0, 5000}, {5000, 0, 5000}, {5000, 0, -5000}, {-5000, 0, -5000}}}, 4});
-    auto before = combat.bursts.size();
+    auto before = combat.particles.size();
     for (int i = 0; i < 180; ++i)
         combat.advanceDebris(scene);
-    expect(combat.debris.empty() && combat.bursts.size() == before + 2, "debris hits terrain");
-    expect(combat.sounds.back().sample == 21, "destruction sound");
-    for (int i = 0; i < 30; ++i)
+    expect(combat.debris.empty() && combat.particles.size() == before + 2, "debris hits terrain");
+    expect(combat.sounds.back().sample == 0 && combat.particles.back().sequence == 2,
+           "debris explosion and smoke");
+    for (int i = 0; i < 55; ++i)
         combat.beginFrame();
-    expect(combat.bursts.empty(), "effects expire");
+    expect(combat.particles.size() == 2 && combat.particles.front().sequence == 0,
+           "smoke finishes before the longer explosion sequence");
+    combat.beginFrame();
+    expect(combat.particles.empty(), "effects expire");
 
     scene.collision.clear();
     other.position.z = -5000;
