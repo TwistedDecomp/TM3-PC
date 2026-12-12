@@ -30,6 +30,7 @@ add_library(tm3core
   src/game/battle/projectiles.cpp
   src/game/battle/fire.cpp
   src/game/battle/specials.cpp
+  src/game/battle/streams.cpp
   src/game/battle/match.cpp
   src/game/battle/impact.cpp
   src/game/battle/hits.cpp
@@ -70,6 +71,7 @@ if(BUILD_TESTING)
     tests/rain.cpp
     tests/standard.cpp
     tests/specials.cpp
+    tests/streams.cpp
     tests/game.cpp
     tests/input.cpp
     tests/match.cpp

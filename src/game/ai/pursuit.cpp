@@ -114,6 +114,8 @@ Controls Pursuit::update(const Scene& s, Driver& car, const Driver& target) {
     float angle =
         std::atan2(glm::dot(delta, glm::vec2(-heading.y, heading.x)), glm::dot(delta, heading));
     controls.steer = std::clamp(int(std::round(angle * 22)), -16, 16);
+    if (car.turboDelay >= 0 && car.turboDelay-- == 0)
+        turbo = 8;
     if (turbo > 0) {
         --turbo;
         controls.turbo = true;

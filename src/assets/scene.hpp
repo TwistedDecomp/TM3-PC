@@ -88,7 +88,7 @@ struct Scene {
     std::array<Mesh, 9> effectModels;
     std::array<std::vector<Sprite>, 6> effects;
     std::array<MeshRange, 17> pickupRanges{};
-    std::array<Sprite, 8> effectSprites{};
+    std::array<std::vector<Sprite>, 8> effectSprites;
     std::array<glm::vec2, 8> effectSizes{};
     Sprite hudPanel{}, hudRight{}, hudRadar{}, hudDigits{}, hudSmall{};
     std::vector<PickupSpawn> pickupSpawns;

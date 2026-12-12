@@ -24,6 +24,7 @@ struct Driver {
     Inventory inventory;
     float iconAngle = 0;
     Vitals vitals;
+    int turboDelay = -1;
     int invisible = 0, frozen = 0, burning = 0, gunDelay = 0, regen = 0;
     bool rightSide = false, triggerHeld = false;
     std::array<float, 4> spin{};

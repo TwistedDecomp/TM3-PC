@@ -182,6 +182,8 @@ void Combat::damageObject(Scene& scene, int entry, int damage, vec3 point) {
 void Combat::update(Scene& s, std::span<Driver> drivers) {
     updateFire(s, drivers);
     updateSpecials(*this, s, drivers);
+    if (!(tick & 1))
+        updateStreams(*this, s, drivers);
     for (auto& shot : shots) {
         auto& p = shot.position;
         auto& v = shot.velocity;
@@ -203,7 +205,7 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
             }
             continue;
         }
-        vec3 motion = shot.variant < -1 ? v * Driver::dt : flightStep(v);
+        vec3 motion = flightStep(v);
         auto hit = (shot.variant == 15 || shot.variant == 16) ? Hit{} : trace(s, p, p + motion);
         float fraction = hit.fraction;
         int victim = -1;
@@ -212,11 +214,7 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
                 !drivers[j].vitals.alive())
                 continue;
             auto origin = shot.slot == Ricochet ? p + vertical * 64.f : p;
-            float time = intercept(s, drivers[j], origin, motion,
-                                   shot.slot == Ricochet ? 80
-                                   : shot.variant == -4  ? 100
-                                   : shot.variant == -3  ? 40
-                                                         : 0);
+            float time = intercept(s, drivers[j], origin, motion, shot.slot == Ricochet ? 80 : 0);
             if (time < fraction) {
                 fraction = time;
                 victim = j;

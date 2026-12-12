@@ -120,7 +120,8 @@ void checkHollywood(Scene& s) {
     if (s.navigation.nodes.size() != 72 || match.opponents() != 2)
         throw std::runtime_error("Incomplete Hollywood roster or graph");
     if (s.models[0].mounts[2] != vec3(4, 75, -140) || s.effects[3].empty() || !s.effectSizes[0].x ||
-        !s.effectSizes[6].x)
+        !s.effectSizes[6].x || s.effectSprites[2].size() != 3 || s.effectSprites[4].empty() ||
+        s.effectModels[2].empty())
         throw std::runtime_error("Missing Hollywood shot assets");
     checkScenery(s, match);
     std::array<bool, 3> arrived{};

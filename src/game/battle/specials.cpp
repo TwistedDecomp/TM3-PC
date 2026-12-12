@@ -35,7 +35,8 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
     if (name == "CLUBKID")
         start(Effect::Vortex, 181);
     if (name == "FIRE" || name == "DARKSIDE")
-        start(Effect::Flame, 30);
+        // updateFlameEmitter emits before testing oldAge > lifetime.
+        start(Effect::Flame, 30 + 2);
     if (name == "HAMMER") {
         start(Effect::Lunge, 60);
         combat.specials.back().reverse = rear;
@@ -63,7 +64,6 @@ void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
             effect.age = effect.duration;
             continue;
         }
-        auto forward = owner.forward();
         if (kind != Effect::Vortex && kind != Effect::Blast && kind != Effect::Ring)
             effect.position = owner.position;
         auto pos = effect.position + up * 65.f;
@@ -78,14 +78,9 @@ void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
             effect.radius +=
                 effect.age / 2 >= effect.duration / 8 ? std::max(16, effect.growth / 4) : effect.growth;
         }
-        if ((kind == Effect::Flame || kind == Effect::Wave) && consoleTick) {
-            bool flame = kind == Effect::Flame;
-            auto motion = forward * (flame ? 2300.f : 4096.f);
-            if (flame)
-                motion += glm::cross(forward, up) * (std::sin(effect.age * 3.5f) * 180.f);
-            combat.shots.push_back({pos, motion, flame ? vec3(1, .4f, .05f) : vec3(.3f, .75f, 1),
-                                    effect.owner, -1, Special, 0, 30, flame ? 4 : 16, 0,
-                                    flame ? 0.f : 220.f, flame ? -3 : -4});
+        if (kind == Effect::Flame || kind == Effect::Wave) {
+            if (consoleTick)
+                emitSegment(combat, s, effect, owner);
             continue;
         }
         for (size_t i = 0; i < drivers.size(); ++i) {

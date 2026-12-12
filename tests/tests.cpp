@@ -26,6 +26,7 @@ int main() {
         testRain();
         testStandard();
         testSpecials();
+        testStreams();
         testMatch();
         testInventory();
         testSuspension();

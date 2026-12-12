@@ -10,6 +10,7 @@ void testCommands();
 void testRain();
 void testStandard();
 void testSpecials();
+void testStreams();
 void testMatch();
 void testInventory();
 void testSuspension();

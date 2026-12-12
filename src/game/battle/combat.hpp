@@ -1,5 +1,5 @@
 #pragma once
-#include "game/battle/specials.hpp"
+#include "game/battle/streams.hpp"
 #include "game/drive.hpp"
 #include <span>
 namespace tm3 {
@@ -63,6 +63,10 @@ struct Combat {
     void steer(const Scene&, Shot&, std::span<Driver>);
     void impact(Scene&, Shot&, Driver*, const Hit&);
     std::vector<SpecialEffect> specials;
+    std::vector<StreamSegment> streams;
+    uint32_t effectSeed = 1;
+    int randomEffect();
+    void ignite(Driver&);
     std::vector<int> destroyed;
     std::vector<Fragment> fragments;
     unsigned tick = 0;

@@ -30,6 +30,14 @@ void Combat::updateDrop(Scene& s, Shot& shot) {
     shot.position = end;
 }
 
+void Combat::ignite(Driver& d) {
+    if (!d.burning)
+        sounds.push_back({10, 1400, d.position});
+    else if (d.model)
+        // refreshVehicleEffect reschedules the CPU's short turbo response.
+        d.turboDelay = 2 * (4 + randomEffect() % 15);
+    d.burning = 240;
+}
 void Combat::updateFire(const Scene& s, std::span<Driver> drivers) {
     auto roll = [&]() {
         debrisSeed = debrisSeed * 0x41c64e6du + 0x3039u;
@@ -47,9 +55,7 @@ void Combat::updateFire(const Scene& s, std::span<Driver> drivers) {
             if (!d.vitals.alive() || d.transmission.boosting ||
                 !d.touches(s, fire.position, fire.width * .5f))
                 continue;
-            if (!d.burning)
-                sounds.push_back({10, 1400, d.position});
-            d.burning = 240;
+            ignite(d);
         }
         ++fire.age;
     }

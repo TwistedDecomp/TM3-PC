@@ -11,19 +11,12 @@ void Combat::impact(Scene& s, Shot& shot, Driver* victim, const Hit& hit) {
             damage += int(std::round(130.f * ((shot.age - 1) / 2) / 60));
         victim->vitals.damage(damage);
     }
-    if (kind < 0) {
-        if (victim && kind == -3)
-            victim->burning = 240;
-        if (victim && kind == -4)
-            victim->velocity += glm::normalize(shot.velocity) * shot.impulse;
-        if (kind == -1) {
-            spawnParticle(s, p, 60, 2);
-            static constexpr int samples[]{6, -1, 24, 16, -1, -1, 6, 6, 6};
-            int sample = samples[victim ? 0 : hit.surface];
-            if (sample >= 0)
-                sounds.push_back({sample, sample == 6 ? 2800 : 1400, p});
-        } else
-            bursts.push_back({p, 35});
+    if (kind == -1) {
+        spawnParticle(s, p, 60, 2);
+        static constexpr int samples[]{6, -1, 24, 16, -1, -1, 6, 6, 6};
+        int sample = samples[victim ? 0 : hit.surface];
+        if (sample >= 0)
+            sounds.push_back({sample, sample == 6 ? 2800 : 1400, p});
         return;
     }
     if (shot.trail.count) {
@@ -34,7 +27,7 @@ void Combat::impact(Scene& s, Shot& shot, Driver* victim, const Hit& hit) {
     if (kind == 3 && victim)
         victim->frozen = 180;
     if (kind == 4 && victim)
-        victim->burning = 240;
+        ignite(*victim);
     if (kind == 4 && !victim) {
         // spawnRadialBurst emits before updating its offset, so the first
         // two sprite effects share the impact point.

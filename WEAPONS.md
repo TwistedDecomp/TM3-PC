@@ -49,7 +49,7 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Auger | Front capture, 15 damage per tick, speed modulation, rotation, release and spin-down | Target rotation is visual. Contact physics and tracked sound need work |
 | Axel | Textured shock ring inherits forward motion. Growth, single hit, lift and owner immunity tested | Ground alignment and clipping |
 | Club Kid | Pull, spin and end damage tested | Vortex geometry, motion and final impulse |
-| Firestarter | Stream ignition tested | Emitter motion, lifetime and sprites |
+| Firestarter | 32 flame emissions, forward speed, ignition and growing paired sprites | Contact bounds and timing on slopes |
 | Flower Power | Spinning flower model | Tracking and contact |
 | Mr. Grimm | Unguided skull | Impact |
 | Hammerhead | Forward and reverse launch, closing travel, physical contact and once per target tested | Eight-contact impulse distribution |
@@ -58,10 +58,16 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Roadkill | Tumbling projectile with blast ring | Contact effects |
 | Spectre | Direct hit beyond wall tested | Tracking and impact effect |
 | Sweet Tooth | Rotating head, alternating CAR parts, second press and impact beyond wall tested | Launch, explosion geometry and blending |
-| Thumper | Wave damage and push tested | Traveling quad contact and drawing |
+| Thumper | 15 expanding waves, three textures, repeated contact and push | Console blending and clipping |
 | Warthog | Three mounts with red, white and blue trails. Volley and age damage tested | Spread and individual steering |
-| Darkside | Combined freeze and burn tested | Sequence timing and flame geometry |
+| Darkside | Freeze plus forward stream. Frozen and burning target checked | Exact spacing and launch offset |
 | Primeval | Three projectiles | Separation and target tracking |
+
+### Streams and waves
+
+`tests/streams.cpp` checks flame jitter along the forward axis, frame order, speed inherited from the car, burn refresh, CPU turbo delay and scenery hits. The 30-tick flame emitter spawns before comparing its old age to 30, so the final emission is at tick 32. Each traveling segment survives 16 movement ticks before removal. Thumper's quads start at 100 by 40, widen by 32 per tick, fade and can hit multiple cars. Repeated hits during overlap are intentional. The game uses its own random sequence for effect variation. These tests do not synchronize the complete console random stream.
+
+Hollywood checks used the player's car facing an opponent. Firestarter, Darkside and Thumper were inspected during emission, contact and fade. Axel's ring and Thumper's waves use the separate TER model texture table.
 
 ## Running checks
 

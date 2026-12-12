@@ -25,12 +25,17 @@ void loadEffects(Scene& s, const Bytes& bytes) {
     // TerrainRenderData has its own frame sets following the nine models.
     for (size_t i = 0; i < s.effectSprites.size(); ++i) {
         auto set = models + 9 * 8 + i * 104;
-        if (!f.u16(set))
+        size_t count = f.u16(set);
+        require(count <= 24, "Invalid model texture sequence");
+        if (!count)
             continue;
-        size_t t = textures + f.u32(set + 8);
         s.effectSizes[i] = {f.u16(set + 2), f.u16(set + 4)};
-        s.effectSprites[i] = {f.uv(t), f.uv(t + 10) - f.uv(t) + glm::vec2(1),
-                              f.u16(t + 6) | (uint32_t(f.u16(t + 2)) << 16)};
+        for (size_t j = 0; j < count; ++j) {
+            size_t t = textures + f.u32(set + 8 + 4 * j);
+            require(t + 12 <= bytes.size(), "Invalid model texture");
+            s.effectSprites[i].push_back({f.uv(t), f.uv(t + 10) - f.uv(t) + glm::vec2(1),
+                                          f.u16(t + 6) | (uint32_t(f.u16(t + 2)) << 16)});
+        }
     }
     for (size_t i = 0; i < s.effectModels.size(); ++i) {
         auto model = models + 8 * i;

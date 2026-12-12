@@ -1,0 +1,67 @@
+#include "game/battle/streams.hpp"
+#include "game/battle/combat.hpp"
+#include "game/battle/flight.hpp"
+#include <algorithm>
+
+namespace tm3 {
+int Combat::randomEffect() {
+    effectSeed = effectSeed * 0x41c64e6du + 0x3039u;
+    return int(effectSeed >> 16 & 32767);
+}
+constexpr int lifetime = 15;
+void emitSegment(Combat& combat, const Scene& s, const SpecialEffect& emitter, const Driver& owner) {
+    bool flame = emitter.kind == Effect::Flame;
+    auto right = glm::normalize(glm::cross(owner.forward(), owner.up));
+    auto axis = glm::cross(owner.up, right);
+    auto origin = mountPosition(s.models[owner.model], owner, Mount::Center);
+    int frame;
+    if (flame) {
+        // initializeFlameEmitter samples the transform once before its first update.
+        if (emitter.age == 2)
+            combat.randomEffect();
+        origin += axis * float((combat.randomEffect() & 15) - 8);
+        frame = std::max(0, int(s.effects[0].size()) - 1);
+    } else
+        frame = emitter.age / 2 % std::max(1, int(s.effectSprites[2].size()));
+    float speed = (flame ? 2400.f : 4000.f) + std::round(glm::dot(owner.velocity, axis));
+    auto step = flightStep(glm::round(axis * speed)) * 2.f;
+    combat.streams.push_back({emitter.kind, emitter.owner, origin, step, axis, owner.up, frame});
+}
+
+void updateStreams(Combat& combat, Scene& scene, std::span<Driver> cars) {
+    // The contact callbacks do not consume these effects. A segment can hit
+    // several vehicles, including the same one again on a later console tick.
+    std::erase_if(combat.streams, [&](StreamSegment& part) {
+        bool flame = part.kind == Effect::Flame;
+        int damage = flame ? 4 : 16;
+        auto previous = part.position;
+        part.position += part.step;
+        auto hit = trace(scene, previous, part.position);
+        if (hit.found) {
+            combat.damageObject(scene, hit.entry, damage, part.position);
+            return true;
+        }
+        if (flame) {
+            if (part.age > lifetime / 2 && (combat.randomEffect() & 63) == 1)
+                combat.spawnParticle(scene, part.position + vec3(0, 80, 0), 128, 2, {});
+            int interval = lifetime / std::max(1, int(scene.effects[0].size()));
+            if (part.frame > 2 && (!interval || (part.age > 0 && part.age % interval == 0)))
+                --part.frame;
+        }
+        if (part.age++ > lifetime)
+            return true;
+        float radius = std::max(flame ? 80.f : 100.f, glm::length(part.step) * .5f);
+        for (auto& target : cars) {
+            if (int(target.model) == part.owner || !target.vitals.alive() ||
+                !target.touches(scene, part.midpoint(), radius))
+                continue;
+            if (flame)
+                combat.ignite(target);
+            else
+                contactImpulse(scene.models[target.model], target, part.forward * float(8 * damage));
+            target.vitals.damage(damage);
+        }
+        return false;
+    });
+}
+} // namespace tm3

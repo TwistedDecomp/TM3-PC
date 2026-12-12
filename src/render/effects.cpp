@@ -56,12 +56,12 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera
     for (auto& shot : combat.fading)
         drawTrail(mesh, shot.trail);
     for (auto& driver : match.drivers) {
-        if (!driver.vitals.alive() || driver.gunDelay < 7)
+        if (s.effectSprites[6].empty() || !driver.vitals.alive() || driver.gunDelay < 7)
             continue;
         auto last = driver.rightSide ? Mount::Left : Mount::Right;
         auto muzzle = mountPosition(s.models[driver.model], driver, last);
         auto half = s.effectSizes[6] * .125f;
-        quad(mesh, muzzle, right * half.x, up * half.y, vec3(.5f), s.effectSprites[6]);
+        quad(mesh, muzzle, right * half.x, up * half.y, vec3(.5f), s.effectSprites[6].front());
     }
     for (auto& part : combat.particles) {
         auto& seq = s.effects[part.sequence];
@@ -72,6 +72,22 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera
         auto tint = vec3(part.sequence == 2 || part.sequence == 5 ? .5f : 1.f);
         quad(mesh, part.position, right * size, up * size, tint, frame);
     }
+    for (auto& part : combat.streams) {
+        bool flame = part.kind == Effect::Flame;
+        auto& seq = flame ? s.effects[0] : s.effectSprites[2];
+        if (seq.empty())
+            continue;
+        auto frame = seq[part.frame];
+        auto half = part.width() * .5f;
+        if (flame) {
+            for (auto at : {part.position, part.midpoint()})
+                quad(mesh, at, right * half, up * half, vec3(.5f), frame);
+        } else {
+            auto side = glm::cross(part.forward, part.up);
+            auto tint = vec3((64 - 4 * part.age) / 128.f);
+            quad(mesh, part.midpoint(), side * half, part.up * 20.f, tint, frame);
+        }
+    }
     auto& flames = s.effects[3];
     if (!flames.empty()) {
         for (auto& shot : combat.shots) {
@@ -80,8 +96,9 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera
             auto dir = unit(shot.velocity, vec3(0, -1, 0));
             auto side = unit(glm::cross(dir, vec3(0, 1, 0)), right);
             auto tint = shot.variant == 3 ? vec3(0, 0, 1.25f) : vec3(1);
-            quad(mesh, shot.position, right * (s.effectSizes[0].x * .5f),
-                 up * (s.effectSizes[0].y * .5f), tint, s.effectSprites[0]);
+            if (!s.effectSprites[0].empty())
+                quad(mesh, shot.position, right * (s.effectSizes[0].x * .5f),
+                     up * (s.effectSizes[0].y * .5f), tint, s.effectSprites[0].front());
             auto frame = flames[shot.variant == 3 ? 0 : shot.age / 4 % flames.size()];
             quad(mesh, shot.position - dir * 200.f, side * 70.f, -dir * 200.f, tint, frame);
             if (shot.variant != -5)

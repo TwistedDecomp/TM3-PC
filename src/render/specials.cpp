@@ -28,8 +28,8 @@ void drawRing(Mesh& mesh, const Scene& s, const SpecialEffect& e) {
         return;
     auto tone = glm::max(vec3(0), e.color - glm::floor(e.color / (e.duration * .5f)) * float(e.age / 2));
     Sprite sprite{{}, {1, 1}, ~0u};
-    if (e.texture >= 0 && !s.effects[e.texture].empty())
-        sprite = s.effects[e.texture].front();
+    if (e.texture >= 0 && !s.effectSprites[e.texture].empty())
+        sprite = s.effectSprites[e.texture].front();
     tone /= sprite.texture == ~0u ? 255.f : 128.f;
     auto x = glm::normalize(glm::cross(e.normal, vec3(0, 0, 1)));
     auto z = glm::cross(x, e.normal);
@@ -82,15 +82,6 @@ void drawSpecials(Mesh& mesh, const Scene& s, const Match& match, const Camera& 
                         prev = p;
                     }
                 }
-        }
-    }
-    for (auto& shot : combat.shots) {
-        if (shot.variant == -4) {
-            auto side = glm::normalize(glm::cross(shot.velocity, up));
-            circle(mesh, shot.position, 80.f + shot.age * 2.f, side, up, 5, shot.color);
-        } else if (shot.variant == -3) {
-            float radius = 40.f;
-            circle(mesh, shot.position, radius, right, vertical, radius * .6f, shot.color);
         }
     }
     for (auto& d : match.drivers) {
