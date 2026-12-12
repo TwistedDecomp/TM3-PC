@@ -2,7 +2,7 @@
 
 A Linux-first native PC port of *Twisted Metal III*, based on the work in [TM3Decomp](https://github.com/TwistedDecomp/TM3Decomp). The goal is to run the original game on modern computers. This repository contains source code only.
 
-**Hollywood deathmatch preview.** Launch as Warthog against two computer drivers. Opponents navigate the arena, collect pickups, ram and fire at you and each other. The radar shows their positions and the current target's health. When your car breaks apart, the HUD shows your remaining lives and counts down to respawn. Defeat both opponents or lose your last life to end the round. Press R or Start to restart.
+**Hollywood deathmatch preview.** Launch as Warthog against two computer drivers. Opponents navigate the arena, collect pickups, ram and fire at you and each other. The radar shows their positions and the current target's health. Keep clear of exploding vehicles. Their shock waves can damage nearby cars. When your car breaks apart, the HUD shows your remaining lives and counts down to respawn. Defeat both opponents or lose your last life to end the round. Press R or Start to restart.
 
 In Hollywood you can break the sign and use both teleporters. Restarting restores the sign and all pickups.
 
@@ -128,7 +128,7 @@ ctest --test-dir build --output-on-failure
 ./build/tm3 --smoke-test
 ```
 
-The unit tests use synthetic game data and an SDL virtual controller. CTest skips the media and Hollywood match tests unless you set `TM3_DATA`. The media check (`--check`) loads every world and car, drives from all eight Hollywood spawns, checks camera views, shifting, pickups, scenery changes that release hidden items, all 16 specials, sign destruction, teleporters and available engine sounds without opening a window. The Hollywood test (`./build/tm3_replay`) runs matches through keyboard state and an SDL virtual pad. It checks pickups, damage, respawns, victory, defeat and restarting. Run `./build/tm3_replay --render` to check OpenGL frames during the matches and on both restarts. The arsenal test runs 27 additional Hollywood matches across the machine guns, ten standard items and all 16 specials. It supplies one round for missing items in the test only. Use `./build/tm3_arsenal --render` to check frames from each match.
+The unit tests use synthetic game data and an SDL virtual controller. CTest skips the media and Hollywood match tests unless you set `TM3_DATA`. The media check (`--check`) loads every world and car, drives from all eight Hollywood spawns, checks camera views, shifting, pickups, scenery changes that release hidden items, all 16 specials, sign destruction, teleporters and available engine sounds without opening a window. The Hollywood test (`./build/tm3_replay`) runs matches through keyboard state and an SDL virtual pad. It checks pickups, the Freeze command, damage, respawns, victory, defeat and restarting. Run `./build/tm3_replay --render` to check OpenGL frames during the matches and on both restarts. The arsenal test runs 27 additional Hollywood matches across the machine guns, ten standard items and all 16 specials. It supplies one round for missing items in the test only. Use `./build/tm3_arsenal --render` to check frames from each match.
 
 The smoke test needs game data and an OpenGL context. It renders all four views and look-back in a hidden window, checking each frame for errors and a nonuniform image. For a headless run, try
 
@@ -155,6 +155,7 @@ The application entry point, command-line options and preview loop live in `src/
 | `src/assets/placements.cpp`, `src/assets/terrain.cpp` | `src/tile_map.c`, `src/map_entry_fragments.c`, `src/apply_vehicle_transform_trigger.c`, `src/textured_quad_effect_draw.c` |
 | `src/game/battle/` | `src/vehicle_pair_collision.c`, `src/vehicle_spawn.c`, `src/elimination_round.c` |
 | `src/game/battle/combat.cpp`, `src/render/effects.cpp` | `src/vehicle_frame.c`, `src/weapon_tables_init.c`, `src/homing_projectile.c`, `src/terrain_loader.c` |
+| `src/game/battle/beams.cpp` | `src/grid_entity_update.c`, `src/map_target_strip.c`, `src/map_strip_update.c`, `src/strip_subdivision.c` |
 | `src/game/battle/debris.cpp` | `src/vehicle_explode.c`, `src/model_debris.c`, `include/debris_motion.h` |
 | `src/render/hud.cpp`, `src/game/battle/messages.hpp` | `src/hud_frame_init.c`, `src/vehicle_hud.c`, `src/hud_message_panel.c`, `src/timer_reset.c` |
 | `src/assets/vab.cpp`, `src/audio/effects.cpp` | `src/vab_sample_upload.c`, `src/vehicle_frame.c` |

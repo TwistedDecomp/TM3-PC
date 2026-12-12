@@ -64,12 +64,15 @@ vec3 moveBody(const Scene& scene, const DriveSettings& car, vec3 origin, vec3 he
 
 vec3 Driver::forward() const { return {std::sin(yaw), 0, -std::cos(yaw)}; }
 
+vec3 Driver::pivot(const Scene& s) const {
+    return position + up * std::floor(s.models[model].collisionBox().size().y * .5f);
+}
 bool Driver::touches(const Scene& s, vec3 point, float radius) const {
-    auto& extent = s.models[model].extent;
+    auto bounds = s.models[model].collisionBox();
     auto offset = point - position;
     auto right = glm::normalize(glm::cross(forward(), up));
     vec3 local{glm::dot(offset, right), glm::dot(offset, up), glm::dot(offset, glm::cross(up, right))};
-    return glm::distance(local, glm::clamp(local, vec3(-extent.x, 0, -extent.z), extent)) <= radius;
+    return glm::distance(local, glm::clamp(local, bounds.low, bounds.high)) <= radius;
 }
 void Driver::reset(const Scene& s, size_t slot, size_t modelIndex) {
     *this = Driver{};

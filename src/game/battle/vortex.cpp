@@ -48,7 +48,7 @@ void updateVortices(Combat& combat, const Scene& s, std::span<Driver> cars) {
                 !d.touches(s, vortex.position, 2048))
                 continue;
             auto& car = s.models[d.model];
-            auto delta = vortex.position - d.position - d.up * (car.extent.y * .5f);
+            auto delta = vortex.position - d.pivot(s);
             auto distance = std::max(1.f, glm::length(delta));
             auto dir = delta / distance;
             int strength = 0x1f00 / int(distance) + 256;

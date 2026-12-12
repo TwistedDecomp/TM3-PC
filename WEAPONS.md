@@ -8,7 +8,7 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 
 | Item | Ammo | Implementation and checks | Open differences |
 | --- | --- | --- | --- |
-| Machine guns | Unlimited | Alternating CAR mounts, four-tick cadence, line gradient, 10 vehicle and 20 scenery damage. Unit, sign, rendered and match checks | Bounds, line width, sound mixing |
+| Machine guns | Unlimited | Alternating CAR mounts, four-tick cadence, line gradient, 10 vehicle and 20 scenery damage. Unit, sign, rendered and match checks | Edge intersections, line width and sound mixing |
 | Fire | 2 / 10 | 300 direct damage, light tracking, yellow trail and recoil | Fixed-point steering |
 | Homing | 0 / 10 | 400 direct damage, stronger tracking and purple trail | Close turns and target loss |
 | Power | 0 / 5 | 800 direct damage, unguided, terrain occlusion and automatic cycling | Contact impulse |
@@ -27,6 +27,12 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 `tests/standard.cpp` checks the nine other standard items individually on synthetic terrain. It covers direct hits, cooldowns, steering, status changes, wall reflection, blast growth and contact triggers. Launch frames for all ten inventory items were inspected in Hollywood using a local test harness with the selected slot stocked. Napalm and Mortar impacts were also inspected. Each slot and the machine guns have a dedicated full Hollywood round in `tm3_arsenal`.
 
 Slot 14 is a dummy entry in the reference. Slot 15 dispatches to the current vehicle. The Rev 1 command table in `vehicle_drive_settings.c` contains jump, freeze, rear attack and invisibility. No separate shield or mine command appears there. Remote is a separate inventory item.
+
+### Hits and destruction
+
+The CAR loader measures all undamaged high-detail vertices with their part offsets. Projectile tests use the original minimum and maximum on each axis. Homing, electricity and ring damage use the vehicle pivot half a model height above its origin. Swept intersections still use floating-point arithmetic. Face order, rounding and simultaneous collisions can differ from the console.
+
+`tests/combat.cpp` covers an asymmetric model, a miss on the narrow side, a fatal gun hit, blast position and size, delayed ring contact, damage falloff, lift and expiry. In a local Hollywood test a gun hit destroyed Club Kid. Warthog took damage once as the ring expanded and the ring disappeared while debris was still moving. The main replay also enters the Freeze command through the keyboard and virtual gamepad during a winning round.
 
 ### Ammo and cooldowns
 

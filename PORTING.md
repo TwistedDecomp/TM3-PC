@@ -17,7 +17,7 @@ The Linux build launches into Hollywood with two computer drivers. A round ends 
 
 ## Reproducing a round
 
-After setting `TM3_DATA`, run `./build/tm3` for the default Warthog match. The full replay test uses keyboard state and an SDL virtual controller, including a queued R key or Start button event after each outcome. The pilot seeks a pickup, fights both opponents, and must win within five simulated minutes. The second round holds the brake at spawn and requires the opponents to exhaust both reserves and destroy the last car. The test then drives again after the second restart. A vehicle leaving the arena fails the check.
+After setting `TM3_DATA`, run `./build/tm3` for the default Warthog match. The full replay test uses keyboard state and an SDL virtual controller, including a queued R key or Start button event after each outcome. The pilot collects a pickup, uses the Freeze command, checks that an opponent freezes and must win within five simulated minutes. The second round drives for two seconds, brakes without firing and requires the opponents to exhaust both reserves and destroy the last car. The test then drives again after the second restart. A vehicle leaving the arena fails the check.
 
 Use `./build/tm3_replay --render` to sample OpenGL frames during play, pickups, respawns, both outcomes and restarts. This requires a graphics context. The default CTest replay runs without a window.
 
@@ -33,7 +33,7 @@ The media check drives Warthog for ten seconds from every Hollywood spawn with s
 
 Normal difficulty uses CAR health rows 1 and 2 for the player and computer drivers. The renderer switches to the second geometry range below half health. Falls and vehicle impacts apply damage. Tests inject nonlethal hits, healing and repeated deaths. Reserves start at two. Manual spawn changes reset solo preview state.
 
-Destruction launches the damaged CAR parts from their authored origins with the vehicle’s velocity. The port uses the vehicle center for the initial blast and a separate random stream for debris. Parts burst on terrain contact. The three-row message panel reports reserve lives, depleted turbo and unavailable actions. A separate countdown below the explosion shows the respawn delay.
+Destruction launches the damaged CAR parts from their authored origins with the vehicle’s velocity. A fatal projectile records the point of contact. Ricochet and deaths without a projectile use the car origin. The blast size uses the diagonal of the original model bounds. A textured shock wave expands for 30 console ticks and can damage other cars. Debris uses a separate random stream. Parts burst on terrain contact. The three-row message panel reports reserve lives, depleted turbo and unavailable actions. A separate countdown below the explosion shows the respawn delay.
 
 Hollywood has 33 unlinked pickup records. The right panel shows the selected slot, quantity and rotating terrain model. The model projection is approximate. The inventory supports collection, selection and firing. Health timers use the normal difficulty multiplier. Linked items become available when their owning object reaches its empty state. Multi-stage and deferred transitions outside Hollywood are pending.
 
@@ -59,7 +59,7 @@ Club Kid’s vortex follows `ground_area_effect_init.c` and `ground_area_effect_
 
 The contact specials in `src/game/battle/contact.cpp` use vehicle overlap and travel. Hammerhead damages each closing target once per lunge. Auger checks the front face, tracks the captured driver and rotates the target visually. The simplified suspension still resolves upright. Axel's ring keeps its original forward velocity and fades over 15 console ticks. The renderer alternates Sweet Tooth and Outlaw parts every three console ticks and uses the corresponding steering transforms on Axel, Firestarter and Mr. Grimm.
 
-The `arsenal` test exercises all ten standard items, machine guns and all 16 specials in full Hollywood rounds. The separate input replay covers the default Warthog lineup. Its defeat run holds the brake without shooting. Following the old two-second acceleration route could let the opponents eliminate each other before the player lost the last car.
+The `arsenal` test exercises all ten standard items, machine guns and all 16 specials in full Hollywood rounds. The separate input replay covers the default Warthog lineup.
 
 Steering, recoil, mount offsets, area damage, emitter motion, lingering effects and regeneration timing still need comparison with retail. Rings, beams, flames, turbo and freeze visuals combine original textures with approximate geometry.
 

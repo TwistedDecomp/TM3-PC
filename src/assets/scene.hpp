@@ -86,6 +86,10 @@ struct Billboard {
     int phaseStep, blend;
     Sprite sprite;
 };
+struct ModelBounds {
+    vec3 low{}, high{};
+    vec3 size() const { return high - low; }
+};
 struct CarModel {
     std::string name;
     Sample specialSound;
@@ -94,6 +98,12 @@ struct CarModel {
     Mesh car;
     std::array<vec3, 3> mounts{};
     vec3 extent{}, radarColor{};
+    ModelBounds bounds;
+    ModelBounds collisionBox() const {
+        if (bounds.low == bounds.high)
+            return {{-extent.x, 0, -extent.z}, extent};
+        return bounds;
+    }
     std::vector<Part> parts, damagedParts;
     DriveSettings vehicle;
 };

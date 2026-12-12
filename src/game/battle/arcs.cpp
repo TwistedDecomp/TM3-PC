@@ -8,13 +8,10 @@
 
 namespace tm3 {
 namespace {
-vec3 pivot(const Scene& s, const Driver& driver) {
-    return driver.position + driver.up * (s.models[driver.model].extent.y * .5f);
-}
 void path(Combat& combat, const ArcNode& node, Ribbon& link, const Scene& scene,
           std::span<Driver> cars) {
     if (link.target >= 0)
-        link.end = pivot(scene, cars[link.target]);
+        link.end = cars[link.target].pivot(scene);
     else {
         float angle = (link.age % 32) * (2 * std::numbers::pi_v<float> / 32);
         link.end =
@@ -52,7 +49,7 @@ void path(Combat& combat, const ArcNode& node, Ribbon& link, const Scene& scene,
 
 void startArc(Combat& combat, const Scene& scene, const Driver& d, int slot) {
     if (slot == Special) {
-        auto& node = combat.arcs.emplace_back(ArcNode{int(d.model), pivot(scene, d), 2048, 1536, 10});
+        auto& node = combat.arcs.emplace_back(ArcNode{int(d.model), d.pivot(scene), 2048, 1536, 10});
         auto right = glm::normalize(glm::cross(d.forward(), d.up));
         node.basis = {right, d.up, glm::cross(right, d.up)};
         node.voice = combat.nextVoice++;
@@ -74,7 +71,7 @@ void advanceArcs(Combat& combat, const Scene& s, std::span<Driver> cars) {
         bool expired = ++node.age > 180;
         if (node.owner >= 0) {
             auto& owner = cars[node.owner];
-            node.position = pivot(s, owner);
+            node.position = owner.pivot(s);
             expired |= !owner.vitals.alive();
             if (expired || !(node.age & 1))
                 combat.sounds.push_back(
@@ -91,7 +88,7 @@ void advanceArcs(Combat& combat, const Scene& s, std::span<Driver> cars) {
             auto& car = cars[i];
             if (int(i) == node.owner)
                 continue;
-            auto pos = pivot(s, car);
+            auto pos = car.pivot(s);
             bool inRange = car.vitals.alive() && distance3D(pos - node.position) < node.range;
             auto link = std::find_if(node.links.begin(), node.links.end(),
                                      [&](auto& r) { return r.target == int(i); });

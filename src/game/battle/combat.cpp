@@ -6,18 +6,14 @@
 namespace tm3 {
 namespace {
 constexpr vec3 vertical{0, 1, 0};
-vec3 center(const Scene& s, const Driver& d) {
-    return d.position + d.up * (s.models[d.model].extent.y * .5f);
-}
 // Sweep a point through the victim's oriented model bounds.
 float intercept(const Scene& s, const Driver& d, vec3 start, vec3 motion, float extra) {
     auto right = glm::normalize(glm::cross(d.forward(), d.up));
     auto inverse = glm::transpose(glm::mat3(right, d.up, glm::cross(right, d.up)));
-    vec3 local = inverse * (start - center(s, d));
+    auto bounds = s.models[d.model].collisionBox();
+    vec3 local = inverse * (start - d.position) - (bounds.low + bounds.high) * .5f;
     vec3 step = inverse * motion;
-    auto half = s.models[d.model].extent;
-    half.y *= .5f;
-    half += extra;
+    vec3 half = bounds.size() * .5f + extra;
     float lo = 0, hi = 1;
     for (int k = 0; k < 3; k++) {
         if (std::abs(step[k]) < 1e-5f) {
@@ -151,7 +147,7 @@ void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t inde
         launchBeam(*this, s, index, nullptr);
     } else if (slot == Remote || slot == Eye) {
         auto heading = glm::cross(d.up, glm::normalize(glm::cross(d.forward(), d.up)));
-        auto source = center(s, d) - heading * model.vehicle.halfLength;
+        auto source = d.pivot(s) - heading * model.vehicle.halfLength;
         auto ground = trace(s, source, source - vertical * 16384.f, Trace::Road);
         if (ground.found)
             source.y -= 16384 * ground.fraction;

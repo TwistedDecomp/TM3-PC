@@ -60,7 +60,7 @@ void Combat::steer(const Scene& s, Shot& shot, std::span<Driver> cars) {
     vec3 delta{};
     if (tracking) {
         auto& target = cars[shot.target];
-        delta = target.position + target.up * (s.models[target.model].extent.y * .5f) - pos;
+        delta = target.pivot(s) - pos;
         tracking = glm::length(delta) > 1.f;
     }
     if (shot.variant == 5) {

@@ -98,17 +98,19 @@ void loadCar(CarModel& s, const Bytes& bytes, const std::string& name) {
                     static constexpr vec3 triangle[] = {{1, 1, 1}, {0, 1, 1}, {0, 0, 1}};
                     static constexpr vec3 quad[] = {{0, 1, 1}, {0, 0, 1}, {0, 1, 1}, {1, 1, 1}};
                     v[k].color = code == 0x24 ? triangle[k] : quad[k];
-                    if (!damage) {
-                        minimum = glm::min(minimum, pos + pivot);
-                        maximum = glm::max(maximum, pos + pivot);
-                    }
                 }
                 emit(s.car, v, code == 0x2c);
             }
-            if (!damage && kind >= 0 && kind < 4) {
+            // computePartModelBounds scans all original high-detail vertices,
+            // including points that aren't used by a rendered polygon.
+            if (!damage) {
                 for (size_t j = 0; j < n; j++) {
-                    auto point = glm::abs(f.point(points + 8 * (start + j)));
-                    drive.radii[kind] = std::max({drive.radii[kind], point.y, point.z});
+                    auto point = f.point(points + 8 * (start + j));
+                    minimum = glm::min(minimum, point + pivot);
+                    maximum = glm::max(maximum, point + pivot);
+                    if (kind >= 0 && kind < 4)
+                        drive.radii[kind] =
+                            std::max({drive.radii[kind], std::abs(point.y), std::abs(point.z)});
                 }
             }
             if ((name == "MINION" || name == "DARKSIDE") && kind >= 4)
@@ -126,6 +128,7 @@ void loadCar(CarModel& s, const Bytes& bytes, const std::string& name) {
         if (!drive.radii[i])
             drive.radii[i] = drive.radii[i ^ 2] ? drive.radii[i ^ 2] : 22;
     require(!s.car.empty(), "Empty CAR model");
+    s.bounds = {minimum, maximum};
     s.extent = glm::max(glm::abs(minimum), glm::abs(maximum));
     // setupVehicleContacts applies the CAR width and length adjustments
     // to the box corners, including on vehicles with fewer visible wheels.

@@ -1,7 +1,56 @@
 #include "game/battle/combat.hpp"
 #include "test.hpp"
 using namespace tm3;
+namespace {
+void testDestructionRing() {
+    Scene scene;
+    scene.models.resize(2);
+    auto& model = scene.models[1];
+    model.extent = {100, 120, 180};
+    model.bounds = {{-40, 0, -180}, {100, 120, 80}};
+    scene.models[0].extent = {60, 120, 100};
+    std::array<Driver, 2> cars;
+    auto& victim = cars[1];
+    victim.model = 1;
+    victim.vitals.health = 10;
+    victim.position = {0, 0, -330};
+    Combat combat;
+    auto advance = [&](int frames) {
+        while (frames--) {
+            combat.beginFrame();
+            combat.update(scene, cars);
+        }
+    };
+    auto fire = [&](float x) {
+        combat.shots.push_back({{x, 60, -180}, {0, 0, -6144}, {}, 0, -1, -1, 0, 360, 10, 0, 0, -1});
+        advance(1);
+    };
+    fire(-55);
+    expect(victim.vitals.alive(), "shot clears narrow side of asymmetric bounds");
+    fire(0);
+    expect(!victim.vitals.alive() && victim.fatalImpact &&
+               glm::distance(*victim.fatalImpact, vec3(0, 60, -250)) < .01f,
+           "fatal shot stops at actual front face");
+    combat.explode(scene, victim);
+    auto& ring = combat.specials.at(0);
+    expect(ring.position == *victim.fatalImpact && ring.radiusScale == 0x555 && ring.texture == 5 &&
+               combat.bursts.at(0).radius == 318,
+           "impact-centered blast and CAR diagonal");
+    advance(2);
+    expect(ring.radius == 128 && cars[0].vitals.health == 4096, "death ring travels to the other car");
+    advance(2);
+    expect(cars[0].vitals.health == 4096 - (256 - 256 * 250 / 2048) && cars[0].velocity.z > 0 &&
+               cars[0].velocity.y > 0,
+           "death ring attenuates damage and lifts survivor");
+    advance(56);
+    expect(combat.specials.empty() && cars[0].vitals.health == 3871, "single contact and ring expiry");
+    victim.fatalImpact.reset();
+    combat.explode(scene, victim);
+    expect(combat.specials.front().position == victim.position, "other deaths use car origin");
+}
+} // namespace
 void testCombat() {
+    testDestructionRing();
     Scene scene;
     scene.models[0].name = "WARTHOG";
     scene.models[0].mounts = {{{-40, 60, -55}, {40, 60, -55}, {0, 60, -100}}};

@@ -17,7 +17,7 @@ void aimDish(Combat& combat, const Scene& s, std::span<Driver> cars) {
     for (auto& d : cars) {
         if (!d.vitals.alive() || &d == &*carrier)
             continue;
-        auto delta = d.position + d.up * (s.models[d.model].extent.y * .5f) - s.radarPivot;
+        auto delta = d.pivot(s) - s.radarPivot;
         int distance = distance3D(delta);
         if (distance > 0 && distance < best) {
             best = distance;

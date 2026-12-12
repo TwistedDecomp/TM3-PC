@@ -9,7 +9,8 @@ void Combat::impact(Scene& s, Shot& shot, Driver* victim, const Hit& hit) {
         int damage = shot.damage;
         if (kind == 14)
             damage += int(std::round(130.f * ((shot.age - 1) / 2) / 60));
-        victim->vitals.damage(damage);
+        if (victim->vitals.damage(damage))
+            victim->fatalImpact = kind == 5 ? victim->position : p;
     }
     if (kind == -1) {
         spawnParticle(s, p, 60, 2);

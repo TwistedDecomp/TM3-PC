@@ -23,6 +23,10 @@ Controls read(Pad& pad, SDL_Joystick* stick, Controls u) {
         SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_RIGHT_STICK, u.lookBack);
         SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, u.primary);
         SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, u.secondary);
+        SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_BACK, u.directions != 0);
+        SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_DPAD_UP, u.directions & Up);
+        SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_DPAD_LEFT, u.directions & Left);
+        SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, u.directions & Right);
         SDL_UpdateGamepads();
         SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
         return pad.read();
@@ -37,6 +41,10 @@ Controls read(Pad& pad, SDL_Joystick* stick, Controls u) {
     keys[SDL_SCANCODE_LSHIFT] = u.turbo;
     keys[SDL_SCANCODE_LCTRL] = u.primary;
     keys[SDL_SCANCODE_F] = u.secondary;
+    keys[SDL_SCANCODE_LALT] = u.directions != 0;
+    keys[SDL_SCANCODE_UP] = u.directions & Up;
+    keys[SDL_SCANCODE_LEFT] = u.directions & Left;
+    keys[SDL_SCANCODE_RIGHT] = u.directions & Right;
     return pad.read(keys);
 }
 void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer) {
@@ -53,19 +61,39 @@ void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer) {
     };
     for (auto expected : {Outcome::Victory, Outcome::Defeat}) {
         Pilot pilot;
+        int freezeStep = 0;
+        bool frozeOpponent = false;
         int pickups = 0, damage = 0, seconds = 0, respawns = 0;
         for (int frame = 0; frame < 60 * 300 && match.outcome == Outcome::Playing; ++frame) {
             auto input = expected == Outcome::Victory ? pilot.decide(match) : Controls{};
-            if (expected == Outcome::Defeat)
-                input.brake = true;
+            auto& car = match.drivers.front();
+            if (expected == Outcome::Defeat) {
+                // Leave the spawn, brake and let opponents attack without returning fire.
+                input.throttle = frame < 120 ? 15 : 0;
+                input.brake = frame > 120;
+            } else if (car.vitals.alive() && !car.frozen && match.target >= 0) {
+                auto delta = match.drivers[match.target].position - car.position;
+                auto gap = glm::length(delta);
+                bool aligned = glm::dot(car.forward(), delta) > .9f * gap;
+                if (freezeStep ||
+                    (pilot.gotPickup && car.specialEnergy >= 1600 && gap < 3000 && aligned)) {
+                    constexpr unsigned freeze[]{Left, Right, Up};
+                    input.directions = freeze[freezeStep];
+                    freezeStep = (freezeStep + 1) % 3;
+                }
+            } else
+                freezeStep = 0;
             int before = match.drivers.front().vitals.health;
             auto actual = read(pad, stick, input);
             expect(actual.steer == input.steer && actual.throttle == input.throttle &&
                        actual.reverse == input.reverse && actual.lookBack == input.lookBack &&
                        actual.brake == input.brake && actual.turbo == input.turbo &&
-                       actual.primary == input.primary && actual.secondary == input.secondary,
+                       actual.primary == input.primary && actual.secondary == input.secondary &&
+                       actual.directions == input.directions,
                    "input mismatch");
             match.step(scene, actual);
+            for (size_t i = 1; i < match.drivers.size(); ++i)
+                frozeOpponent |= match.drivers[i].frozen > 0;
             for (const auto& car : match.drivers)
                 expect(!car.fallen && std::isfinite(glm::length(car.position)),
                        "vehicle left the arena");
@@ -92,7 +120,8 @@ void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer) {
                   << respawns << " respawns\n";
         expect(match.outcome == expected && damage > 0, "round outcome");
         if (expected == Outcome::Victory)
-            expect(pickups > 0 && match.opponents() == 0, "pickup and elimination");
+            expect(pickups > 0 && frozeOpponent && match.opponents() == 0,
+                   "pickup, Freeze and elimination");
         else
             expect(respawns == 2, "two reserve lives");
         SDL_Event event{};

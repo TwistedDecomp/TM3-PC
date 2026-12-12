@@ -14,8 +14,7 @@ constexpr float turn = 2 * std::numbers::pi_v<float> / 4096;
 bool frontFace(const Scene& scene, const Driver& source, const Driver& other) {
     auto& bounds = scene.models[source.model].extent;
     auto right = glm::normalize(glm::cross(source.forward(), source.up));
-    auto delta = other.position + other.up * (scene.models[other.model].extent.y * .5f) -
-                 source.position - source.up * (bounds.y * .5f);
+    auto delta = other.pivot(scene) - source.pivot(scene);
     float forward = glm::dot(delta, glm::cross(source.up, right));
     return forward > 0 && std::abs(glm::dot(delta, right)) * bounds.z <= bounds.x * forward &&
            std::abs(glm::dot(delta, source.up)) * bounds.z <= bounds.y * .5f * forward;

@@ -6,7 +6,7 @@
 namespace tm3 {
 void Combat::explode(const Scene& scene, const Driver& d) {
     const auto& car = scene.models[d.model];
-    vec3 impact = d.position + d.up * (car.extent.y * .5f);
+    vec3 impact = d.fatalImpact.value_or(d.position);
     auto right = glm::normalize(glm::cross(d.forward(), d.up));
     glm::mat3 basis(right, d.up, glm::cross(right, d.up));
     // Keep the visual random stream independent of opponent decisions.
@@ -45,7 +45,14 @@ void Combat::explode(const Scene& scene, const Driver& d) {
                           radius,
                           2 * (1 + roll() % 4)});
     }
-    float size = 2 * glm::length(car.extent);
+    float size = 2 * std::floor(glm::length(car.collisionBox().size()) * .5f);
+    // explodeVehicle launches a stationary ring. It can hit any survivor.
+    auto& ring = specials.emplace_back(
+        SpecialEffect{Effect::Blast, int(d.model), impact, 60, 0, 0, -1, 128, 512, 512});
+    ring.texture = 5;
+    ring.color = vec3(128);
+    ring.height = 80;
+    ring.radiusScale = 0x555;
     bursts.push_back({impact, size});
     bursts.push_back({impact + vec3(0, size * .5f, 0), size, 0, 2});
     sounds.push_back({21, 1100, impact});

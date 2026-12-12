@@ -95,7 +95,7 @@ void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
             if (!d.vitals.alive() ||
                 (int(i) == effect.owner && (kind != Effect::Blast || !effect.affectsOwner)))
                 continue;
-            auto delta = d.position - effect.position;
+            auto delta = d.pivot(s) - effect.position;
             auto dist = std::max(glm::length(delta), 1.f);
             auto axis = delta / dist;
             if (consoleTick && !(effect.touched & (1u << i)) &&

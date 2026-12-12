@@ -3,6 +3,7 @@
 #include "game/suspension.hpp"
 #include "game/transmission.hpp"
 #include "game/vitals.hpp"
+#include <optional>
 namespace tm3 {
 struct Driver {
     vec3 position{}, up{0, 1, 0};
@@ -24,6 +25,8 @@ struct Driver {
     Inventory inventory;
     float iconAngle = 0;
     Vitals vitals;
+    std::optional<vec3> fatalImpact;
+    vec3 pivot(const Scene&) const;
     int turboDelay = -1;
     int invisible = 0, frozen = 0, burning = 0, gunDelay = 0;
     bool rightSide = false, triggerHeld = false;
