@@ -19,18 +19,22 @@ struct Footprint {
 void separate(const Scene& scene, Driver& car, vec3 motion) {
     vec3 start = car.position + vec3(0, 40, 0);
     auto hit = trace(scene, start, start + motion);
-    if (hit.found) {
-        if (hit.normal.y >= .5f)
-            motion.y -= glm::dot(motion, hit.normal) * (1 - hit.fraction) / hit.normal.y;
-        else
-            motion *= hit.fraction;
-    }
-    // Recheck after lifting over a bank. Its crest can meet a wall at
-    // the same point. Leave room for rounding on the next contact.
+    if (hit.found && hit.normal.y >= .5f)
+        motion.y -= glm::dot(motion, hit.normal) * (1 - hit.fraction) / hit.normal.y;
+    // Check the upper chassis after lifting over the bank. Keep the lower
+    // barrier hit too, since an endpoint on the plane can round through it.
     auto pivot = car.position + vec3(0, 80, 0);
     auto barrier = trace(scene, pivot, pivot + motion, Trace::Barrier);
-    if (barrier.found)
-        motion = motion * barrier.fraction + barrier.normal * 8.f;
+    if (hit.found && hit.normal.y < .5f && hit.fraction <= barrier.fraction)
+        barrier = hit;
+    if (barrier.found) {
+        // Leave clearance along the incoming path. Stepping out along the
+        // normal can push the vehicle through the other wall in a corner.
+        float approach = -glm::dot(motion, barrier.normal);
+        if (barrier.fraction * approach <= 8.f)
+            return;
+        motion *= barrier.fraction - 8.f / approach;
+    }
     car.position += motion;
 }
 int impactDamage(const DriveSettings& source, const DriveSettings& target, int travel) {

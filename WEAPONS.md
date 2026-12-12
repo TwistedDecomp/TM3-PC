@@ -9,15 +9,15 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Item | Ammo | Implementation and checks | Open differences |
 | --- | --- | --- | --- |
 | Machine guns | Unlimited | Alternating CAR mounts, four-tick cadence, line gradient, 10 vehicle and 20 scenery damage. Unit, sign, rendered and match checks | Edge intersections, line width and sound mixing |
-| Fire | 2 / 10 | 300 direct damage, light tracking, yellow trail and recoil | Fixed-point steering |
-| Homing | 0 / 10 | 400 direct damage, stronger tracking and purple trail | Close turns and target loss |
+| Fire | 2 / 10 | 300 direct damage, Q12 steering, yellow trail and recoil | Moving launcher velocity |
+| Homing | 0 / 10 | 400 direct damage, Q12 steering, target loss and purple trail | Close turns |
 | Power | 0 / 5 | 800 direct damage, unguided, terrain occlusion and automatic cycling | Contact impulse |
 | Freeze | 0 / 10 | 200 direct damage, three seconds frozen, brake and crossed sprites | Ice blending and sound |
 | Napalm | 1 / 10 | 600 direct damage and contact burn. Ground hits leave three fires and a fast ring | Placement on uneven terrain |
 | Remote | 0 / 5 | Road placement behind car, second press or enemy contact, area damage including owner | Scenery rays and falloff |
 | Ricochet | 0 / 3 | 400 direct damage, falling and reflecting ball, lift and owner grace period | Multiple faces in one tick |
-| Speed | 0 / 30 | 80 direct damage, short cooldown, weak tracking and short trail | Fixed-point steering |
-| Rain | 0 / 10 | See below. Unit, disc and rendered checks | Contact points, shadow, fixed-point rounding |
+| Speed | 0 / 30 | 80 direct damage, short cooldown, Q12 steering and short trail | Moving launcher velocity |
+| Rain | 0 / 10 | See below. Unit, disc and rendered checks | Contact points and shadow |
 | Mortar | 0 / 10 | 500 direct damage, delayed lateral tracking, high arc and slow ring | Falloff and lift |
 | Radar | 0 / 10 | Tokyo dish tracking, beam and impact tested | Compare angle rounding and tint |
 | Eye | 0 / 10 | Egypt marker, second press, ignition and shock wave tested | Ground placement on slopes |
@@ -27,6 +27,10 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 `tests/standard.cpp` checks the nine other standard items individually on synthetic terrain. It covers direct hits, cooldowns, steering, status changes, wall reflection, blast growth and contact triggers. Launch frames for all ten inventory items were inspected in Hollywood using a local test harness with the selected slot stocked. Napalm and Mortar impacts were also inspected. Each slot and the machine guns have a dedicated full Hollywood round in `tm3_arsenal`.
 
 Slot 14 is a dummy entry in the reference. Slot 15 dispatches to the current vehicle. The Rev 1 command table in `vehicle_drive_settings.c` contains jump, freeze, rear attack and invisibility. No separate shield or mine command appears there. Remote is a separate inventory item.
+
+### Projectile flight
+
+`tests/standard.cpp` checks the first steering correction on a stationary target 1600 units to the right and 3000 ahead. Fire, Homing and Speed acquire lateral velocities of 448, 936 and 148. Power stays straight. Homing stops correcting when the target dies. Napalm and Mortar rotate one tick before velocity changes. The PC still derives the lateral axis from the projectile heading. Spread angles use the PC random stream.
 
 ### Player targeting
 
@@ -73,6 +77,8 @@ See the [control table](README.md#special-energy-commands) for inputs and costs.
 `projectile_init.c` offsets the center mount's direction upward by 1600 in Q12. `steering_projectile.c` levels it each tick. Homing Rain is a cheat in `vehicle_weapons.c`. A second press, direct hit or expiry splits the missile. The first press arms it, and the split spends one round. A direct hit deals 200 damage.
 
 `projectile_fan.c` sends out six moving effects. `updateMovingEffect` in `entity_render.c` and the collision callback table distinguish these from direct hits. They damage scenery on contact and leave fire for eight seconds. Contact refreshes four seconds of burning. Turbo extinguishes it. The PC uses oriented bounds for contact and averages the eight impulses through the simplified chassis.
+
+For a level stationary car, the first 30 Hz step adds 73 units of height and 186 units of forward travel. After ten ticks the missile has climbed 392 units and traveled 1947 units forward. These are calculated reference values. A console capture is still pending.
 
 `tests/rain.cpp` checks the first and tenth console steps, steering, held fire, manual split, all six landings, ignition, damage, extinguishing, cleanup, direct hits, timeout and rear launch. Hollywood inspection used Warthog, a second press after 20 PC steps, and chase and side views to check climb, trail, split, falling effects and fire.
 

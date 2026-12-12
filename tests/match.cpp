@@ -81,6 +81,28 @@ void testMatch() {
     low = high = Driver{};
     high.position = {5, 5, 0};
     expect(resolveImpact(bank, low, high, false) && high.position.x < 80, "ram stops before crest wall");
+    // The normal of an angled barrier can point through its neighbor.
+    // A ram toward the corner must leave the car inside both faces.
+    Scene corner;
+    corner.models = bank.models;
+    corner.models.front().vehicle.halfTrack = 65;
+    corner.models.front().vehicle.halfLength = 150;
+    corner.collision.push_back({glm::normalize(vec3(4, 0, -1)),
+                                {{{0, 60, 0}, {0, 500, 0}, {100, 500, 400}, {100, 60, 400}}},
+                                4});
+    corner.collision.push_back({{0, 0, 1}, {{{0, 60, 0}, {400, 60, 0}, {400, 500, 0}, {0, 500, 0}}}, 4});
+    low = high = Driver{};
+    low.position = {5, 0, 1};
+    high.position = {15, 0, 1};
+    expect(resolveImpact(corner, low, high, false) && low.position.z > 0 &&
+               low.position.x > low.position.z * .25f,
+           "ram clearance respects adjacent wall");
+    low.position = {.4f, 30, 1};
+    low.yaw = 2.1f;
+    low.velocity = {-20, 0, -79};
+    low.step(corner, {});
+    expect(low.position.z > 0 && low.position.x > low.position.z * .25f,
+           "chassis center cannot pass through a corner straddled by both bumpers");
     {
         Match probe(s);
         auto& cpu = probe.drivers[1].inventory;

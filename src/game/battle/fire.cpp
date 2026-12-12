@@ -27,7 +27,7 @@ void Combat::burstAndTriangles(const Scene& s, vec3 p) {
     }
 }
 void Combat::updateDrop(Scene& s, Shot& shot) {
-    auto end = shot.position + flightStep(shot.velocity);
+    auto end = shot.position + bulletStep(shot.velocity);
     auto hit = trace(s, shot.position, end);
     ++shot.age;
     if (!(shot.age & 1))

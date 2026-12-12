@@ -38,6 +38,9 @@ vec3 moveBody(const Scene& scene, const DriveSettings& car, vec3 origin, vec3 he
         };
         for (float h : {height * 0.35f, height}) {
             auto center = origin + vertical * h;
+            // At a narrow corner the bumper may already span both walls.
+            // Sweep the center as well so it cannot slip between the faces.
+            consider(center, center);
             for (int x : {-1, 1})
                 for (int z : {-1, 1}) {
                     auto corner = center + right * (x * car.halfTrack) + heading * (z * car.halfLength);

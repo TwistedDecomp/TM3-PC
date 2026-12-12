@@ -18,7 +18,8 @@ struct Trail {
 struct Shot {
     vec3 position, velocity, color;
     int owner, target, slot, age, duration, damage;
-    float turn, impulse;
+    int turn;
+    float impulse;
     int variant;
     float speed = 0;
     vec3 heading{};

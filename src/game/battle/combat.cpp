@@ -208,7 +208,7 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
             }
             continue;
         }
-        vec3 motion = flightStep(v);
+        vec3 motion = bulletStep(v);
         auto hit = (shot.variant == 15 || shot.variant == 16) ? Hit{} : trace(s, p, p + motion);
         float fraction = hit.fraction;
         int victim = -1;

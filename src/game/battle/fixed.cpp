@@ -2,8 +2,14 @@
 #include <bit>
 #include <cmath>
 #include <cstdint>
+#include <numbers>
 
 namespace tm3 {
+glm::ivec2 cosSinQ12(int angle) {
+    double radians = angle * (2 * std::numbers::pi / 4096);
+    return {int(std::round(std::cos(radians) * 4096)), int(std::round(std::sin(radians) * 4096))};
+}
+
 glm::ivec3 normalizeQ12(glm::ivec3 v) {
     // norm_register_core.c squares the three signed low halfwords, then
     // aligns the leading pair of bits to put the mantissa in [64, 255].

@@ -37,11 +37,11 @@ void testRain() {
     step(true);
     expect(car.velocity.z > 0 && combat.sounds.front().pitch == 880, "Rain launch and recoil");
     step(true);
-    expect(combat.shots[0].position == vec3(0, 147, -326), "Rain mount and first console step");
+    expect(combat.shots[0].position == vec3(0, 148, -326), "Rain mount and first console step");
     for (int i = 2; i < 20; i++)
         step(true);
     auto shot = combat.shots.front();
-    expect(shot.position == vec3(0, 458, -2086) && std::abs(shot.velocity.y - 404) < 2 &&
+    expect(shot.position == vec3(0, 467, -2087) && shot.velocity == vec3(0, 419, -5991) &&
                shot.target == -1 && combat.particles.size() == 10,
            "Rain climbs and levels without homing");
     expect(car.inventory.cooldown() == 60 && car.inventory.ammo[Rain] == 2,

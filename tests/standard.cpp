@@ -64,8 +64,13 @@ void testStandard() {
         return c.shots.at(0).velocity.x;
     };
     float weak = tracking(Fire), strong = tracking(Homing);
-    expect(strong > weak && weak > tracking(Speed) && tracking(Speed) > 0 && tracking(Power) == 0,
-           "per-weapon steering");
+    expect(weak == 448 && strong == 936 && tracking(Speed) == 148 && tracking(Power) == 0,
+           "first Q12 turn per weapon");
+    tracking(Homing);
+    auto velocity = c.shots.at(0).velocity;
+    target.vitals.health = 0;
+    advance(4);
+    expect(c.shots.at(0).velocity == velocity, "lost target stops guidance");
     for (auto slot : {Napalm, Mortar}) {
         expect(tracking(slot) == 0 && c.shots.at(0).heading.x > 0, "delayed lateral tracking");
         advance(2);

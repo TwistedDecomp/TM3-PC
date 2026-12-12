@@ -1,5 +1,6 @@
 #include "game/battle/projectiles.hpp"
 #include "game/battle/combat.hpp"
+#include "game/battle/fixed.hpp"
 #include <algorithm>
 #include <limits>
 #include <stdexcept>
@@ -41,19 +42,22 @@ void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant
     auto start = mountPosition(car, d, mount) + d.up * height;
     auto forward = d.aimAxis(rear);
     auto& def = projectile(variant);
-    auto axis = glm::normalize(forward + d.up * (def.rise / 4096.f));
+    auto offset = scaleQ12(consoleVector(d.up * 4096.f), def.rise);
+    auto direction = normalizeQ12(consoleVector(forward * 4096.f) + offset);
+    auto axis = worldVector(direction) / 4096.f;
     auto tint = def.tint / 255.f;
     if (variant == 14 && mount != Mount::Center)
         tint = mount == Mount::Left ? vec3(1, 0, 0) : vec3(0, 0, 1);
     int duration = def.lifetime ? 2 * (def.lifetime + 1) : std::numeric_limits<int>::max();
     if (variant == 7 || variant == 16)
         target = -1;
-    float speed = std::max(1.f, def.speed + glm::dot(d.velocity, axis));
-    auto& shot = combat.shots.emplace_back(Shot{start, axis * speed, tint, int(d.model), target, slot, 0,
-                                                duration, def.damage, def.turn / 4096.f,
-                                                float(def.impulse), variant});
+    int speed = std::max(1, def.speed + dotQ12(consoleVector(d.velocity), direction));
+    auto velocity = worldVector(scaleQ12(direction, speed));
+    auto& shot =
+        combat.shots.emplace_back(Shot{start, velocity, tint, int(d.model), target, slot, 0, duration,
+                                       def.damage, def.turn, float(def.impulse), variant});
     shot.speed = speed;
-    shot.heading = axis;
+    shot.heading = worldVector(normalizeQ12(direction)) / 4096.f;
     if (def.trailWidth) {
         shot.trail.width = def.trailWidth;
         shot.trail.color = tint;

@@ -1,7 +1,6 @@
 #include "game/battle/combat.hpp"
+#include "game/battle/fixed.hpp"
 #include <algorithm>
-#include <cmath>
-#include <numbers>
 namespace tm3 {
 bool Combat::active(int owner, int slot) const {
     return std::any_of(shots.begin(), shots.end(), [&](auto& shot) {
@@ -28,11 +27,12 @@ void Combat::detonate(Scene& s, std::span<Driver> drivers) {
             sounds.push_back({0, 1000, p});
             // spawnProjectileFan uses the forward projection and a truncated
             // angle step of 682 in a 4096-unit turn. PSX +Z maps to PC -Z.
-            auto forward = glm::normalize(shot.velocity);
-            auto base = glm::round(forward * std::trunc(glm::dot(shot.velocity, forward) / 8));
+            auto forward = consoleVector(shot.heading * 4096.f);
+            int projection = dotQ12(consoleVector(shot.velocity), forward);
+            auto base = scaleQ12(forward, projection / 8);
             for (int i = 1; i <= 6; i++) {
-                float a = (i * (4096 / 6)) * (2 * std::numbers::pi_v<float> / 4096);
-                vec3 v = base + glm::round(vec3(std::cos(a) * 768, 1536, -std::sin(a) * 768));
+                auto radial = cosSinQ12(i * (4096 / 6)) * 768;
+                vec3 v = worldVector(base + glm::ivec3(roundQ12(radial.x), -1536, roundQ12(radial.y)));
                 fan.push_back({p, v, {1, 1, 1}, shot.owner, -1, Rain, 0, 240, 0, 0, 0, -5});
             }
         } else {

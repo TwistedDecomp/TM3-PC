@@ -39,7 +39,7 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera
         auto direction = unit(shot.velocity, vec3(0, 0, -1));
         auto side = unit(glm::cross(direction, camera.eye - shot.position), right);
         // drawProjectedLine spans one console frame and fades red to yellow.
-        auto step = flightStep(shot.velocity);
+        auto step = bulletStep(shot.velocity);
         float width = std::max(1.f, glm::distance(camera.eye, shot.position) / 430);
         for (auto corner : {0, 1, 2, 1, 3, 2}) {
             bool head = corner & 1;

@@ -1,9 +1,9 @@
 #include "game/battle/flight.hpp"
 #include "game/battle/combat.hpp"
+#include "game/battle/fixed.hpp"
 #include "game/battle/projectiles.hpp"
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 namespace tm3 {
 vec3 mountPosition(const CarModel& car, const Driver& driver, Mount mount) {
     auto right = glm::normalize(glm::cross(driver.forward(), driver.up));
@@ -19,20 +19,12 @@ void contactImpulse(const CarModel& car, Driver& driver, vec3 impulse) {
     driver.velocity += impulse * (scale * (0x2222 / 262144.f));
 }
 
-vec3 flightStep(vec3 velocity) {
-    // advanceBulletFlight uses a rounded Q12 displacement every console tick.
-    // Split it evenly across two PC steps without adding a second rounding.
-    return glm::floor(velocity * (136.f / 4096) + .5f) * .5f;
-}
+vec3 flightStep(vec3 velocity) { return glm::floor(velocity * (136.f / 4096) + .5f) * .5f; }
 
-void levelRain(Shot& shot) {
-    // updateSteeringProjectile corrects toward the missile's own horizontal axis.
-    auto velocity = shot.velocity;
-    auto flat = vec3(velocity.x, 0, velocity.z);
-    if (glm::dot(flat, flat) < .001f)
-        return;
-    auto direction = glm::normalize(velocity) + glm::normalize(flat) * (0x300 / 4096.f);
-    shot.velocity = glm::normalize(direction) * glm::length(velocity);
+vec3 bulletStep(vec3 velocity) {
+    // advanceBulletFlight and updateMovingEffect use GPL12. Split the
+    // integer displacement between PC frames only after the signed shift.
+    return worldVector(scaleQ12(consoleVector(velocity), 136)) * .5f;
 }
 
 void Trail::sample(vec3 p, vec3 heading, int age) {
@@ -56,44 +48,48 @@ void Combat::steer(const Scene& s, Shot& shot, std::span<Driver> cars) {
     auto& axis = shot.heading;
     auto pos = shot.position;
     int age = shot.age / 2 - 1;
-    bool tracking = shot.target >= 0 && cars[shot.target].vitals.alive();
-    vec3 delta{};
-    if (tracking) {
-        auto& target = cars[shot.target];
-        delta = target.pivot(s) - pos;
-        tracking = glm::length(delta) > 1.f;
-    }
     if (shot.variant == 5) {
         v.y -= 512;
         return;
     }
-    if (shot.variant == 7) {
-        levelRain(shot);
-        axis = glm::normalize(v);
-    } else if (shot.variant == 4 || shot.variant == 8 || shot.variant == 17) {
-        // updateLateralTrackingProjectile stores the old forward column in
-        // velocity, then rotates the model toward the next correction.
-        v = axis * shot.speed;
-        auto right = glm::cross(axis, vec3(0, 1, 0));
-        if (glm::length(right) > .001f)
-            right = glm::normalize(right);
-        float correction =
-            tracking ? std::clamp(glm::dot(delta, right), -float(def.turn), float(def.turn)) : 0;
-        axis = glm::normalize(axis + (right * correction - vec3(0, 222, 0)) / 4096.f);
+    bool tracking = shot.target >= 0 && cars[shot.target].vitals.alive();
+    glm::ivec3 delta{};
+    if (tracking)
+        delta = consoleVector(cars[shot.target].pivot(s)) - consoleVector(pos);
+    auto forward = consoleVector(axis * 4096.f);
+    if (shot.variant == 4 || shot.variant == 8 || shot.variant == 17) {
+        // Lateral tracking moves along the previous matrix column. The
+        // corrected column controls velocity on the following console tick.
+        v = worldVector(scaleQ12(forward, int(shot.speed)));
+        auto right = normalizeQ12({forward.z, 0, -forward.x});
+        int offset = (delta.x * right.x + delta.z * right.z) >> 12;
+        auto correction = scaleQ12(right, std::clamp(offset, -shot.turn, shot.turn));
+        correction.y += 222;
+        axis = worldVector(normalizeQ12(normalizeQ12(forward + correction))) / 4096.f;
         spawnParticle(s, pos, 128, 5, {0, 400, 0});
-    } else if (tracking && def.turn) {
-        auto desired = glm::normalize(delta);
-        int spread = def.spread - age * 2;
-        if (spread > 0) {
-            spreadSeed = spreadSeed * 0x41c64e6du + 0x3039u;
-            int angle = spread + int(spreadSeed >> 16 & 32767) % spread;
-            float a = (angle & 1 ? -angle : angle) * (2 * std::numbers::pi_v<float> / 4096);
-            desired = {desired.x * std::cos(a) - desired.z * std::sin(a), desired.y,
-                       desired.z * std::cos(a) + desired.x * std::sin(a)};
+    } else if (shot.variant == 7 || (tracking && shot.turn)) {
+        auto heading = normalizeQ12(consoleVector(v));
+        glm::ivec3 correction;
+        if (shot.variant == 7) {
+            // Rain levels against its own horizontal axis, independent of lock.
+            correction = scaleQ12(normalizeQ12({forward.x, 0, forward.z}), 0x300);
+        } else {
+            auto desired = normalizeQ12(delta);
+            int spread = def.spread - age * 2;
+            if (spread > 0) {
+                spreadSeed = spreadSeed * 0x41c64e6du + 0x3039u;
+                int angle = spread + int(spreadSeed >> 16 & 32767) % spread;
+                auto cs = cosSinQ12(angle & 1 ? -angle : angle);
+                desired = {roundQ12(desired.x * cs.x - desired.z * cs.y), desired.y,
+                           roundQ12(desired.x * cs.y + desired.z * cs.x)};
+            }
+            int strength = def.fullTurn ? 4096 : std::max(0, dotQ12(heading, desired));
+            correction = scaleQ12(desired, roundQ12(shot.turn * strength));
         }
-        float strength = def.fullTurn ? 1.f : std::max(0.f, glm::dot(axis, desired));
-        axis = glm::normalize(axis + desired * (shot.turn * strength));
-        v = axis * shot.speed;
+        auto velocity = scaleQ12(normalizeQ12(heading + correction), int(shot.speed));
+        v = worldVector(velocity);
+        // updateEffectFacing normalizes velocity and then rebuilds the basis.
+        axis = worldVector(normalizeQ12(normalizeQ12(velocity))) / 4096.f;
     }
     if (shot.variant == 7 || shot.variant == 23)
         spawnParticle(s, pos, 128, 2, {v.x / 4, 256, v.z / 4});
