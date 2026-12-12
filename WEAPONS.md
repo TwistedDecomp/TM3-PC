@@ -122,18 +122,32 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Axel | Textured shock ring follows the launch orientation and inherits forward motion in integer steps. Growth, single hit, lift and owner immunity tested | Ground alignment and clipping |
 | Club Kid | Ground placement, rotating TER model, pull, pitch ramp and final shock wave | Suspended cars, impulse distribution and sound balance |
 | Firestarter | 32 flame emissions, forward speed, ignition and growing paired sprites | Contact bounds and timing on slopes |
-| Flower Power | Spinning flower model | Tracking and contact |
-| Mr. Grimm | Unguided skull | Impact |
+| Flower Power | Spinning flower and 340 damage tested | Tracking against moving targets |
+| Mr. Grimm | Unguided skull and 1000 damage tested | Console burst scale |
 | Hammerhead | Forward and reverse launch, closing travel, physical contact and once per target tested | Eight-contact impulse distribution |
 | Minion | Raised Freeze and three missiles. Sloped and rear launch positions tested | Spread and tracking |
 | Outlaw | Multiple ribbons, wall penetration, range cutoff, repeated damage and initial lift tested | Loop balance and visual alignment |
-| Roadkill | Tumbling projectile with blast ring and corrected launch pitch | Contact effects |
+| Roadkill | Tumbling projectile, pitch, direct contact and blast ring tested | Compare ring falloff on slopes |
 | Spectre | Direct hit beyond wall tested | Tracking and impact effect |
 | Sweet Tooth | Alternating CAR parts, manual burst, wall traversal, delayed contact and expiry tested | Compare launch pose and blending on console |
 | Thumper | 15 expanding waves, three textures, repeated contact and push | Console blending and clipping |
 | Warthog | Three mounts with red, white and blue trails. Volley and age damage tested | Spread and individual steering |
 | Darkside | Freeze plus forward stream. Center mount and combined status tested | Spacing on slopes |
 | Primeval | Three projectiles from unmodified mounts | Separation and target tracking |
+
+### Hollywood impact checks
+
+A local harness used the disc's Hollywood models and placed a stationary opponent 1100 units ahead. It advanced combat without moving either car. The table records observed health loss in the PC build. The test isolates the projectile and impact graphics from steering and ramming.
+
+| Special | Damage observed | Visual check |
+| --- | --- | --- |
+| Flower Power | 340 | Flower model and impact burst |
+| Mr. Grimm | 1000 | Skull and impact burst |
+| Minion | 1400 | Staggered impacts and Freeze |
+| Primeval | 1540 | Three projectiles and overlapping bursts |
+| Spectre | 400 | Green trail and impact burst |
+
+Roadkill’s projectile passed over a stationary target at 1500 units. At 3450 units, the ground impact produced a ring that dealt 319 damage in this setup. The separate point-blank test in `tests/specials.cpp` checks 700 direct damage before the ring expands.
 
 ### Volley positions
 
