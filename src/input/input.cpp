@@ -24,6 +24,30 @@ void Pad::refresh() {
 
 bool Pad::active(SDL_JoystickID id) const { return pad && SDL_GetGamepadID(pad) == id; }
 
+Action Pad::action(const SDL_Event& event) const {
+    constexpr struct {
+        SDL_Scancode key;
+        SDL_GamepadButton button;
+        Action action;
+    } bindings[] = {
+        {SDL_SCANCODE_ESCAPE, SDL_GAMEPAD_BUTTON_BACK, Action::Quit},
+        {SDL_SCANCODE_F11, SDL_GAMEPAD_BUTTON_INVALID, Action::Fullscreen},
+        {SDL_SCANCODE_R, SDL_GAMEPAD_BUTTON_START, Action::Respawn},
+        {SDL_SCANCODE_V, SDL_GAMEPAD_BUTTON_DPAD_UP, Action::Camera},
+        {SDL_SCANCODE_Q, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, Action::PreviousWorld},
+        {SDL_SCANCODE_E, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, Action::NextWorld},
+        {SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_NORTH, Action::NextCar},
+    };
+    bool key = event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat;
+    bool button = event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && active(event.gbutton.which);
+    for (auto binding : bindings) {
+        if ((key && event.key.scancode == binding.key) ||
+            (button && event.gbutton.button == binding.button))
+            return binding.action;
+    }
+    return Action::None;
+}
+
 Controls Pad::read(const bool* keys) const {
     auto key = [&](SDL_Scancode k) { return keys && keys[k]; };
     auto button = [&](SDL_GamepadButton b) { return pad && SDL_GetGamepadButton(pad, b); };
@@ -39,8 +63,12 @@ Controls Pad::read(const bool* keys) const {
         steer = (right - left) * 16;
     bool go = key(SDL_SCANCODE_W) || key(SDL_SCANCODE_UP) || button(SDL_GAMEPAD_BUTTON_SOUTH);
     bool back = key(SDL_SCANCODE_S) || key(SDL_SCANCODE_DOWN) || button(SDL_GAMEPAD_BUTTON_EAST);
-    return {steer, go ? 15 : trigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER),
+    return {steer,
+            go ? 15 : trigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER),
             back ? 15 : trigger(SDL_GAMEPAD_AXIS_LEFT_TRIGGER),
-            key(SDL_SCANCODE_SPACE) || button(SDL_GAMEPAD_BUTTON_WEST)};
+            key(SDL_SCANCODE_SPACE) || button(SDL_GAMEPAD_BUTTON_WEST),
+            key(SDL_SCANCODE_B) || button(SDL_GAMEPAD_BUTTON_RIGHT_STICK),
+            key(SDL_SCANCODE_LSHIFT) || key(SDL_SCANCODE_RSHIFT) ||
+                button(SDL_GAMEPAD_BUTTON_LEFT_STICK)};
 }
 } // namespace tm3

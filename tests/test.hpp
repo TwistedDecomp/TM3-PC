@@ -1,0 +1,12 @@
+#pragma once
+#include <stdexcept>
+inline void expect(bool ok, const char* why) {
+    if (!ok)
+        throw std::runtime_error(why);
+}
+void testDrive();
+void testCamera();
+void testTurbo();
+void testInput();
+void testMalformed();
+void testSound();

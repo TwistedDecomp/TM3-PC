@@ -1,14 +1,12 @@
 #include "app/run.hpp"
+#include "audio/effects.hpp"
 #include "audio/music.hpp"
 #include "input/input.hpp"
 #include "render/renderer.hpp"
 #include <algorithm>
-#include <cmath>
-#include <cstdlib>
-#include <iostream>
 #include <memory>
 #include <stdexcept>
-#include <string_view>
+#include <string>
 
 namespace tm3 {
 class Window {
@@ -34,24 +32,34 @@ class Window {
     ~Window() { SDL_GL_DestroyContext(context); }
 };
 
-void run(Disc& disc, size_t world, size_t car, bool smoke, bool audio) {
+void run(Disc& disc, size_t world, size_t car, RunOptions options) {
+    bool smoke = options.smoke;
     Window window(smoke);
     auto win = window.handle.get();
     Renderer renderer;
     Pad pad;
     pad.refresh();
     Driver driver;
+    Camera camera;
     Scene scene;
+    Pickups pickups(scene);
     Music music;
+    Effects effects;
+    if (options.effects)
+        effects.init(disc);
     size_t currentWorld = worlds.size();
     auto load = [&]() {
         scene = loadScene(disc, world, car);
         renderer.upload(scene);
-        if (audio && currentWorld != world) {
+        effects.select(scene.vehicle.sound);
+        pickups = Pickups(scene);
+        if (options.music && currentWorld != world) {
             music.play(disc, world);
             currentWorld = world;
         }
         driver.reset(scene, 0);
+        camera.reset();
+        camera.update(scene, driver, false);
         std::string title = std::string("TM3-PC | ") + worlds[world] + " | " + cars[car];
         SDL_SetWindowTitle(win, title.c_str());
     };
@@ -70,27 +78,35 @@ void run(Disc& disc, size_t world, size_t car, bool smoke, bool audio) {
                 paused = true;
             if (e.type == SDL_EVENT_WINDOW_FOCUS_GAINED)
                 paused = false;
-            bool key = e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat;
-            bool button = e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && pad.active(e.gbutton.which);
-            if (!key && !button)
-                continue;
-            auto k = key ? e.key.scancode : SDL_SCANCODE_UNKNOWN;
-            int b = button ? e.gbutton.button : -1;
-            if (k == SDL_SCANCODE_ESCAPE || b == SDL_GAMEPAD_BUTTON_BACK)
+            switch (pad.action(e)) {
+            case Action::Quit:
                 return;
-            if (k == SDL_SCANCODE_F11)
+            case Action::Fullscreen:
                 SDL_SetWindowFullscreen(win, !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN));
-            if (k == SDL_SCANCODE_R || b == SDL_GAMEPAD_BUTTON_START)
+                break;
+            case Action::Respawn:
                 driver.reset(scene, driver.spawn + 1);
-            bool prev = k == SDL_SCANCODE_Q || b == SDL_GAMEPAD_BUTTON_LEFT_SHOULDER;
-            bool next = k == SDL_SCANCODE_E || b == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER;
-            if (prev || next) {
-                world = (world + worlds.size() + (next ? 1 : -1)) % worlds.size();
+                camera.reset();
+                camera.update(scene, driver, false);
+                break;
+            case Action::Camera:
+                camera.cycle();
+                camera.update(scene, driver, false);
+                break;
+            case Action::PreviousWorld:
+                world = (world + worlds.size() - 1) % worlds.size();
                 load();
-            }
-            if (k == SDL_SCANCODE_C || b == SDL_GAMEPAD_BUTTON_NORTH) {
+                break;
+            case Action::NextWorld:
+                world = (world + 1) % worlds.size();
+                load();
+                break;
+            case Action::NextCar:
                 car = (car + 1) % cars.size();
                 load();
+                break;
+            case Action::None:
+                break;
             }
         }
         int w, h;
@@ -102,6 +118,7 @@ void run(Disc& disc, size_t world, size_t car, bool smoke, bool audio) {
         if (smoke && (w <= 0 || h <= 0))
             throw std::runtime_error("No drawable framebuffer");
         if (!smoke && (paused || !w || !h)) {
+            effects.update(driver.transmission.shiftInput, true);
             SDL_Delay(32);
             continue;
         }
@@ -109,11 +126,21 @@ void run(Disc& disc, size_t world, size_t car, bool smoke, bool audio) {
         elapsed += delta;
         while (elapsed >= Driver::dt) {
             driver.step(scene, controls);
+            if (pickups.step(scene, driver))
+                effects.collect();
+            camera.update(scene, driver, controls.lookBack);
             elapsed -= Driver::dt;
         }
-        renderer.draw(scene, driver, w, h);
+        effects.update(driver.transmission.shiftInput, false);
+        renderer.draw(scene, driver, camera, pickups, w, h);
         if (smoke) {
             renderer.checkFrame(w, h);
+            for (int i = 0; i < 4; i++) {
+                camera.cycle();
+                camera.update(scene, driver, i == 3);
+                renderer.draw(scene, driver, camera, pickups, w, h);
+                renderer.checkFrame(w, h);
+            }
             if (music.playing())
                 SDL_Log("CD audio stream active");
             return;

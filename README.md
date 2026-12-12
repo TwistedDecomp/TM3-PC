@@ -2,9 +2,11 @@
 
 A Linux-first native PC port of *Twisted Metal III*, based on the work in [TM3Decomp](https://github.com/TwistedDecomp/TM3Decomp). The goal is to run the original game on modern computers. This repository contains source code only.
 
-**Current milestone — single-car driving preview.** Start in Hollywood with Warthog, drive with a keyboard or an SDL3 gamepad, and switch between 16 cars and 11 world files. The renderer draws the disc's textured terrain, backgrounds and vehicle models using OpenGL. With a split-track CUE, the preview can play the original CD music.
+**Single-car driving preview.** Start in Hollywood with Warthog, drive with a keyboard or SDL3 gamepad, and switch between 16 cars and 11 world files. OpenGL draws the original textured terrain, backgrounds, vehicles and dashboard. You can cycle between three chase distances and an in-car view, or hold look-back to check behind you.
 
-The preview starts directly in an arena. Menus, opponents, combat, pickups, destructible scenery, sound effects, movies, saves and multiplayer remain unported. Steering, torque, map lighting and collision use data and calculations from the original game. The driving model, chase camera and shadows are provisional. Expect differences on slopes and near walls, occasional clipping, and missing animated objects.
+The automatic transmission uses each car's four forward gear ratios and changes engine pitch as you drive. The dashboard shows speed and turbo charge. Turbo starts at 99 and lasts about seven seconds at full use. Drive through a spinning turbo pickup to refill it. Pickups tied to destructible scenery remain hidden.
+
+The preview starts directly in an arena. Menus, opponents, combat, damage, other pickup types, destructible scenery, movies, saves and multiplayer remain unported. Health stays full. Suspension, tire grip, collision, camera movement and shadows are approximate. Expect differences on slopes and near walls, occasional clipping and missing animated objects.
 
 ## Build on Linux
 
@@ -37,7 +39,9 @@ export TM3_DATA="$HOME/Games/TM3/Twisted Metal III (v1.1).cue"
 ./build/tm3
 ```
 
-Track 01 contains the game data. The music player uses the separate audio BIN files for tracks 02 through 10 when available. Pass `--no-music` to disable playback. If music is missing, check that the CUE lists each audio track in its own file and that capitalization matches on Linux.
+Track 01 contains the game data. The music player uses the separate audio BIN files for tracks 02 through 10 when available. Pass `--no-music` to disable CD music. If music is missing, check that the CUE lists each audio track in its own file and that capitalization matches on Linux.
+
+Engine and turbo pickup sounds come from `TM3.VAB` on the data track. Pass `--no-sfx` to disable them. If you use an extracted folder without this file, the game runs without these sounds.
 
 You can also use `--data` to supply a path for a single run. It overrides `TM3_DATA`. These alternatives work without CD music.
 
@@ -50,6 +54,7 @@ You can also use `--data` to supply a path for a single run. It overrides `TM3_D
 ```text
 TM3/
   SCUS_942.49
+  TM3.VAB     optional, for engine and pickup sounds
   CARS/       all 16 .CAR files
   WORLDS/     all 11 .TER files and their matching .IMG files
 ```
@@ -72,6 +77,9 @@ The first available SDL gamepad is active. You can connect or disconnect it whil
 | Accelerate | W or up | Right trigger or south (A) |
 | Reverse | S or down | Left trigger or east (B) |
 | Brake | Space | West (X) |
+| Turbo | Hold Shift | Hold left stick click |
+| Cycle camera | V | D-pad up |
+| Look back | Hold B | Hold right stick click |
 | Move to the next spawn | R | Start |
 | Previous / next world | Q / E | Left / right bumper |
 | Next car | C | North (Y) |
@@ -85,13 +93,13 @@ ctest --test-dir build --output-on-failure
 ./build/tm3 --smoke-test
 ```
 
-The unit tests use synthetic collision geometry and an SDL virtual controller. CTest skips the media check unless you set `TM3_DATA`. The media check loads every world and car, tests spawn points and steps the driving simulation without a display. The smoke test needs game data and an OpenGL context. It renders one hidden frame and checks for errors and a nonuniform image. On a headless Mesa system, try
+The unit tests use synthetic game data and an SDL virtual controller. CTest skips the media check unless you set `TM3_DATA`. The media check (`--check`) loads every world and car, checks spawn points, camera views, shifting, turbo refills and available engine sounds without opening a window. The smoke test needs game data and an OpenGL context. It renders all four views and look-back in a hidden window, checking each frame for errors and a nonuniform image. For a headless run, try
 
 ```sh
 SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./build/tm3 --smoke-test
 ```
 
-The native code follows [TM3Decomp revision cc15ff0](https://github.com/TwistedDecomp/TM3Decomp/tree/cc15ff05ef60174dbf9546bb3d01bd08670b6b59). Useful starting points for continuing the port are listed below.
+The application entry point, command-line options and preview loop live in `src/app/`. The native code follows [TM3Decomp revision cc15ff0](https://github.com/TwistedDecomp/TM3Decomp/tree/cc15ff05ef60174dbf9546bb3d01bd08670b6b59). Useful starting points for continuing the port are listed below.
 
 | PC source | Corresponding TM3Decomp sources |
 | --- | --- |
@@ -99,6 +107,11 @@ The native code follows [TM3Decomp revision cc15ff0](https://github.com/TwistedD
 | `src/assets/car.cpp`, `src/assets/terrain.cpp` | `src/map_rebase.c`, `include/tile_map.h`, `src/prepare_world_image_pack.c`, `src/vehicle_model.c` |
 | `src/render/renderer.cpp` | `src/draw_visible_terrain_tiles.c`, `src/vehicle_draw.c`, `src/map_shade.c` |
 | `src/game/drive.cpp`, `src/input/input.cpp` | `src/vehicle_spawn.c`, `src/intersect_segment_with_face.c`, `src/vehicle_drive_update.c`, `src/vehicle_input_update.c` |
+| `src/game/transmission.cpp` | `src/vehicle_contact_recovery.c`, `src/vehicle_contact_setup.c`, `src/wheel_friction_update.c` |
+| `src/game/camera.cpp` | `src/player_camera_update.c`, `src/update_vehicle_camera_basis.c` |
+| `src/assets/pickups.cpp`, `src/game/pickups.cpp` | `src/pickup_init.c`, `src/pickup_draw.c`, `src/handle_vehicle_pickup_contact.c`, `src/update_pickup_respawn.c` |
+| `src/render/hud.cpp` | `src/hud_frame_init.c`, `src/vehicle_hud.c` |
+| `src/assets/vab.cpp`, `src/audio/effects.cpp` | `src/vab_sample_upload.c`, `src/vehicle_frame.c` |
 | `src/audio/music.cpp` | `src/main.c`, `src/cd_audio.c` |
 
 The console sources rely on 32-bit pointers, PsyQ and MIPS instructions. The PC implementation decodes file offsets explicitly, builds GPU meshes, and uses a fixed simulation step. OpenGL is the first graphics backend.

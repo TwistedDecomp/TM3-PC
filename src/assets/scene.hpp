@@ -1,5 +1,6 @@
 #pragma once
 #include "assets/disc.hpp"
+#include "assets/vehicle.hpp"
 #include <array>
 #include <glm/glm.hpp>
 
@@ -32,9 +33,19 @@ struct Part {
     vec3 pivot;
     int kind;
 };
+struct TurboSpawn {
+    vec3 position;
+    int respawnTicks;
+};
+struct Sprite {
+    glm::vec2 uv, size;
+    uint32_t texture;
+};
 struct Scene {
     std::vector<uint16_t> vram = std::vector<uint16_t>(1024 * 512);
-    Mesh terrain, sky, car;
+    Mesh terrain, sky, car, turboModel;
+    Sprite hudPanel{}, hudDigits{}, hudSmall{};
+    std::vector<TurboSpawn> turboSpawns;
     // 64x64 cells of 4x4 packed light samples.
     std::array<uint16_t, 256 * 64> lighting{};
     int shadeAt(vec3 position) const;
@@ -43,8 +54,7 @@ struct Scene {
     std::vector<Face> collision;
     std::vector<Spawn> spawns;
     std::vector<Part> parts;
-    int32_t baseTorque{}, initialTorque{};
-    float wheelRadius{35};
+    DriveSettings vehicle;
 };
 Scene loadScene(Disc& disc, size_t world, size_t car);
 void loadTerrain(Scene&, const Bytes&);

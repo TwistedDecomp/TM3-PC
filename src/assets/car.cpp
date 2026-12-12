@@ -1,10 +1,22 @@
 #include "assets/mesh.hpp"
+#include <algorithm>
 namespace tm3 {
 void loadCar(Scene& s, const Bytes& bytes, const std::string& name) {
     File f{bytes};
     size_t settings = f.u32(0), high = f.u32(4), medium = f.u32(8);
-    s.baseTorque = int32_t(f.u32(settings + 20));
-    s.initialTorque = int32_t(f.u32(settings + 24));
+    auto& drive = s.vehicle;
+    drive.radii.fill(0);
+    drive.baseTorque = int32_t(f.u32(settings + 20));
+    drive.initialTorque = int32_t(f.u32(settings + 24));
+    drive.wheelScale = int32_t(f.u32(settings + 28));
+    drive.turboScale = f.i16(settings + 0x1a6);
+    for (size_t i = 0; i < drive.ratios.size(); i++)
+        drive.ratios[i] = f.i16(settings + 8 + 2 * i);
+    drive.sound = {f.u8(settings + 54), f.u16(settings + 50), f.i16(settings + 52), f.u16(settings + 56),
+                   f.i16(settings + 58)};
+    require(drive.initialTorque > 0 && drive.wheelScale > 0 && drive.wheelScale <= 0x100000 &&
+                drive.turboScale > 0,
+            "Invalid CAR drive settings");
     upload(s, f, f.u32(16));
     size_t list = high + f.u32(high), parts = list + 36;
     size_t np = f.u32(list), nf = f.u32(list + 4), nv = f.u32(list + 8);
@@ -35,12 +47,24 @@ void loadCar(Scene& s, const Bytes& bytes, const std::string& name) {
             }
             emit(s.car, v, code == 0x2c);
         }
-        if (kind == 0 && pivot.y > 0)
-            s.wheelRadius = pivot.y;
+        if (kind >= 0 && kind < 4) {
+            for (size_t j = 0; j < n; j++) {
+                auto point = glm::abs(f.point(points + 8 * (start + j)));
+                drive.radii[kind] = std::max({drive.radii[kind], point.y, point.z});
+            }
+        }
         if ((name == "MINION" || name == "DARKSIDE") && kind >= 4)
             kind = 2;
         s.parts.push_back({begin, s.car.size() - begin, pivot, kind});
     }
+    // Missing wheel parts borrow the other wheel on the axle, then the
+    // other axle. Axel, for example, supplies only parts 2 and 3.
+    for (int i = 0; i < 4; i++)
+        if (!drive.radii[i])
+            drive.radii[i] = drive.radii[i ^ 1];
+    for (int i = 0; i < 4; i++)
+        if (!drive.radii[i])
+            drive.radii[i] = drive.radii[i ^ 2] ? drive.radii[i ^ 2] : 22;
     require(!s.car.empty(), "Empty CAR model");
 }
 

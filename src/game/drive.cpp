@@ -29,26 +29,23 @@ void Driver::step(const Scene& s, Controls controls) {
     int angle = (controls.steer * 0x998000 + 0x20000) >> 18;
     float target = angle * (2 * std::numbers::pi_v<float> / 4096);
     steering += std::clamp(target - steering, -0.085f, 0.085f);
-    int pedal = controls.throttle - controls.reverse;
-    auto torque =
-        s.baseTorque + (((int64_t(s.initialTorque) - s.baseTorque) * std::abs(pedal) * 4 + 32) >> 6);
-    float accel = torque / 6400.f;
-    if (controls.brake || pedal == 0) {
+    float acceleration = transmission.step(s.vehicle, controls, speed);
+    if (controls.brake || (!transmission.boosting && controls.throttle == controls.reverse)) {
         float drag = dt * (controls.brake ? 7200 : 1100);
         speed -= std::clamp(speed, -drag, drag);
-    } else {
-        speed += std::copysign(accel, pedal) * dt * (speed * pedal < 0 ? 2.f : 1.f);
-    }
-    speed = std::clamp(speed, -1600.f, 4200.f);
+    } else
+        speed += acceleration * dt;
+    speed = std::clamp(speed, -2600.f, 6200.f);
     yaw += steering * std::clamp(speed / 750.f, -1.f, 1.f) * 2.25f * dt;
     float travel = speed * dt;
-    spin = std::remainder(spin - travel / s.wheelRadius, 2 * std::numbers::pi_v<float>);
+    for (int i = 0; i < 4; i++)
+        spin[i] = std::remainder(spin[i] - travel / s.vehicle.radii[i], 2 * std::numbers::pi_v<float>);
     vec3 motion = travel * forward();
     // Probe from the body to the leading bumper before moving.
     vec3 lift{0, 82, 0};
     if (travel != 0) {
         auto wall = trace(s, position + lift,
-                          position + lift + motion + std::copysign(140.f, travel) * forward());
+                          position + lift + motion + std::copysign(s.extent.z, travel) * forward());
         if (wall.found && wall.normal.y < 0.55f) {
             motion -= wall.normal * glm::dot(motion, wall.normal);
             speed *= 0.6f;

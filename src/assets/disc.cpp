@@ -121,6 +121,10 @@ void Disc::index(Entry directory, const std::string& prefix) {
     }
 }
 
+bool Disc::contains(const std::string& name) const {
+    return root.empty() ? files.contains(name) : fs::is_regular_file(root / name);
+}
+
 Bytes Disc::read(const std::string& name) {
     if (root.empty()) {
         if (auto it = files.find(name); it != files.end())

@@ -1,5 +1,6 @@
 #pragma once
 #include "assets/reader.hpp"
+#include "assets/scene.hpp"
 
 namespace tm3 {
 inline void upload(Scene& scene, File f, size_t p) {

@@ -1,5 +1,6 @@
 #pragma once
-#include "assets/scene.hpp"
+#include "assets/disc.hpp"
+#include <glm/glm.hpp>
 #include <stdexcept>
 
 namespace tm3 {
@@ -22,8 +23,8 @@ struct File {
     uint16_t u16(size_t p) const { return u8(p) | u8(p + 1) << 8; }
     int16_t i16(size_t p) const { return int16_t(u16(p)); }
     uint32_t u32(size_t p) const { return u16(p) | uint32_t(u16(p + 2)) << 16; }
-    vec3 point(size_t p) const { return vec3(i16(p), -i16(p + 2), -i16(p + 4)); }
-    vec3 rgb(size_t p) const { return vec3(u8(p), u8(p + 1), u8(p + 2)); }
+    glm::vec3 point(size_t p) const { return glm::vec3(i16(p), -i16(p + 2), -i16(p + 4)); }
+    glm::vec3 rgb(size_t p) const { return glm::vec3(u8(p), u8(p + 1), u8(p + 2)); }
     glm::vec2 uv(size_t p) const { return {u8(p), u8(p + 1)}; }
 };
 

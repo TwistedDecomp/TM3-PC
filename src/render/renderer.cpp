@@ -1,4 +1,5 @@
 #include "render/renderer.hpp"
+#include "render/hud.hpp"
 #include <SDL3/SDL.h>
 #include <algorithm>
 #include <epoxy/gl.h>
@@ -80,6 +81,18 @@ GLuint compile(GLenum type, const char* source) {
     }
     return id;
 }
+void configureMesh(GLuint& vao, GLuint& vbo) {
+    glGenVertexArrays(1, &vao);
+    glBindVertexArray(vao);
+    glGenBuffers(1, &vbo);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
+    for (int i = 0; i < 4; i++)
+        glEnableVertexAttribArray(i);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, position));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
+    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));
+    glVertexAttribIPointer(3, 1, GL_UNSIGNED_INT, sizeof(Vertex), (void*)offsetof(Vertex, texture));
+}
 } // namespace
 
 Renderer::Renderer() {
@@ -103,16 +116,8 @@ Renderer::Renderer() {
     groundMatrix = glGetUniformLocation(program, "groundToCar");
     ground = glGetUniformLocation(program, "ground");
     light = glGetUniformLocation(program, "carLight");
-    glGenVertexArrays(1, &vao);
-    glBindVertexArray(vao);
-    glGenBuffers(1, &vbo);
-    glBindBuffer(GL_ARRAY_BUFFER, vbo);
-    for (int i = 0; i < 4; i++)
-        glEnableVertexAttribArray(i);
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, position));
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
-    glVertexAttribPointer(2, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, color));
-    glVertexAttribIPointer(3, 1, GL_UNSIGNED_INT, sizeof(Vertex), (void*)offsetof(Vertex, texture));
+    configureMesh(hudVao, hudVbo);
+    configureMesh(vao, vbo);
     glGenTextures(1, &texture);
     glBindTexture(GL_TEXTURE_2D, texture);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
@@ -120,6 +125,8 @@ Renderer::Renderer() {
 }
 
 Renderer::~Renderer() {
+    glDeleteBuffers(1, &hudVbo);
+    glDeleteVertexArrays(1, &hudVao);
     glDeleteTextures(1, &texture);
     glDeleteBuffers(1, &vbo);
     glDeleteVertexArrays(1, &vao);
@@ -130,10 +137,11 @@ void Renderer::upload(const Scene& scene) {
     glTexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, 1024, 512, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT,
                  scene.vram.data());
     glBufferData(GL_ARRAY_BUFFER,
-                 (scene.sky.size() + scene.terrain.size() + scene.car.size()) * sizeof(Vertex), nullptr,
-                 GL_STATIC_DRAW);
+                 (scene.sky.size() + scene.terrain.size() + scene.car.size() + scene.turboModel.size()) *
+                     sizeof(Vertex),
+                 nullptr, GL_STATIC_DRAW);
     size_t offset = 0;
-    for (auto mesh : {&scene.sky, &scene.terrain, &scene.car}) {
+    for (auto mesh : {&scene.sky, &scene.terrain, &scene.car, &scene.turboModel}) {
         size_t n = mesh->size() * sizeof(Vertex);
         if (n)
             glBufferSubData(GL_ARRAY_BUFFER, offset, n, mesh->data());
@@ -141,7 +149,8 @@ void Renderer::upload(const Scene& scene) {
     }
 }
 
-void Renderer::draw(const Scene& s, const Driver& driver, int width, int height) {
+void Renderer::draw(const Scene& s, const Driver& driver, const Camera& camera, const Pickups& pickups,
+                    int width, int height) {
     glViewport(0, 0, width, height);
     auto clear = s.horizon / 255.f;
     glClearColor(clear.r, clear.g, clear.b, 1);
@@ -151,12 +160,7 @@ void Renderer::draw(const Scene& s, const Driver& driver, int width, int height)
     auto f = driver.forward();
     auto right = glm::normalize(glm::cross(f, driver.up));
     auto heading = glm::cross(driver.up, right);
-    auto focus = driver.position + vertical * 130.f;
-    auto eye = focus - heading * 635.f + vertical * 195.f;
-    auto obstruction = trace(s, focus, eye);
-    if (obstruction.found)
-        eye = glm::mix(focus, eye, obstruction.fraction * 0.91f);
-    auto view = glm::lookAt(eye, focus + heading * 300.f, vertical);
+    auto view = glm::lookAt(camera.eye, camera.eye + camera.forward, camera.up);
     auto vp = projection * view;
     auto drawRange = [&](const glm::mat4& matrix, size_t first, size_t count) {
         glUniformMatrix4fv(transform, 1, GL_FALSE, glm::value_ptr(matrix));
@@ -170,32 +174,52 @@ void Renderer::draw(const Scene& s, const Driver& driver, int width, int height)
     glDisable(GL_DEPTH_TEST);
     drawRange(projection * glm::mat4(glm::mat3(view)), 0, s.sky.size());
     glEnable(GL_DEPTH_TEST);
-    glUniform1i(ground, 1);
+    glUniform1i(ground, camera.view != View::InCar);
     drawRange(vp, s.sky.size(), s.terrain.size());
     glUniform1i(ground, 0);
-    // drawVehicle averages four contact shades, then applies the initial Q12 adjustment.
-    int sum = 0;
-    for (int x : {-1, 1})
-        for (int z : {-1, 1})
-            sum += s.shadeAt(driver.position + right * (x * s.extent.x * 0.75f) +
-                             heading * (z * s.extent.z * 0.7f));
-    int base = (sum * 255 / 60 + 1) / 2;
-    int shade = std::clamp(base + ((3072 * base + 2048) >> 12), 32, 140);
-    glUniform1f(light, shade / 128.f);
-    for (auto& part : s.parts) {
-        auto local = glm::translate(model, part.pivot);
-        if (part.kind >= 0 && part.kind < 4) {
-            if (part.kind < 2)
-                local = glm::rotate(local, -driver.steering, vertical);
-            local = glm::rotate(local, driver.spin, vec3(1, 0, 0));
-        }
-        drawRange(vp * local, s.sky.size() + s.terrain.size() + part.first, part.count);
+    for (const auto& pickup : pickups.items()) {
+        if (pickup.remaining)
+            continue;
+        auto world = glm::rotate(glm::translate(glm::mat4(1), pickup.position), pickup.angle, vertical);
+        drawRange(vp * world, s.sky.size() + s.terrain.size() + s.car.size(), s.turboModel.size());
     }
+    if (camera.view != View::InCar) {
+        // drawVehicle averages four contact shades, then applies the initial Q12 adjustment.
+        int sum = 0;
+        for (int x : {-1, 1})
+            for (int z : {-1, 1})
+                sum += s.shadeAt(driver.position + right * (x * s.extent.x * 0.75f) +
+                                 heading * (z * s.extent.z * 0.7f));
+        int base = (sum * 255 / 60 + 1) / 2;
+        int shade = std::clamp(base + ((3072 * base + 2048) >> 12), 32, 140);
+        glUniform1f(light, shade / 128.f);
+        for (auto& part : s.parts) {
+            auto local = glm::translate(model, part.pivot);
+            if (part.kind >= 0 && part.kind < 4) {
+                if (part.kind < 2)
+                    local = glm::rotate(local, -driver.steering, vertical);
+                local = glm::rotate(local, driver.spin[part.kind], vec3(1, 0, 0));
+            }
+            drawRange(vp * local, s.sky.size() + s.terrain.size() + part.first, part.count);
+        }
+    }
+    buildHud(hud, s, driver);
+    glUniform1f(light, 1);
+    glDisable(GL_DEPTH_TEST);
+    glBindVertexArray(hudVao);
+    glBindBuffer(GL_ARRAY_BUFFER, hudVbo);
+    glBufferData(GL_ARRAY_BUFFER, hud.size() * sizeof(Vertex), hud.data(), GL_STREAM_DRAW);
+    float scale = std::min(width / 320.f, height / 240.f);
+    drawRange(glm::ortho(0.f, width / scale, height / scale, 0.f), 0, hud.size());
+    glBindVertexArray(vao);
+    glBindBuffer(GL_ARRAY_BUFFER, vbo);
 }
 
 void Renderer::checkFrame(int width, int height) {
-    std::vector<uint32_t> pixels(width * height);
-    glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+    // Exclude the HUD, which could otherwise mask a blank world.
+    height = std::max(1, height * 3 / 4);
+    std::vector<uint32_t> pixels(size_t(width) * height);
+    glReadPixels(0, height / 3, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
     if (glGetError() != GL_NO_ERROR ||
         std::all_of(pixels.begin(), pixels.end(), [&](auto p) { return p == pixels[0]; }))
         throw std::runtime_error("OpenGL smoke test failed");

@@ -1,4 +1,5 @@
 #include "assets/mesh.hpp"
+#include "assets/pickups.hpp"
 namespace tm3 {
 namespace {
 void background(Scene& s, File f, size_t p, size_t end) {
@@ -94,6 +95,15 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
     size_t stream = materials + 32 * f.u16(h + 14);
     require(stream < end, "Invalid terrain layout");
     collision(s, f, faces, f.u16(h + 10));
+    loadPickups(s, f, spawnRecords, offsets, f.u32(h + 16));
+    auto sprite = [&](int index) {
+        size_t p = end + index * 8;
+        return Sprite{f.uv(p), f.uv(p + 4) - f.uv(p) + glm::vec2(1),
+                      f.u16(p + 6) | (uint32_t(f.u16(p + 2)) << 16)};
+    };
+    s.hudDigits = sprite(1);
+    s.hudSmall = sprite(4);
+    s.hudPanel = sprite(7);
     for (int i = 0; i < 4096; i++) {
         unsigned tile = f.u16(base + 2 * i);
         if (tile == 0xffff)

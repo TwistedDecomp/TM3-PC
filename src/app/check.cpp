@@ -1,0 +1,84 @@
+#include "app/check.hpp"
+#include "audio/effects.hpp"
+#include "game/camera.hpp"
+#include "game/pickups.hpp"
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <stdexcept>
+
+namespace tm3 {
+namespace {
+void checkSound(const Bytes& bank, EngineSound settings) {
+    EngineMixer mixer;
+    mixer.select(bank, settings);
+    // Run beyond the end of every engine loop at the lowest idle pitch.
+    std::array<float, 1024> samples;
+    for (int block = 0; block < 144; block++) {
+        if (block == 32)
+            mixer.collect();
+        mixer.mix(samples, block < 32 ? 0 : 1200);
+        if (std::any_of(samples.begin(), samples.end(), [](float f) { return !std::isfinite(f); }) ||
+            std::all_of(samples.begin(), samples.end(), [](float f) { return f == 0; }))
+            throw std::runtime_error("Invalid or silent engine block");
+    }
+}
+
+void checkDriving(const Scene& s) {
+    Driver d;
+    Camera camera;
+    for (size_t j = 0; j < s.spawns.size(); j++) {
+        d.reset(s, j);
+        for (int view = 0; view < 4; view++) {
+            for (bool reverse : {false, true}) {
+                camera.update(s, d, reverse);
+                if (!std::isfinite(glm::length(camera.eye)) ||
+                    !(glm::length(glm::cross(camera.forward, camera.up)) > 0.01f))
+                    throw std::runtime_error("Invalid camera at spawn");
+            }
+            camera.cycle();
+        }
+    }
+    d.reset(s, 0);
+    auto start = d.position;
+    for (int j = 0; j < 120; j++) {
+        d.step(s, {4, 15});
+        if (j == 59 && glm::distance(start, d.position) < 1)
+            throw std::runtime_error("Car failed to move from spawn");
+    }
+    if (!std::isfinite(glm::length(d.position)) || !std::isfinite(glm::length(d.up)))
+        throw std::runtime_error("Invalid simulation state");
+
+    // Isolate transmission behavior from the first wall in each arena.
+    Transmission drive;
+    float speed = 0;
+    for (int i = 0; i < 720; i++)
+        speed += Driver::dt * drive.step(s.vehicle, {0, 15}, speed);
+    if (drive.gear != 5 || !std::isfinite(speed) || speed <= 0)
+        throw std::runtime_error("Forward shift check failed");
+    for (auto& spawn : s.turboSpawns) {
+        Pickups pickups(s);
+        d.position = spawn.position;
+        d.transmission.energy = 0;
+        if (!pickups.step(s, d) || d.transmission.energy != Transmission::capacity)
+            throw std::runtime_error("Turbo refill failed");
+    }
+}
+} // namespace
+void check(Disc& disc) {
+    Bytes bank;
+    if (disc.contains("TM3.VAB"))
+        bank = disc.read("TM3.VAB");
+    else
+        std::cout << "No TM3.VAB, skipping effects check\n";
+    for (size_t i = 0; i < cars.size(); i++) {
+        auto s = loadScene(disc, i % worlds.size(), i);
+        if (!bank.empty())
+            checkSound(bank, s.vehicle.sound);
+        checkDriving(s);
+        std::cout << worlds[i % worlds.size()] << " " << s.terrain.size() / 3 << " terrain triangles, "
+                  << s.spawns.size() << " spawns, " << s.turboSpawns.size() << " turbo pickups, "
+                  << cars[i] << " " << s.car.size() / 3 << " car triangles\n";
+    }
+}
+} // namespace tm3

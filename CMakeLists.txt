@@ -10,17 +10,23 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
 add_library(tm3core
   src/assets/disc.cpp
+  src/assets/pickups.cpp
   src/assets/scene.cpp
   src/assets/car.cpp
   src/assets/terrain.cpp
+  src/assets/vab.cpp
+  src/audio/effects.cpp
   src/audio/music.cpp
+  src/game/camera.cpp
   src/game/collision.cpp
   src/game/drive.cpp
+  src/game/pickups.cpp
+  src/game/transmission.cpp
   src/input/input.cpp
 )
 target_include_directories(tm3core PUBLIC src)
 target_link_libraries(tm3core PUBLIC glm::glm SDL3::SDL3 PRIVATE OpenSSL::Crypto)
-add_executable(tm3 src/app/main.cpp src/app/run.cpp src/render/renderer.cpp)
+add_executable(tm3 src/app/main.cpp src/app/check.cpp src/app/run.cpp src/render/renderer.cpp src/render/hud.cpp)
 target_link_libraries(tm3 PRIVATE tm3core PkgConfig::EPOXY)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(tm3core PRIVATE -Wall -Wextra -Wpedantic)
@@ -28,7 +34,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 include(CTest)
 if(BUILD_TESTING)
-  add_executable(tm3_tests tests/tests.cpp)
+  add_executable(tm3_tests tests/tests.cpp tests/audio.cpp tests/game.cpp tests/input.cpp)
   target_link_libraries(tm3_tests PRIVATE tm3core)
   add_test(NAME unit COMMAND tm3_tests)
   add_test(NAME media COMMAND tm3 --check)
