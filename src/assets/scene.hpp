@@ -107,6 +107,8 @@ struct Scene {
     size_t fixedVertices = 0;
     std::vector<Spawn> spawns;
     std::vector<MapTarget> targets;
+    Mesh radarDish;
+    vec3 radarPivot{}, beamTint{};
 };
 Scene loadScene(Disc& disc, size_t world, size_t car, bool battle = false);
 void loadEffects(Scene&, const Bytes&);

@@ -19,8 +19,8 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Speed | 0 / 30 | 80 direct damage, short cooldown, weak tracking and short trail | Fixed-point steering |
 | Rain | 0 / 10 | See below. Unit, disc and rendered checks | Contact points, shadow, fixed-point rounding |
 | Mortar | 0 / 10 | 500 direct damage, delayed lateral tracking, high arc and slow ring | Falloff and lift |
-| Radar | 0 / 10 | Inventory only | Level-specific beam logic |
-| Eye | 0 / 10 | Inventory only | Marker and beam logic |
+| Radar | 0 / 10 | Tokyo dish tracking, beam and impact tested | Compare angle rounding and tint |
+| Eye | 0 / 10 | Egypt marker, second press, ignition and shock wave tested | Linked pickup and ground placement |
 | Spaceship | 0 / 10 | Six Hangar 18 nodes, damage, lift and height gate tested | Linked pickup access and lighting |
 | Lightning | 0 / 10 | Map nodes, height gate and activation tested | Linked pickup access and screen tint |
 
@@ -92,6 +92,12 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 The vortex pulls opponents within 2048 units. The owner is immune until the final expanding ring. `tests/specials.cpp` checks the first and last growth steps, pitch, delayed damage, owner contact and cleanup. In Hollywood, visual checks covered growth, rotation, the transition to the burst and the effect on Club Kid. The port approximates the pull at individual suspension contacts with one chassis impulse.
 
 `tests/audio.cpp` checks cursor continuity through a pitch change, loop wrap, explicit stop and one-shot playback. The combat tests cover the transition to silence for Auger, Club Kid and Outlaw. Hardware listening checks are pending.
+
+### Radar and Eye
+
+Tokyo’s mode 1 grid entity aims at the nearest vehicle other than the first Radar carrier. The beam launches from the first kind 2 target and keeps its original direction. Egypt’s Eye uses the same beam aimed at a ground marker. Only the second press launches it. Opponents can drive over the marker without setting it off.
+
+`tests/beams.cpp` checks the dish, marker, ammo, contact, terrain stop, destruction, timer and sound cleanup. The leading segment burns vehicles and deals 800 direct damage. The trail behind it is visual. A surface hit starts a fire and shock wave unless a non-destructible face uses material kind 7. `--check` uses the disc pickup records. Offscreen inspection covered a Tokyo test opponent, the Egypt marker, both beams and the impact effects. Console sound levels, fixed-point rounding and screen tint remain approximate.
 
 ### Electrical effects
 

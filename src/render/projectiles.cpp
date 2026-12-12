@@ -38,13 +38,14 @@ void drawProjectile(Mesh& mesh, const Scene& scene, const Shot& shot) {
         shadow(mesh, scene, shot, basis);
     if (v == 16)
         return;
-    int model = shot.slot == Remote  ? 5
-                : v == 5             ? 8
-                : v == 8             ? 4
-                : v == 17 || v == 22 ? 3
-                : v == 18 || v == 23 ? 1
-                : v == 21            ? 6
-                                     : 0;
+    int model = shot.slot == Eye      ? 7
+                : shot.slot == Remote ? 5
+                : v == 5              ? 8
+                : v == 8              ? 4
+                : v == 17 || v == 22  ? 3
+                : v == 18 || v == 23  ? 1
+                : v == 21             ? 6
+                                      : 0;
     constexpr float angle = 2 * std::numbers::pi_v<float> / 4096;
     if (model == 3 || model == 6) {
         auto rot = glm::rotate(glm::mat4(1), shot.age * 64 * angle, up);

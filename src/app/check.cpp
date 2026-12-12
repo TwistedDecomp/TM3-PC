@@ -44,6 +44,47 @@ void checkSpecialInventory(const CarModel& car, Inventory inventory, size_t i) {
             throw std::runtime_error("Invalid special recharge for " + car.name);
     }
 }
+void checkBeamPickups(Scene& s) {
+    for (auto& item : s.pickupSpawns) {
+        if (item.kind != 11 && item.kind != 12)
+            continue;
+        bool eye = item.kind == 12;
+        if ((eye ? s.effectModels[7].empty() : s.radarDish.empty()) || s.effectSprites[5].empty() ||
+            s.effectSprites[7].empty())
+            throw std::runtime_error("Missing map beam geometry");
+        Driver driver;
+        driver.reset(s, 0);
+        auto& inv = driver.inventory;
+        inv.ammo.fill(0);
+        if (!inv.collect(item.kind, item.amount) || inv.selected != (eye ? Eye : Radar))
+            throw std::runtime_error("Invalid map beam pickup");
+        Combat combat;
+        auto cars = std::span<Driver>(&driver, 1);
+        Controls fire;
+        fire.secondary = true;
+        combat.fire(s, cars, 0, fire);
+        if (eye) {
+            if (!combat.active(0, Eye) || inv.ammo[Eye] != item.amount)
+                throw std::runtime_error("Eye did not arm");
+            combat.fire(s, cars, 0, {});
+            combat.fire(s, cars, 0, fire);
+        }
+        if (combat.beams.size() != 1 || combat.beamTint == vec3(0))
+            throw std::runtime_error("Missing beam");
+        for (int i = 0; i < 96; ++i) {
+            combat.beginFrame();
+            combat.update(s, cars);
+            for (auto& beam : combat.beams)
+                if (!std::isfinite(glm::length(beam.end)))
+                    throw std::runtime_error("Invalid beam endpoint");
+        }
+        if (!combat.beams.empty() || combat.beamTint != vec3(0) ||
+            inv.ammo[eye ? Eye : Radar] != item.amount - 1)
+            throw std::runtime_error("Map beam did not expire or consume one round");
+        for (auto& obj : s.objects)
+            obj.damage = 0;
+    }
+}
 void checkArcPickups(Scene& s) {
     for (auto& item : s.pickupSpawns) {
         if (item.kind != 5 && item.kind != 13)
@@ -240,6 +281,7 @@ void check(Disc& disc) {
                 if (!std::isfinite(glm::length(shot.position)))
                     throw std::runtime_error("Invalid special effect");
         }
+        checkBeamPickups(s);
         checkArcPickups(s);
         checkDriving(s);
         if (i == 0)

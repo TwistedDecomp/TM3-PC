@@ -322,11 +322,12 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
         glDisable(GL_BLEND);
     }
     glDisable(GL_DEPTH_TEST);
-    if (match.combat.arcFlash) {
-        // Approximate the white map effect overlay with a low-opacity tint.
+    auto tint = match.combat.arcFlash ? vec3(1) : match.combat.beamTint / 255.f;
+    if (tint != vec3(0)) {
+        // Approximate the shared map effect overlay with a low-opacity tint.
         dynamicMesh.clear();
         for (int k : {0, 1, 2, 2, 1, 3})
-            dynamicMesh.push_back({vec3((k & 1) ? 1 : -1, (k & 2) ? 1 : -1, 0), {}, vec3(1), ~0u});
+            dynamicMesh.push_back({vec3((k & 1) ? 1 : -1, (k & 2) ? 1 : -1, 0), {}, tint, ~0u});
         uploadDynamic();
         glEnable(GL_BLEND);
         glBlendColor(0, 0, 0, .15f);

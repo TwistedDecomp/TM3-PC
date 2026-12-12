@@ -18,6 +18,7 @@ struct SpecialEffect {
     vec3 step{}, normal{0, 1, 0};
     int texture = -1, height = 32;
     vec3 color{32};
+    int radiusScale = 0x400;
 };
 void beginSpecial(Combat&, const CarModel&, Driver&, int owner, bool rear);
 void updateSpecials(Combat&, const Scene&, std::span<Driver>);

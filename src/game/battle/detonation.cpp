@@ -20,6 +20,8 @@ void Combat::detonate(Scene& s, std::span<Driver> drivers) {
             if (!--inv.ammo[shot.slot] && inv.selected == shot.slot)
                 inv.cycle(1);
         }
+        if (shot.slot == Eye)
+            continue;
         vec3 p = shot.position;
         if (shot.slot == Rain) {
             spawnParticle(s, p, 512, 0);
@@ -38,15 +40,12 @@ void Combat::detonate(Scene& s, std::span<Driver> drivers) {
             specials.push_back({Effect::Blast, shot.owner, p + vec3(0, remote ? 32 : 0, 0), 40, 0, 0, -1,
                                 384, 2048, remote ? 1940 : 2000});
             auto& ring = specials.back();
-            ring.texture = 0;
+            ring.texture = remote ? 5 : 0;
             ring.height = 80;
-            ring.color = {96, 64, 16};
-            if (!remote)
-                burstAndTriangles(s, p + vec3(0, 200, 0));
-            else {
-                spawnParticle(s, p, 1200, 0, {0, 700, 0});
-                spawnParticle(s, p, 1200, 1, {});
-                sounds.push_back({0, 1000, p});
+            ring.radiusScale = remote ? 0x555 : 0x400;
+            ring.color = remote ? vec3(128) : vec3(96, 64, 16);
+            burstAndTriangles(s, p + vec3(0, remote ? 0 : 200, 0));
+            if (remote) {
                 for (int i = 0; i < 8; i++) {
                     float a = i * std::numbers::pi_v<float> / 4;
                     for (int j = 1; j <= 5; j++) {

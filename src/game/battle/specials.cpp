@@ -25,6 +25,7 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
         ring.affectsOwner = false;
         ring.texture = 4;
         ring.height = 40;
+        ring.radiusScale = 0;
         ring.color = vec3(128);
     }
     if (name == "FIRE" || name == "DARKSIDE")

@@ -24,6 +24,7 @@ int main() {
         testCombat();
         testCommands();
         testArcs();
+        testBeams();
         testRain();
         testStandard();
         testSpecials();

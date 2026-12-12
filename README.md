@@ -18,6 +18,8 @@ Turbo puts out a burning car. Firestarter and Darkside keep projecting flames as
 
 Club Kid’s vortex pulls nearby opponents into a spin for six seconds. Drive clear before it bursts. The final shock wave can hit Club Kid too.
 
+Radar fires from the dish in Tokyo. In solo preview there’s no opponent for the dish to track. In Egypt, place an Eye marker and drive clear before pressing fire again to call down the beam.
+
 Outlaw’s special can connect to several nearby cars through walls. Lightning and Spaceship use locations built into the level. They can hit your own car too. Some level-specific items remain behind scenery that has yet to be ported.
 
 Each wheel samples the terrain for grip and suspension travel. You can jump with at least three grounded wheels. Jumping uses 400 special energy out of 4096 and energy refills by 60 per second.

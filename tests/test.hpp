@@ -8,6 +8,7 @@ void testDrive();
 void testCombat();
 void testCommands();
 void testArcs();
+void testBeams();
 void testRain();
 void testStandard();
 void testSpecials();

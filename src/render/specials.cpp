@@ -25,7 +25,7 @@ void drawRing(Mesh& mesh, const Scene& s, const SpecialEffect& e) {
         auto a = i * (2 * std::numbers::pi_v<float> / 32);
         return (x * std::cos(a) + z * std::sin(a)) * float(e.radius);
     };
-    float inner = e.kind == Effect::Ring ? 0.f : .25f;
+    float inner = e.radiusScale / 4096.f;
     auto center = e.position + e.normal * float(e.height);
     auto a = edge(0);
     for (int i = 1; i <= 32; ++i) {
@@ -43,6 +43,26 @@ void drawSpecials(Mesh& mesh, const Scene& s, const Match& match, const Camera& 
     const auto& combat = match.combat;
     auto right = glm::normalize(glm::cross(camera.forward, camera.up));
     auto vertical = glm::cross(right, camera.forward);
+    if (!s.effectSprites[7].empty()) {
+        auto sprite = s.effectSprites[7].front();
+        for (auto& beam : combat.beams) {
+            // drawSubdividedStrip bisects edges longer than 1024 units.
+            float length = glm::distance(beam.start, beam.end);
+            int count = 1;
+            while (length > 1024 * count)
+                count *= 2;
+            auto a = beam.start;
+            for (int i = 1; i <= count; ++i) {
+                auto b = glm::mix(beam.start, beam.end, float(i) / count);
+                vec3 points[]{a - beam.side, b - beam.side, a + beam.side, b + beam.side};
+                for (int k : {0, 1, 2, 2, 1, 3}) {
+                    auto uv = sprite.uv + sprite.size * glm::vec2(k & 1, k >> 1) - .5f;
+                    mesh.push_back({points[k], uv, vec3(88 / 128.f), sprite.texture});
+                }
+                a = b;
+            }
+        }
+    }
     for (auto& vortex : combat.vortices) {
         float c = std::cos(vortex.yaw), t = std::sin(vortex.yaw);
         for (auto vertex : s.effectModels[2]) {

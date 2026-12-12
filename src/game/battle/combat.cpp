@@ -134,6 +134,10 @@ void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t inde
     if (active(index, slot)) {
         if (slot == Special && model.name == "SWEET")
             sounds.push_back({carSoundBase + int(d.model), 0x4b0, d.position});
+        if (slot == Eye)
+            for (auto& shot : shots)
+                if (shot.owner == int(index) && shot.slot == Eye)
+                    launchBeam(*this, s, index, &shot.position);
         inventory.cooldown() = 60;
         for (auto& shot : shots)
             if (shot.owner == int(index) && shot.slot == slot && shot.detonable())
@@ -143,14 +147,16 @@ void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t inde
     constexpr int variants[]{0, 1, 2, 3, 4, -1, 5, 6, 7, 8};
     if (slot <= Mortar && slot != Remote) {
         launch(*this, s, d, slot, variants[slot], target, rear);
-    } else if (slot == Remote) {
+    } else if (slot == Radar) {
+        launchBeam(*this, s, index, nullptr);
+    } else if (slot == Remote || slot == Eye) {
         auto heading = glm::cross(d.up, glm::normalize(glm::cross(d.forward(), d.up)));
         auto source = center(s, d) - heading * model.vehicle.halfLength;
         auto ground = trace(s, source, source - vertical * 16384.f, Trace::Road);
         if (ground.found)
             source.y -= 16384 * ground.fraction;
         shots.push_back(
-            {source, {}, {}, int(index), -1, Remote, 0, std::numeric_limits<int>::max(), 0, 0, 0, -2});
+            {source, {}, {}, int(index), -1, slot, 0, std::numeric_limits<int>::max(), 0, 0, 0, -2});
         sounds.push_back({20, 0x366, source});
     } else if (slot == Ship || slot == Lightning || (slot == Special && model.name == "OUTLAW")) {
         startArc(*this, s, d, slot);
@@ -195,6 +201,7 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
     updateFire(s, drivers);
     updateSpecials(*this, s, drivers);
     advanceArcs(*this, s, drivers);
+    advanceBeams(*this, s, drivers);
     updateVortices(*this, s, drivers);
     if (!(tick & 1))
         updateStreams(*this, s, drivers);
@@ -207,11 +214,13 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
             updateDrop(s, shot);
             continue;
         }
-        if (shot.slot == Remote) {
+        if (shot.slot == Remote || shot.slot == Eye) {
             if (!drivers[shot.owner].vitals.alive())
                 shot.age = shot.duration;
             else {
                 ++shot.age;
+                if (shot.slot == Eye)
+                    continue;
                 for (auto& other : drivers)
                     if (int(other.model) != shot.owner && other.vitals.alive() &&
                         other.touches(s, p, 28))

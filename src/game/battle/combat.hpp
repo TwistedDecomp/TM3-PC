@@ -1,5 +1,6 @@
 #pragma once
 #include "game/battle/arcs.hpp"
+#include "game/battle/beams.hpp"
 #include "game/battle/streams.hpp"
 #include "game/battle/vortex.hpp"
 #include "game/drive.hpp"
@@ -22,7 +23,7 @@ struct Shot {
     float speed = 0;
     vec3 heading{};
     Trail trail{};
-    bool detonable() const { return slot == Remote || variant == 7 || variant == 16; }
+    bool detonable() const { return slot == Remote || slot == Eye || variant == 7 || variant == 16; }
 };
 struct Fragment {
     MeshRange range;
@@ -74,6 +75,8 @@ struct Combat {
     std::vector<SpecialEffect> specials;
     std::vector<StreamSegment> streams;
     std::vector<ArcNode> arcs;
+    std::vector<MapBeam> beams;
+    vec3 radarDirection{0, 0, -1}, beamTint{};
     std::vector<Vortex> vortices;
     std::vector<TriangleParticle> triangles;
     unsigned nextVoice = 1;
