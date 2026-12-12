@@ -11,7 +11,7 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Machine guns | Unlimited | Alternating CAR mounts, four-tick cadence, line gradient, 10 vehicle and 20 scenery damage. Unit, sign, rendered and match checks | Line width and sound mixing |
 | Fire | 2 / 10 | 300 direct damage, Q12 steering, yellow trail and recoil | Compare launches during suspension travel |
 | Homing | 0 / 10 | 400 direct damage, Q12 steering, target loss and purple trail | Close turns |
-| Power | 0 / 5 | 800 direct damage, unguided, terrain occlusion and automatic cycling | Independent suspension response |
+| Power | 0 / 5 | 800 direct damage, terrain occlusion, recoil, eight-contact knockback and automatic cycling | Wall and slope response |
 | Freeze | 0 / 10 | 200 direct damage, three seconds frozen, brake and crossed sprites | Ice blending and sound |
 | Napalm | 1 / 10 | 600 direct damage and contact burn. Ground hits leave three fires and a fast ring | Placement on uneven terrain |
 | Remote | 0 / 5 | Rear contacts, manual and proximity triggers, owner damage and 40 scenery rays tested | Distant contacts and slopes on console |
@@ -46,7 +46,7 @@ The rendered center and the 80-unit contact sphere sit 64 units above the segmen
 
 `vehicle_frame.c` uses contact 7 for the left gun and 6 for the right. Missiles, Axel’s ring, Thumper’s waves and the flame emitters use the average before projecting onto the launch axis. `tests/launcher.cpp` checks adjusted CAR corners, alternating shots, forward and rear fire, fractional velocity, turning and respawn. `tests/streams.cpp` checks integer flight displacements and midpoint truncation. Flame jitter is applied to the local mount before rotating it.
 
-The port derives the rotational component from the change in orientation of each upper front corner. Independent contact velocities are still pending. A Hollywood right turn with Warthog gave forward contributions of 1400 on the left and 1207 on the right, with an average projection of 1304 at the sampled frame. The visual check also covered Firestarter and Thumper firing into a turn.
+The port adds each upper front contact’s spring velocity to the speed from driving and turning. After a side impact the two guns can inherit different speeds even with the steering centered. A Hollywood right turn with Warthog gave forward contributions of 1400 on the left and 1207 on the right, with an average projection of 1304 at the sampled frame. The visual check also covered Firestarter and Thumper firing into a turn.
 
 ### Computer opponents
 
@@ -130,7 +130,7 @@ Unit tests check the two trail rates, vertical offsets, impact sounds, wreck and
 
 `projectile_init.c` offsets the center mount's direction upward by 1600 in Q12. `steering_projectile.c` levels it each tick. Homing Rain is a cheat in `vehicle_weapons.c`. A second press, direct hit or expiry splits the missile. The first press arms it, and the split spends one round. A direct hit deals 200 damage. Manual splits and CPU proximity tests use the previous complete step if triggered during an interpolated frame.
 
-`projectile_fan.c` sends out six moving effects. `updateMovingEffect` in `entity_render.c` and the collision callback table distinguish these from direct hits. They trace once per console tick. A hit deals 800 scenery damage and creates a rising burst and an eight-second fire at the end of that step. Contact refreshes four seconds of burning. Turbo extinguishes it. The PC uses oriented bounds for contact and averages the eight impulses through the simplified chassis.
+`projectile_fan.c` sends out six moving effects. `updateMovingEffect` in `entity_render.c` and the collision callback table distinguish these from direct hits. They trace once per console tick. A hit deals 800 scenery damage and creates a rising burst and an eight-second fire at the end of that step. Contact refreshes four seconds of burning. Turbo extinguishes it. The PC uses oriented bounds for contact and applies recoil to all eight contacts.
 
 For a level stationary car, the first 30 Hz step adds 73 units of height and 186 units of forward travel. After ten ticks the missile has climbed 392 units and traveled 1947 units forward. These are calculated reference values. A console capture is still pending.
 
@@ -152,7 +152,7 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Firestarter | 32 flame emissions, forward speed, ignition and growing paired sprites | Contact bounds and timing on slopes |
 | Flower Power | Spinning flower and 340 damage tested | Tracking against moving targets |
 | Mr. Grimm | Unguided skull and 1000 damage tested | Console burst scale |
-| Hammerhead | Forward and reverse Q12 launch, sloped closing travel, physical contact and once per target tested | Eight-contact impulse distribution |
+| Hammerhead | Forward and reverse Q12 launch, sloped closing travel, physical contact and once per target tested | Compare launch distance and suspension travel |
 | Minion | Raised Freeze and three missiles. Sloped and rear launch positions tested | Spread and tracking |
 | Outlaw | Multiple ribbons, wall penetration, range cutoff, repeated damage and initial lift tested | Loop balance and visual alignment |
 | Roadkill | Tumbling projectile, pitch, direct contact and blast ring tested | Compare ring falloff on slopes |
@@ -171,7 +171,7 @@ The port rounds both body origins at each end of a 30 Hz interval. As in `vehicl
 
 `drill_contact.c` tests which face a ray from the center of the unscaled CAR bounds reaches first. Ties favor the Z face. Once Auger catches a car, `vehicle_drill.c` places its center at the high-detail part 4 pivot and rotates its previous orientation about Auger’s forward axis. `src/game/battle/fixed.cpp` follows the half-angle quaternion products and rebuilds the basis from the forward column. The PC checks all eight scaled contact paths against the map. It moves the entire chassis to clear the road, and interpolates back to the suspension orientation after release. The console has independent contact motion.
 
-`tests/contact.cpp` checks an asymmetric capture, a shot hitting a rotated corner, the target’s moving gun mount, release on owner death, road clearance and a fall surface. `--check` places Club Kid in front of Auger in Hollywood and drives through a turn. The test checks the horizontal pivot and 15 damage per tick for all 60 ticks (900 total). In this setup the cars separate and touch again after release. The test checks that the new impact plays a crash sound, deals a further 16 damage and leaves the target supported by its wheels. Side views covered capture, turning and separation.
+`tests/contact.cpp` checks an asymmetric capture, a shot hitting a rotated corner, the target’s moving gun mount, release on owner death, road clearance and a fall surface. `--check` places Club Kid in front of Auger in Hollywood and drives through a turn. The test checks the horizontal pivot and 15 damage per tick for all 60 ticks (900 total). In this setup the cars separate and touch again after release. The test checks the damage from each new impact against the relative travel encoded in the crash volume and the two CAR damage coefficients. It also checks wheel support after release. Side views covered capture, turning and separation.
 
 Hammerhead uses the signed forward column for the initial contact impulse and both travel tests in `lunge_hit.c`. The first test requires forward travel along the lunge direction. The second requires closing on the other vehicle along that axis. A successful lunge deals 600 damage once per opponent. Ram damage is separate. Tests cover both directions, a faster target and an uphill approach. A Hollywood side view showed the lunge and subsequent separation.
 
@@ -195,7 +195,7 @@ Roadkill’s projectile passed over a stationary target at 1500 units. At 3450 u
 
 ### Vortex and sustained sounds
 
-The vortex pulls opponents within 2048 units. The owner is immune until the final expanding ring. `tests/specials.cpp` checks the first and last growth steps, pitch, delayed damage, owner contact and cleanup. In Hollywood, visual checks covered growth, rotation, the transition to the burst and the effect on Club Kid. The port approximates the pull at individual suspension contacts with one chassis impulse.
+The vortex pulls opponents within 2048 units. The owner is immune until the final expanding ring. `tests/specials.cpp` checks the first and last growth steps, pitch, delayed damage, owner contact and cleanup. In Hollywood, visual checks covered growth, rotation, the transition to the burst and the effect on Club Kid. The same pull reaches all eight contacts. The response depends on each contact’s mass and spring forces.
 
 `tests/audio.cpp` checks cursor continuity through a pitch change, loop wrap, explicit stop and one-shot playback. The combat tests cover the transition to silence for Auger, Club Kid and Outlaw. Hardware listening checks are pending.
 
@@ -223,7 +223,9 @@ Hollywood checks used the player's car facing an opponent. Firestarter, Darkside
 
 ### Recoil and knockback
 
-`vehicle_contact_setup.c` computes the acceleration scale from each contact mass. `motion_step.c` rounds the signed product for each axis. The port does both steps in console coordinates before averaging the four wheel and four body responses. `tests/launcher.cpp` checks unequal masses, opposite signs at a rounding boundary and fractional recoil applied once per volley. The chassis still combines these responses into a single velocity. The original applies suspension forces and friction to each contact before integration.
+`vehicle_contact_setup.c` computes the acceleration scale from each contact mass. `motion_step.c` rounds the signed product for each axis. The Rev 1 cars have four wheel contacts of mass 256 and four upper contacts of mass 128. The same impulse changes the upper contacts’ speed twice as much. The PC keeps the mass-weighted motion in the driver and applies the 28 spring forces to the relative motion. Height, pitch, roll, mounts and the collision box follow the upper face. Independent tire friction and wall response remain open.
+
+`tests/launcher.cpp` checks unequal masses, opposite signs at a rounding boundary and fractional recoil applied once per volley. `tests/response.cpp` checks the first two ticks of a Power hit, mount travel, separate gun velocities after a side impact, rear placement, wheel support, repeated hits, equal masses and respawn. `--check` loads all 16 CAR models and verifies that forward, vertical and diagonal hits settle on level ground.
 
 Side views in Hollywood showed Power pushing a car forward after 800 damage and Ricochet lifting it after 400 damage. The Rain check covered recoil, climb, a second press and the airborne split. These captures used a stationary opponent placed in front of Warthog.
 

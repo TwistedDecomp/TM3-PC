@@ -7,6 +7,7 @@ struct Suspension {
     std::array<float, 4> offset{};
     vec3 normal{0, 1, 0};
     int grounded = 0;
+    std::array<bool, 4> supported{};
     float grip = 0, slidingGrip = 0, drag = 0;
     bool fatal = false;
 

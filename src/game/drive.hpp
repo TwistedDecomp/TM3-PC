@@ -1,6 +1,7 @@
 #pragma once
 #include "game/battle/fixed.hpp"
 #include "game/inventory.hpp"
+#include "game/physics/response.hpp"
 #include "game/suspension.hpp"
 #include "game/transmission.hpp"
 #include "game/vitals.hpp"
@@ -27,6 +28,8 @@ struct Driver {
         bool held = true;
     };
     std::optional<DrillPose> drillPose;
+    ContactResponse response;
+    glm::mat3 chassisBasis() const;
     vec3 bodyOrigin() const;
     glm::mat3 bodyBasis() const;
     Suspension suspension;

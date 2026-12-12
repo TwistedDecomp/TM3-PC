@@ -6,6 +6,7 @@ inline void expect(bool ok, const char* why) {
 }
 void testDrive();
 void testLauncher();
+void testResponse();
 void testNavigation();
 void testAim();
 void testCombat();

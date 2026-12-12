@@ -20,6 +20,7 @@ void Suspension::solve(const Scene& scene, const DriveSettings& car, vec3 headin
     std::array<float, 4> height{};
     float error = 0, peak = 0;
     grounded = 0;
+    supported.fill(false);
     grip = slidingGrip = drag = 0;
     fatal = false;
     for (int i = 0; i < 4; i++) {
@@ -40,6 +41,7 @@ void Suspension::solve(const Scene& scene, const DriveSettings& car, vec3 headin
         height[i] = compression;
         peak = std::max(peak, compression);
         error += compression;
+        supported[i] = true;
         ++grounded;
         sum += hit.normal;
         auto kind = hit.surface;

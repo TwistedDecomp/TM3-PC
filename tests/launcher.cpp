@@ -13,13 +13,18 @@ void testLauncher() {
     model.vehicle.wheelMass = 137;
     model.vehicle.bodyMass = 213;
     contactImpulse(model, struck, {32, 32, -1780});
-    expect(struck.velocity * 8192.f == vec3(214640, 214639, -11939322),
-           "round signed wheel and body impacts before averaging");
-    struck.velocity = {};
+    auto velocity = [&](int corner) {
+        return consoleVector(struck.velocity * 4096.f) + struck.response.points[corner].velocity;
+    };
+    expect(velocity(0) == glm::ivec3(130624, -130623, 7265932) &&
+               velocity(7) == glm::ivec3(84016, -84016, 4673390),
+           "round signed wheel and body impacts independently");
+    struck = {};
     struck.pendingImpulse = {-3391.f / 4096.f, 0, 600};
     applyPendingImpulse(model, struck);
     applyPendingImpulse(model, struck);
-    expect(struck.velocity * 8192.f == vec3(-5553, 0, 4024491),
+    expect(velocity(3) == glm::ivec3(-3379, 0, -2449191) &&
+               velocity(4) == glm::ivec3(-2174, 0, -1575300),
            "apply fractional volley recoil exactly once");
     model.vehicle = {};
     model.bounds = {{-60, 0, -100}, {100, 120, 90}};

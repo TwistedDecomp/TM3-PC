@@ -22,6 +22,7 @@ int main() {
     try {
         testDrive();
         testLauncher();
+        testResponse();
         testNavigation();
         testAim();
         testCombat();

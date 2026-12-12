@@ -12,6 +12,11 @@ int projectedSpeed(const Driver& d, glm::ivec3 axis, Mount contact) {
     auto base = consoleVector(d.velocity * 4096.f);
     auto left = base + d.frontMotion[0];
     auto right = base + d.frontMotion[1];
+    if (d.response.active) {
+        auto basis = d.chassisBasis();
+        left += consoleVector(basis * worldVector(d.response.points[7].velocity));
+        right += consoleVector(basis * worldVector(d.response.points[6].velocity));
+    }
     auto v = contact == Mount::Left ? left : contact == Mount::Right ? right : (left + right) / 2;
     int64_t sum = 0;
     for (int i = 0; i < 3; ++i)
@@ -25,22 +30,8 @@ vec3 mountPosition(const CarModel& car, const Driver& driver, Mount mount) {
 }
 
 static void applyImpulse(const CarModel& car, Driver& driver, vec3 impulse) {
-    if (impulse == vec3{})
-        return;
-    // vehicle_contact_setup.c rounds the reciprocal mass scale first.
-    // advanceContactPoint then rounds each signed component in console axes.
-    auto force = consoleVector(impulse * 4096.f);
-    auto response = [&](int mass) {
-        auto rounded = [](int64_t product) { return int((product + 0x20000) >> 18); };
-        int scale = rounded(int64_t(0x40000000 / mass) * 0x2222);
-        glm::ivec3 delta{};
-        for (int i = 0; i < 3; ++i)
-            delta[i] = rounded(int64_t(force[i]) * scale);
-        return delta;
-    };
-    // The PC chassis shares the mean of four wheel and four body velocities.
-    auto sum = response(car.vehicle.wheelMass) + response(car.vehicle.bodyMass);
-    driver.velocity += worldVector(sum) / 8192.f;
+    if (impulse != vec3{})
+        driver.velocity += driver.response.apply(car.vehicle, driver.chassisBasis(), impulse);
 }
 
 void contactImpulse(const CarModel& car, Driver& driver, vec3 impulse) {

@@ -91,7 +91,7 @@ glm::ivec3 Driver::frameTravel() const {
 
 vec3 Driver::bodyOrigin() const {
     if (!drillPose)
-        return position;
+        return response.active ? position + chassisBasis() * response.origin : position;
     // Keep the upright suspension origin separate from the rotated CAR
     // origin. Both share the same center during capture and recovery.
     auto half = drillPose->halfHeight;
@@ -102,6 +102,10 @@ vec3 Driver::bodyOrigin() const {
 glm::mat3 Driver::bodyBasis() const {
     if (drillPose)
         return drillPose->rotation.worldBasis();
+    return response.active ? chassisBasis() * response.basis : chassisBasis();
+}
+
+glm::mat3 Driver::chassisBasis() const {
     auto side = glm::normalize(glm::cross(forward(), up));
     return {side, up, -glm::cross(up, side)};
 }
@@ -112,7 +116,10 @@ vec3 Driver::aimAxis(bool rear) const {
 }
 
 vec3 Driver::pivot(const Scene& s) const {
-    return position + up * std::floor(s.models[model].collisionBox().size().y * .5f);
+    float height = std::floor(s.models[model].collisionBox().size().y * .5f);
+    if (response.active && !drillPose)
+        return bodyOrigin() + bodyBasis()[1] * height;
+    return position + up * height;
 }
 int Driver::collisionRadius(const Scene& s) const {
     // vehicle_contact_setup.c halves the model diagonal before taking
@@ -262,13 +269,13 @@ void Driver::step(const Scene& s, Controls controls, bool jumpPaid) {
             }
         }
     }
-    // The PC chassis currently drives all four body contacts. Difference
-    // their offsets before truncating to whole map units so a slow turn
-    // still changes the speed at the two corners.
+    // Measure the steering and road contribution before the spring step.
+    // projectedSpeed adds each front contact's relative velocity separately.
     VehicleFrame endFrame(*this);
     auto points = upperContacts(s.models[model], false);
     for (size_t i = 0; i < points.size(); ++i)
         frontMotion[i] = (endFrame.rotateQ12(points[i]) - startFrame.rotateQ12(points[i])) * 60;
+    response.advance(s.models[model], suspension.supported);
     speed = glm::dot(velocity, forward());
     if (frozen)
         spin.fill(0);

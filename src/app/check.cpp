@@ -1,5 +1,6 @@
 #include "app/check.hpp"
 #include "audio/effects.hpp"
+#include "game/battle/flight.hpp"
 #include "game/battle/match.hpp"
 #include "game/camera.hpp"
 #include <algorithm>
@@ -132,6 +133,25 @@ void checkArcPickups(Scene& s) {
             throw std::runtime_error("Map arc did not expire");
     }
 }
+void checkResponse(const CarModel& car) {
+    // Isolate the CAR geometry and masses on level ground, independent of
+    // the driving route. Follow a forward hit, lift and diagonal blast.
+    for (vec3 kick : {vec3(0, 0, -1780), vec3(0, 1800, 0), vec3(2323, 1111, 2400)}) {
+        Driver d;
+        contactImpulse(car, d, kick);
+        if (d.response.points[0].velocity == d.response.points[7].velocity)
+            throw std::runtime_error("Missing contact mass difference for " + car.name);
+        for (int step = 0; step < 240; ++step) {
+            d.response.advance(car, {true, true, true, true});
+            if (!std::isfinite(glm::length(d.bodyOrigin())) ||
+                !std::isfinite(glm::length(d.aimAxis())) || (step < 4 && !d.response.active))
+                throw std::runtime_error("Invalid contact motion for " + car.name);
+        }
+        if (d.response.active || d.bodyOrigin() != d.position || d.aimAxis() != d.forward())
+            throw std::runtime_error("Contact motion failed to settle for " + car.name);
+    }
+}
+
 void checkDriving(const Scene& s) {
     Driver d;
     Camera camera;
@@ -310,7 +330,9 @@ void checkDrill(Disc& disc) {
     other.position = owner.position + owner.forward() * 286.f;
     other.yaw = owner.yaw + glm::radians(180.f);
     int initial = other.vitals.health;
-    bool rammedAfterRelease = false;
+    int ramDamage = 0;
+    auto& victim = s.models[other.model].vehicle;
+    int coefficient = roundQ12(car.vehicle.impactDealt * victim.impactReceived);
     for (int i = 0; i < 176; ++i) {
         Controls u;
         u.secondary = i == 0;
@@ -319,8 +341,10 @@ void checkDrill(Disc& disc) {
         match.step(s, u);
         if (i >= 120) {
             for (const auto& sound : match.combat.sounds)
-                if (sound.sample == 29 && sound.volume > 0)
-                    rammedAfterRelease = true;
+                if (sound.sample == 29 && glm::distance(sound.position, other.bodyOrigin()) < 300.f)
+                    ramDamage += 4 * roundQ12(coefficient * (sound.volume / 8));
+            if (initial - other.vitals.health != 900 + ramDamage)
+                throw std::runtime_error("Incorrect ram damage after Auger release");
         } else if (i & 1) {
             if (initial - other.vitals.health != 15 * ((i + 1) / 2))
                 throw std::runtime_error("Incorrect damage during Auger capture");
@@ -331,8 +355,8 @@ void checkDrill(Disc& disc) {
                 throw std::runtime_error("Auger lost its target on a turn");
         }
     }
-    if (!rammedAfterRelease || initial - other.vitals.health != 916)
-        throw std::runtime_error("Incorrect ram damage after Auger release");
+    if (!ramDamage)
+        throw std::runtime_error("Missing ram after Auger release");
     if (other.drillPose || other.suspension.grounded < 3)
         throw std::runtime_error("Auger release failed");
 }
@@ -444,6 +468,7 @@ void check(Disc& disc) {
         }
         checkBeamPickups(s);
         checkArcPickups(s);
+        checkResponse(s.models.front());
         checkDriving(s);
         if (i < worlds.size())
             checkLinkedPickups(s);

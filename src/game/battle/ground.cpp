@@ -7,6 +7,13 @@ namespace {
 // toggleRemoteBomb and the Eye marker share transformed corners 4 and 5.
 vec3 rearContactCenter(const Driver& driver, const CarModel& car) {
     auto points = upperContacts(car, true);
+    if (driver.response.active && !driver.drillPose) {
+        auto at = [&](int i) {
+            auto local = points[i] * 4096 + driver.response.points[4 + i].offset;
+            return consoleVector(driver.position + driver.chassisBasis() * worldVector(local) / 4096.f);
+        };
+        return worldVector((at(0) + at(1)) / 2);
+    }
     VehicleFrame frame(driver);
     return worldVector((frame.world(points[0]) + frame.world(points[1])) / 2);
 }

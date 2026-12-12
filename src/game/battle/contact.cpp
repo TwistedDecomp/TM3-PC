@@ -113,6 +113,7 @@ void turnTarget(const Scene& scene, const Driver& owner, Driver& target, int spe
     int half = int(scene.models[target.model].collisionBox().size().y) / 2;
     RotationQ12 rotation = previous;
     rotation.turnAbout(drill.forward, speed);
+    target.response = {};
     target.drillPose = Driver::DrillPose{rotation, half, owner.model};
     target.position = worldVector(pivot) - target.up * float(half);
     sweepContacts(scene, target, previous);
