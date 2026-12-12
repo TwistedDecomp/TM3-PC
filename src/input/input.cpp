@@ -7,6 +7,11 @@ Pad::~Pad() {
     if (pad)
         SDL_CloseGamepad(pad);
 }
+void Pad::open(SDL_JoystickID id) {
+    if (pad)
+        SDL_CloseGamepad(pad);
+    pad = SDL_OpenGamepad(id);
+}
 void Pad::refresh() {
     if (pad && SDL_GamepadConnected(pad))
         return;
@@ -16,7 +21,7 @@ void Pad::refresh() {
     int n = 0;
     auto ids = SDL_GetGamepads(&n);
     for (int i = 0; i < n && !pad; i++)
-        pad = SDL_OpenGamepad(ids[i]);
+        open(ids[i]);
     SDL_free(ids);
     if (pad)
         SDL_Log("Gamepad: %s", SDL_GetGamepadName(pad));
@@ -35,8 +40,8 @@ Action Pad::action(const SDL_Event& event) const {
         {SDL_SCANCODE_R, SDL_GAMEPAD_BUTTON_START, Action::Respawn},
         {SDL_SCANCODE_V, SDL_GAMEPAD_BUTTON_DPAD_UP, Action::Camera},
         {SDL_SCANCODE_TAB, SDL_GAMEPAD_BUTTON_NORTH, Action::CycleItem},
-        {SDL_SCANCODE_Q, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, Action::PreviousWorld},
-        {SDL_SCANCODE_E, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, Action::NextWorld},
+        {SDL_SCANCODE_Q, SDL_GAMEPAD_BUTTON_INVALID, Action::PreviousWorld},
+        {SDL_SCANCODE_E, SDL_GAMEPAD_BUTTON_INVALID, Action::NextWorld},
         {SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_INVALID, Action::NextCar},
     };
     bool key = event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat;
@@ -64,13 +69,15 @@ Controls Pad::read(const bool* keys) const {
         steer = (right - left) * 16;
     bool go = key(SDL_SCANCODE_W) || key(SDL_SCANCODE_UP) || button(SDL_GAMEPAD_BUTTON_SOUTH);
     bool back = key(SDL_SCANCODE_S) || key(SDL_SCANCODE_DOWN) || button(SDL_GAMEPAD_BUTTON_EAST);
-    return {steer,
-            go ? 15 : trigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER),
-            back ? 15 : trigger(SDL_GAMEPAD_AXIS_LEFT_TRIGGER),
-            key(SDL_SCANCODE_SPACE) || button(SDL_GAMEPAD_BUTTON_WEST),
-            key(SDL_SCANCODE_B) || button(SDL_GAMEPAD_BUTTON_RIGHT_STICK),
-            key(SDL_SCANCODE_LSHIFT) || key(SDL_SCANCODE_RSHIFT) ||
-                button(SDL_GAMEPAD_BUTTON_LEFT_STICK),
-            key(SDL_SCANCODE_J) || button(SDL_GAMEPAD_BUTTON_DPAD_DOWN)};
+    return {
+        steer,
+        go ? 15 : trigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER),
+        back ? 15 : trigger(SDL_GAMEPAD_AXIS_LEFT_TRIGGER),
+        key(SDL_SCANCODE_SPACE) || button(SDL_GAMEPAD_BUTTON_WEST),
+        key(SDL_SCANCODE_B) || button(SDL_GAMEPAD_BUTTON_RIGHT_STICK),
+        key(SDL_SCANCODE_LSHIFT) || key(SDL_SCANCODE_RSHIFT) || button(SDL_GAMEPAD_BUTTON_LEFT_STICK),
+        key(SDL_SCANCODE_J) || button(SDL_GAMEPAD_BUTTON_DPAD_DOWN),
+        key(SDL_SCANCODE_LCTRL) || key(SDL_SCANCODE_RCTRL) || button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER),
+        key(SDL_SCANCODE_F) || button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)};
 }
 } // namespace tm3

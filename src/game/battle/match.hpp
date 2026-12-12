@@ -1,5 +1,6 @@
 #pragma once
 #include "game/ai/pursuit.hpp"
+#include "game/battle/combat.hpp"
 #include "game/pickups.hpp"
 
 namespace tm3 {
@@ -8,10 +9,12 @@ class Match {
   public:
     std::vector<Driver> drivers;
     Pickups pickups;
+    Combat combat;
     Outcome outcome = Outcome::Playing;
     bool collected = false, respawned = false;
     int target = -1;
     explicit Match(const Scene&);
+    void restart(const Scene&);
     void step(const Scene&, Controls);
     int opponents() const;
     size_t safestSpawn(const Scene&) const;

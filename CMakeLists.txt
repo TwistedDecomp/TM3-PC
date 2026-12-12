@@ -10,6 +10,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
 add_library(tm3core
   src/assets/disc.cpp
+  src/assets/effects.cpp
   src/assets/pickups.cpp
   src/assets/navigation.cpp
   src/assets/scene.cpp
@@ -19,6 +20,7 @@ add_library(tm3core
   src/audio/effects.cpp
   src/audio/music.cpp
   src/game/ai/pursuit.cpp
+  src/game/battle/combat.cpp
   src/game/battle/match.cpp
   src/game/battle/impact.cpp
   src/game/camera.cpp
@@ -33,7 +35,7 @@ add_library(tm3core
 )
 target_include_directories(tm3core PUBLIC src)
 target_link_libraries(tm3core PUBLIC glm::glm SDL3::SDL3 PRIVATE OpenSSL::Crypto)
-add_executable(tm3 src/app/main.cpp src/app/check.cpp src/app/run.cpp src/render/renderer.cpp src/render/hud.cpp)
+add_executable(tm3 src/app/main.cpp src/app/check.cpp src/app/run.cpp src/render/renderer.cpp src/render/hud.cpp src/render/effects.cpp)
 target_link_libraries(tm3 PRIVATE tm3core PkgConfig::EPOXY)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(tm3core PRIVATE -Wall -Wextra -Wpedantic)
@@ -41,9 +43,12 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 include(CTest)
 if(BUILD_TESTING)
-  add_executable(tm3_tests tests/tests.cpp tests/audio.cpp tests/game.cpp tests/input.cpp tests/match.cpp tests/inventory.cpp tests/suspension.cpp)
+  add_executable(tm3_tests tests/tests.cpp tests/audio.cpp tests/combat.cpp tests/game.cpp tests/input.cpp tests/match.cpp tests/inventory.cpp tests/suspension.cpp)
   target_link_libraries(tm3_tests PRIVATE tm3core)
   add_test(NAME unit COMMAND tm3_tests)
   add_test(NAME media COMMAND tm3 --check)
-  set_tests_properties(media PROPERTIES SKIP_RETURN_CODE 2 WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
+  add_executable(tm3_replay tests/replay.cpp)
+  target_link_libraries(tm3_replay PRIVATE tm3core)
+  add_test(NAME hollywood COMMAND tm3_replay)
+  set_tests_properties(media hollywood PROPERTIES SKIP_RETURN_CODE 2 WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 endif()

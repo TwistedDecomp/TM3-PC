@@ -85,10 +85,7 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
                 SDL_SetWindowFullscreen(win, !(SDL_GetWindowFlags(win) & SDL_WINDOW_FULLSCREEN));
                 break;
             case Action::Respawn:
-                if (match->drivers.size() == 1)
-                    match->drivers.front().reset(scene, match->drivers.front().spawn + 1);
-                else
-                    match.emplace(scene);
+                match->restart(scene);
                 camera.reset();
                 camera.update(scene, match->drivers.front(), false);
                 break;
@@ -134,12 +131,16 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
             match->step(scene, controls);
             if (match->respawned)
                 camera.reset();
+            for (auto& sound : match->combat.sounds)
+                effects.trigger(sound.sample, sound.pitch,
+                                glm::distance(sound.position, match->drivers.front().position));
             if (match->collected)
                 effects.collect();
             camera.update(scene, match->drivers.front(), controls.lookBack);
             elapsed -= Driver::dt;
         }
-        effects.update(match->drivers.front().transmission.shiftInput, false);
+        effects.update(match->drivers.front().transmission.shiftInput, false,
+                       match->drivers.front().vitals.alive() && match->outcome == Outcome::Playing);
         renderer.draw(scene, *match, camera, w, h);
         if (smoke) {
             renderer.checkFrame(w, h);

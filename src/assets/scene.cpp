@@ -12,6 +12,7 @@ Scene loadScene(Disc& disc, size_t world, size_t car, bool battle) {
     upload(s, f, f.u32(8));
     auto terrain = disc.read(path + ".TER");
     loadTerrain(s, terrain);
+    loadEffects(s, terrain);
     s.navigation = loadNavigation(terrain);
     // Each car's texture upload may reuse the same GPU addresses.
     // Keep a separate VRAM layer for each resident model.
@@ -20,6 +21,22 @@ Scene loadScene(Disc& disc, size_t world, size_t car, bool battle) {
         auto& m = s.models.emplace_back();
         m.vram = s.vram;
         loadCar(m, disc.read(std::string("CARS/") + cars.at(index) + ".CAR"), cars.at(index));
+        File ter{terrain};
+        size_t settings = ter.u32(8);
+        if (settings != ter.u32(12)) {
+            auto& spec = m.vehicle;
+            spec.actionInterval = spec.actionInterval * ter.i16(settings + 264) / 4096;
+            for (size_t i = 0; i < 12; ++i) {
+                int total = 0;
+                std::array<int, 16> odds{};
+                for (size_t j = 0; j < 16; ++j) {
+                    odds[j] = spec.actions[i][j] * ter.u8(settings + 28 + i * 20 + j) / 100;
+                    total += odds[j];
+                }
+                for (size_t j = 0; j < 16; ++j)
+                    spec.actions[i][j] = total ? odds[j] * 100 / total : 0;
+            }
+        }
     };
     add(car);
     if (battle && world == 0) {

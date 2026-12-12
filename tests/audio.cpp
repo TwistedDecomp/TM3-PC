@@ -33,6 +33,9 @@ void testSound() {
     mixer.collect();
     mixer.mix(output, 0);
     expect(output[0] == 0.125f, "pickup mix");
+    mixer.trigger(bank, 1, 4096, 0.5f);
+    mixer.mix(output, 0, false);
+    expect(output[0] == .0625f && output[28] == 0, "one-shot sound over silent engine");
     bank.pop_back();
     try {
         decodeSample(bank, 5);

@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <queue>
 
 namespace tm3 {
@@ -69,7 +70,41 @@ std::vector<int> findRoute(const Navigation& nav, int from, int to) {
     return {};
 }
 
-Controls Pursuit::update(const Scene& s, const Driver& car, const Driver& target) {
+void Pursuit::chooseAction(const DriveSettings& spec, Driver& car, float angle, float distance,
+                           Controls& controls) {
+    int bearing = std::abs(angle) * 4096 / std::numbers::pi_v<float>;
+    auto& limits = spec.targetAngles;
+    auto& ranges = spec.targetDistances;
+    int band = distance < ranges[0] ? 0 : distance < ranges[1] ? 1 : distance < ranges[2] ? 2 : -1;
+    int sector = bearing < limits[0]   ? 0
+                 : bearing < limits[1] ? 3
+                 : bearing > limits[2] ? 6
+                 : bearing > limits[3] ? 9
+                                       : -1;
+    if (band < 0 || sector < 0)
+        return;
+    controls.primary = sector == 0 && band < 2;
+    if (actionDelay > 0 || car.inventory.cooldown > 0)
+        return;
+    actionDelay = 2 * (spec.actionInterval + 1);
+    if (!random)
+        random = unsigned(car.model);
+    random = random * 1103515245u + 12345u;
+    int roll = (random >> 16) % 100;
+    int cumulative = 0;
+    auto& odds = spec.actions[sector + band];
+    for (int slot = SlotCount - 1; slot >= 0; --slot) {
+        cumulative += odds[slot];
+        if (cumulative >= roll) {
+            car.inventory.selected = slot;
+            controls.secondary = true;
+            controls.lookBack = sector >= 6;
+            break;
+        }
+    }
+}
+
+Controls Pursuit::update(const Scene& s, Driver& car, const Driver& target) {
     const auto& settings = s.models[car.model].vehicle;
     Controls controls;
     auto here = horizontal(car.position);
@@ -79,7 +114,13 @@ Controls Pursuit::update(const Scene& s, const Driver& car, const Driver& target
     bool direct =
         distance < settings.targetRadius && !trace(s, car.position + lift, target.position + lift).found;
     auto goal = horizontal(target.position);
+    if (actionDelay > 0)
+        --actionDelay;
     if (direct) {
+        auto diff = goal - here;
+        float bearing =
+            std::atan2(glm::dot(diff, glm::vec2(-heading.y, heading.x)), glm::dot(diff, heading));
+        chooseAction(settings, car, bearing, distance, controls);
         search = 0;
         route.clear();
         goal += horizontal(target.velocity) * std::min(distance / 6000.f, settings.prediction / 30.f);

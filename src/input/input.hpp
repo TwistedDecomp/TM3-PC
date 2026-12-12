@@ -23,6 +23,7 @@ class Pad {
     Pad& operator=(const Pad&) = delete;
     ~Pad();
     void refresh();
+    void open(SDL_JoystickID);
     bool active(SDL_JoystickID id) const;
     Action action(const SDL_Event&) const;
     Controls read(const bool* keys = nullptr) const;

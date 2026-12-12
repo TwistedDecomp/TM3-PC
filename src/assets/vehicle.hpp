@@ -16,6 +16,10 @@ struct DriveSettings {
     int playerHealth = 4096, computerHealth = 4096;
     int impactDealt = 2048, impactReceived = 2048;
     int throttle = 15, reverseThrottle = 11, pathSpeed = 6000, prediction = 20, targetRadius = 8192;
+    int actionInterval = 10;
+    std::array<int, 4> targetAngles{228, 456, 3868, 3640};
+    std::array<int, 3> targetDistances{500, 4000, 6000};
+    std::array<std::array<uint8_t, 16>, 12> actions{};
     int nearDistance = 1000, farDistance = 3000;
     float halfTrack = 48, halfLength = 84;
 };

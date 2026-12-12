@@ -7,6 +7,14 @@ void loadCar(CarModel& s, const Bytes& bytes, const std::string& name) {
     s.name = name;
     s.radarColor = f.rgb(settings) / 255.f;
     auto& drive = s.vehicle;
+    drive.actionInterval = f.i16(settings + 114);
+    for (size_t i = 0; i < 4; ++i)
+        drive.targetAngles[i] = f.i16(settings + 120 + i * 2);
+    for (size_t i = 0; i < 3; ++i)
+        drive.targetDistances[i] = f.i16(settings + 128 + i * 2);
+    for (size_t i = 0; i < 12; ++i)
+        for (size_t j = 0; j < 16; ++j)
+            drive.actions[i][j] = f.u8(settings + 144 + i * 20 + j);
     drive.radii.fill(0);
     drive.throttle = f.u8(settings + 84);
     drive.reverseThrottle = f.u8(settings + 85);

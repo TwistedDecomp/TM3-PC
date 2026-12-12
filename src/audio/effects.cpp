@@ -20,6 +20,7 @@ float play(const Sample& sample, double& position, float step) {
 } // namespace
 
 void EngineMixer::select(const Bytes& bank, EngineSound settings) {
+    voices = {};
     sound = settings;
     engine = decodeSample(bank, sound.sample);
     if (!engine.loop)
@@ -31,16 +32,41 @@ void EngineMixer::select(const Bytes& bank, EngineSound settings) {
     pitch = sound.pitch;
 }
 
-void EngineMixer::mix(std::span<float> output, int shiftInput) {
+void EngineMixer::trigger(const Bytes& bank, int sample, int pitch, float volume) {
+    if (!clips.contains(sample)) {
+        auto clip = decodeSample(bank, sample);
+        clip.loop.reset();
+        clips.emplace(sample, std::move(clip));
+    }
+    voices[nextVoice] = {sample, 0, pitch / 4096.f, volume};
+    nextVoice = (nextVoice + 1) % voices.size();
+}
+void EngineMixer::mix(std::span<float> output, int shiftInput, bool engineOn) {
     // vehicle_frame.c updates SPU pitch and volume from the driven wheels.
     auto scale = [&](int base, int factor) { return base + ((shiftInput * factor + 2048) >> 12); };
     float target = std::clamp(scale(sound.pitch, sound.pitchScale), 1, 16383);
     float gain = std::clamp(scale(sound.volume, sound.volumeScale) / 256.f, 0.f, 1.f);
+    if (!engineOn)
+        gain = 0;
     for (float& sample : output) {
         pitch += (target - pitch) * 0.002f;
         sample = gain * play(engine, enginePosition, pitch / 4096.f) +
                  0.5f * play(pickup, pickupPosition, 2000.f / 4096);
     }
+    for (auto& voice : voices) {
+        if (voice.sample < 0)
+            continue;
+        auto& clip = clips.at(voice.sample);
+        for (float& sample : output) {
+            sample += play(clip, voice.position, voice.step) * voice.gain;
+            if (voice.position >= clip.pcm.size()) {
+                voice.sample = -1;
+                break;
+            }
+        }
+    }
+    for (auto& sample : output)
+        sample = std::clamp(sample, -1.f, 1.f);
 }
 
 void Effects::init(Disc& disc) {
@@ -64,7 +90,12 @@ void Effects::select(EngineSound settings) {
     SDL_ClearAudioStream(stream.get());
 }
 
-void Effects::update(int shiftInput, bool pause) {
+void Effects::trigger(int sample, int pitch, float distance) {
+    if (stream && distance < 12000)
+        mixer.trigger(bank, sample, pitch, 0.45f / (1.f + distance / 1600.f));
+}
+
+void Effects::update(int shiftInput, bool pause, bool engineOn) {
     if (!stream)
         return;
     if (paused != pause) {
@@ -80,7 +111,7 @@ void Effects::update(int shiftInput, bool pause) {
     std::array<float, 512> block;
     int queued = SDL_GetAudioStreamQueued(stream.get());
     for (; queued >= 0 && queued < 4 * int(sizeof(block)); queued += sizeof(block)) {
-        mixer.mix(block, shiftInput);
+        mixer.mix(block, shiftInput, engineOn);
         if (!SDL_PutAudioStreamData(stream.get(), block.data(), sizeof(block))) {
             SDL_Log("Disabling effects: %s", SDL_GetError());
             stream.reset();

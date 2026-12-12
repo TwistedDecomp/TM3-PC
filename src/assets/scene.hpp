@@ -62,7 +62,8 @@ struct Scene {
     std::vector<CarModel> models{1};
     Navigation navigation;
     std::vector<uint16_t> vram = std::vector<uint16_t>(1024 * 512);
-    Mesh terrain, sky, pickupModels;
+    Mesh terrain, sky, pickupModels, missile;
+    std::array<std::vector<Sprite>, 6> effects;
     std::array<MeshRange, 17> pickupRanges{};
     Sprite hudPanel{}, hudRight{}, hudRadar{}, hudDigits{}, hudSmall{};
     std::vector<PickupSpawn> pickupSpawns;
@@ -74,6 +75,7 @@ struct Scene {
     std::vector<Spawn> spawns;
 };
 Scene loadScene(Disc& disc, size_t world, size_t car, bool battle = false);
+void loadEffects(Scene&, const Bytes&);
 void loadTerrain(Scene&, const Bytes&);
 void loadCar(CarModel&, const Bytes&, const std::string& name);
 } // namespace tm3

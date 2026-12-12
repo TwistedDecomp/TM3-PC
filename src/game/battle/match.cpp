@@ -9,6 +9,12 @@ Match::Match(const Scene& s)
         drivers.emplace_back().reset(s, slot, i);
     }
 }
+void Match::restart(const Scene& scene) {
+    if (drivers.size() == 1)
+        drivers.front().reset(scene, drivers.front().spawn + 1);
+    else
+        *this = Match(scene);
+}
 int Match::opponents() const {
     return std::count_if(drivers.begin() + 1, drivers.end(), [](auto& d) { return d.vitals.alive(); });
 }
@@ -29,11 +35,13 @@ size_t Match::safestSpawn(const Scene& s) const {
 }
 void Match::step(const Scene& s, Controls input) {
     collected = respawned = false;
+    combat.beginFrame();
     if (outcome != Outcome::Playing)
         return;
     auto& player = drivers.front();
     pickups.advance();
     int active = opponents() + player.vitals.alive();
+    unsigned living = 0;
     for (size_t i = 0; i < drivers.size(); ++i) {
         auto& d = drivers[i];
         if (!d.vitals.alive()) {
@@ -46,6 +54,7 @@ void Match::step(const Scene& s, Controls input) {
             }
             continue;
         }
+        living |= 1u << i;
         Controls controls = input;
         if (i) {
             if (player.vitals.alive())
@@ -53,14 +62,22 @@ void Match::step(const Scene& s, Controls input) {
             else
                 controls = {};
         }
+        if (d.frozen > 0) {
+            --d.frozen;
+            controls = {};
+        }
         d.step(s, controls);
+        if (d.transmission.boosting)
+            d.burning = 0;
+        if (d.burning && --d.burning % 2 == 0)
+            d.vitals.damage(5);
+        combat.fire(s, drivers, i, controls);
         if (d.fallen)
             d.vitals.damage(d.vitals.health);
         if (pickups.collect(s, d, drivers.size(), active) && i == 0)
             collected = true;
     }
-    target = -1;
-    float best = 1e9f;
+    combat.update(s, drivers);
     for (size_t i = 0; i < drivers.size(); ++i) {
         for (size_t j = 0; j < i; j++) {
             auto& cooldown = contacts[i * drivers.size() + j];
@@ -69,15 +86,11 @@ void Match::step(const Scene& s, Controls input) {
             else if (cooldown > 0)
                 --cooldown;
         }
-        if (i && drivers[i].vitals.alive()) {
-            auto delta = drivers[i].position - player.position;
-            float score = glm::length(delta) - 0.75f * glm::dot(delta, player.forward());
-            if (score < best) {
-                target = i;
-                best = score;
-            }
-        }
     }
+    for (size_t i = 0; i < drivers.size(); i++)
+        if ((living & (1u << i)) && !drivers[i].vitals.alive())
+            combat.explode(drivers[i]);
+    target = selectTarget(drivers, 0, input.lookBack);
     if (player.vitals.eliminated())
         outcome = Outcome::Defeat;
     else if (drivers.size() > 1 && !opponents())

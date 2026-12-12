@@ -1,4 +1,5 @@
 #include "render/renderer.hpp"
+#include "render/effects.hpp"
 #include "render/hud.hpp"
 #include <SDL3/SDL.h>
 #include <algorithm>
@@ -118,7 +119,7 @@ Renderer::Renderer() {
     groundMatrix = glGetUniformLocation(program, "groundToCar");
     ground = glGetUniformLocation(program, "ground");
     light = glGetUniformLocation(program, "carLight");
-    configureMesh(hudVao, hudVbo);
+    configureMesh(dynamicVao, dynamicVbo);
     configureMesh(vao, vbo);
     glGenTextures(1, &texture);
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
@@ -127,8 +128,8 @@ Renderer::Renderer() {
 }
 
 Renderer::~Renderer() {
-    glDeleteBuffers(1, &hudVbo);
-    glDeleteVertexArrays(1, &hudVao);
+    glDeleteBuffers(1, &dynamicVbo);
+    glDeleteVertexArrays(1, &dynamicVao);
     glDeleteTextures(1, &texture);
     glDeleteBuffers(1, &vbo);
     glDeleteVertexArrays(1, &vao);
@@ -235,13 +236,30 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
     }
     float scale = std::min(width / 320.f, height / 240.f);
     glUniform1i(layer, 0);
-    buildHud(hud, s, match, glm::vec2(width, height) / scale);
     glUniform1f(light, 1);
+    glBindVertexArray(dynamicVao);
+    glBindBuffer(GL_ARRAY_BUFFER, dynamicVbo);
+    auto uploadDynamic = [&] {
+        glBufferData(GL_ARRAY_BUFFER, dynamicMesh.size() * sizeof(Vertex), dynamicMesh.data(),
+                     GL_STREAM_DRAW);
+    };
+    auto opaque = buildEffects(dynamicMesh, s, match.combat, camera);
+    if (!dynamicMesh.empty()) {
+        uploadDynamic();
+        drawRange(vp, 0, opaque);
+        // Explosion palettes include opaque black. The PSX adds these
+        // texels to the scene, so they should contribute no light.
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ONE, GL_ONE);
+        glDepthMask(GL_FALSE);
+        drawRange(vp, opaque, dynamicMesh.size() - opaque);
+        glDepthMask(GL_TRUE);
+        glDisable(GL_BLEND);
+    }
     glDisable(GL_DEPTH_TEST);
-    glBindVertexArray(hudVao);
-    glBindBuffer(GL_ARRAY_BUFFER, hudVbo);
-    glBufferData(GL_ARRAY_BUFFER, hud.size() * sizeof(Vertex), hud.data(), GL_STREAM_DRAW);
-    drawRange(glm::ortho(0.f, width / scale, height / scale, 0.f), 0, hud.size());
+    buildHud(dynamicMesh, s, match, glm::vec2(width, height) / scale);
+    uploadDynamic();
+    drawRange(glm::ortho(0.f, width / scale, height / scale, 0.f), 0, dynamicMesh.size());
     glBindVertexArray(vao);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
 }

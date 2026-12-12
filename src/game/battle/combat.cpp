@@ -1,0 +1,245 @@
+#include "game/battle/combat.hpp"
+#include <algorithm>
+#include <cmath>
+namespace tm3 {
+namespace {
+struct Tuning {
+    int speed, damage, turn, impulse, sample, pitch;
+    vec3 color;
+};
+// Rev 1 projectile variants used by the Hollywood roster and pickups.
+// Motion is in world units per second, turn is Q12 per 30 Hz frame.
+constexpr Tuning stats[] = {
+    {6000, 300, 800, 1200, 15, 1880, {1, 1, .12f}},   {6000, 400, 2000, 1090, 15, 1560, {.75f, 0, .75f}},
+    {6000, 800, 0, 1780, 15, 1180, {0, .25f, 1}},     {4600, 200, 1000, 400, 7, 1180, {.3f, .8f, 1}},
+    {5466, 600, 100, 512, 13, 2000, {1, .5f, .1f}},   {5000, 400, 0, 0, 15, 1180, {1, .7f, .3f}},
+    {10000, 80, 140, 400, 15, 1880, {.9f, .4f, .3f}}, {6000, 200, 0, 1024, 15, 1560, {.4f, 1, .5f}},
+    {4363, 500, 800, 1240, 15, 1180, {.6f, .6f, 1}},
+};
+constexpr Tuning gun{6144, 10, 0, 0, 8, 0x6f4, {1, .95f, .45f}};
+constexpr Tuning patriot{5000, 130, 1600, 1300, 15, 1200, {1, 1, 1}};
+constexpr vec3 vertical{0, 1, 0};
+vec3 center(const Scene& s, const Driver& d) {
+    return d.position + d.up * (s.models[d.model].extent.y * .5f);
+}
+// Sweep a point through the victim's oriented model bounds.
+float intercept(const Scene& s, const Driver& d, vec3 start, vec3 motion, float extra) {
+    auto right = glm::normalize(glm::cross(d.forward(), d.up));
+    auto inverse = glm::transpose(glm::mat3(right, d.up, glm::cross(right, d.up)));
+    vec3 local = inverse * (start - center(s, d));
+    vec3 step = inverse * motion;
+    auto half = s.models[d.model].extent;
+    half.y *= .5f;
+    half += extra;
+    float lo = 0, hi = 1;
+    for (int k = 0; k < 3; k++) {
+        if (std::abs(step[k]) < 1e-5f) {
+            if (std::abs(local[k]) > half[k])
+                return 2;
+            continue;
+        }
+        float a = (-half[k] - local[k]) / step[k], b = (half[k] - local[k]) / step[k];
+        lo = std::max(lo, std::min(a, b));
+        hi = std::min(hi, std::max(a, b));
+        if (lo > hi)
+            return 2;
+    }
+    return lo;
+}
+} // namespace
+int selectTarget(std::span<const Driver> drivers, size_t owner, bool rear) {
+    float best = -1e9f;
+    int selected = -1;
+    auto axis = drivers[owner].forward() * (rear ? -1.f : 1.f);
+    for (size_t i = 0; i < drivers.size(); ++i) {
+        if (i == owner || !drivers[i].vitals.alive())
+            continue;
+        auto delta = drivers[i].position - drivers[owner].position;
+        auto distance = std::max(1.f, glm::length(delta));
+        float alignment = glm::dot(axis, delta) / distance;
+        float score = alignment >= 0 ? 65536 * alignment - distance
+                                     : -1e8f + std::abs(65536 * alignment + distance);
+        if (score >= best) {
+            best = score;
+            selected = i;
+        }
+    }
+    return selected;
+}
+void Combat::beginFrame() {
+    sounds.clear();
+    std::erase_if(bursts, [](Burst& b) { return ++b.age >= 30; });
+}
+void Combat::explode(const Driver& d) {
+    auto point = d.position + vertical * 90.f;
+    bursts.push_back({point, 360});
+    bursts.push_back({point + vertical * 140.f, 260});
+    sounds.push_back({21, 1100, point});
+}
+void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Controls input) {
+    auto& d = drivers[index];
+    auto& model = s.models[d.model];
+    auto& inventory = d.inventory;
+    if (!d.vitals.alive())
+        return;
+    if (inventory.cooldown > 0)
+        --inventory.cooldown;
+    if (d.gunDelay > 0)
+        --d.gunDelay;
+    if (!index && inventory.ammo[Special] < 5 && ++d.regen >= 3600) {
+        d.regen = 0;
+        if (!inventory.ammo[inventory.selected])
+            inventory.selected = Special;
+        ++inventory.ammo[Special];
+    }
+    if (d.frozen)
+        return;
+    auto right = glm::normalize(glm::cross(d.forward(), d.up));
+    auto heading = glm::cross(d.up, right);
+    int target = index ? 0 : selectTarget(drivers, index, input.lookBack);
+    auto launch = [&](int slot, int variant, Tuning t, float side) {
+        vec3 axis = heading;
+        if (slot != -1 && input.lookBack)
+            axis = -axis;
+        vec3 source = center(s, d) + right * side * model.vehicle.halfTrack * .65f;
+        // Start inside the owner's bounds so close contacts and intervening
+        // walls are tested on the first simulation step.
+        float speed = std::max(500.f, t.speed + glm::dot(d.velocity, axis));
+        auto motion = axis * speed;
+        if (slot == Mortar || slot == Napalm || variant == 17) {
+            float distance = target < 0 ? 3000.f : glm::distance(source, drivers[target].position);
+            motion.y += std::min(1450.f, 944 * distance / speed);
+        }
+        if (slot == Remote)
+            motion = {};
+        if (variant == 14)
+            motion += right * (side * 550);
+        int duration = slot == Remote ? 900 : slot == Napalm ? 240 : slot == Ricochet ? 360 : 120;
+        shots.push_back({source, motion, t.color, int(index), target, slot, 0, duration, t.damage,
+                         t.turn / 4096.f, float(t.impulse), variant});
+        if (!side || slot == -1)
+            sounds.push_back({t.sample, t.pitch, source});
+    };
+    if (!input.primary)
+        d.gunDelay = 0;
+    else if (!d.gunDelay) {
+        launch(-1, -1, gun, d.rightSide ? 1 : -1);
+        d.rightSide = !d.rightSide;
+        d.gunDelay = 8;
+    }
+    auto slot = inventory.selected;
+    if (!input.secondary || inventory.cooldown || (!index && !inventory.ammo[slot]))
+        return;
+    constexpr int variants[]{0, 1, 2, 3, 4, -1, 5, 6, 7, 8};
+    if (slot <= Mortar && slot != Remote) {
+        int variant = variants[slot];
+        launch(slot, variant, stats[variant], 0);
+    } else if (slot == Remote) {
+        for (auto& shot : shots)
+            if (shot.owner == int(index) && shot.slot == Remote) {
+                shot.duration = shot.age + 1;
+                inventory.cooldown = 60;
+                return;
+            }
+        launch(slot, -2, {0, 800, 0, 1000, 15, 1180, {1, .1f, .1f}}, 0);
+    } else if (slot == Special) {
+        if (model.name == "WARTHOG") {
+            launch(slot, 14, patriot, 0);
+            auto t = patriot;
+            t.color = {1, 0, 0};
+            launch(slot, 14, t, -1);
+            t.color = {.1f, .2f, 1};
+            launch(slot, 14, t, 1);
+        } else if (model.name == "SPECTRE")
+            launch(slot, 15, {5000, 400, 2400, 1000, 15, 1400, {.8f, .8f, 1}}, 0);
+        else if (model.name == "GRIMM")
+            launch(slot, 18, {5000, 1000, 0, 3700, 15, 1100, {.8f, .2f, .1f}}, 0);
+        else if (model.name == "RDKILL")
+            launch(slot, 17, {5000, 700, 100, 2048, 15, 1180, {.4f, 1, .1f}}, 0);
+        else if (model.name == "FPOWER")
+            launch(slot, 21, {4000, 340, 2000, 2048, 15, 1560, {1, .4f, .7f}}, 0);
+        else if (model.name == "MINION" || model.name == "PRIMEVAL") {
+            bool minion = model.name == "MINION";
+            if (minion)
+                launch(Freeze, 3, stats[3], 0);
+            launch(slot, minion ? 19 : 22, {4096, 600, 1024, 1400, 15, 1200, {1, .5f, 0}}, 0);
+            for (int side : {-1, 1})
+                launch(slot, minion ? 20 : 23,
+                       {5000, minion ? 300 : 340, 2000, 1200, 15, 1400, {1, .5f, .2f}}, side);
+        } else
+            return;
+    } else
+        return;
+    inventory.cooldown = slot == Speed ? 12 : 60;
+    if (!index && --inventory.ammo[slot] == 0)
+        inventory.cycle(1);
+}
+
+void Combat::update(const Scene& s, std::span<Driver> drivers) {
+    for (auto& shot : shots) {
+        auto& p = shot.position;
+        auto& v = shot.velocity;
+        if (shot.slot == Remote) {
+            if (++shot.age < shot.duration)
+                continue;
+            for (auto& d : drivers)
+                if (glm::distance(center(s, d), p) < 650)
+                    d.vitals.damage(shot.damage);
+            bursts.push_back({p, 650});
+            sounds.push_back({21, 1500, p});
+            continue;
+        }
+        if (shot.turn && shot.target >= 0 && drivers[shot.target].vitals.alive()) {
+            auto delta = center(s, drivers[shot.target]) - p;
+            if (glm::length(delta) > 1) {
+                auto desired = glm::normalize(delta);
+                auto heading = glm::normalize(v);
+                auto strength = std::max(0.f, glm::dot(heading, desired));
+                v = glm::length(v) * glm::normalize(heading + desired * (shot.turn * strength * .5f));
+            }
+        }
+        if (shot.slot == Mortar || shot.slot == Napalm || shot.variant == 17)
+            v.y -= 1888 * Driver::dt;
+        vec3 motion = v * Driver::dt;
+        auto hit = shot.variant == 15 ? Hit{} : trace(s, p, p + motion);
+        float fraction = hit.fraction;
+        int victim = -1;
+        for (size_t j = 0; j < drivers.size(); j++) {
+            if (int(j) == shot.owner || !drivers[j].vitals.alive())
+                continue;
+            float time = intercept(s, drivers[j], p, motion, shot.slot == Ricochet ? 80 : 0);
+            if (time < fraction) {
+                fraction = time;
+                victim = j;
+            }
+        }
+        p += motion * fraction;
+        ++shot.age;
+        if (victim >= 0) {
+            auto& d = drivers[victim];
+            int damage = shot.damage;
+            if (shot.variant == 14)
+                damage += int(std::round(130.f * (shot.age - 1) / shot.duration));
+            d.vitals.damage(damage);
+            if (shot.slot == Freeze)
+                d.frozen = 90;
+            if (shot.slot == Napalm)
+                d.burning = 120;
+            d.velocity += glm::normalize(v) * (shot.impulse * .35f);
+            if (shot.slot == Ricochet)
+                d.velocity.y += 1800;
+        } else if (hit.found && shot.slot == Ricochet) {
+            v = glm::reflect(v, hit.normal);
+            p += hit.normal;
+            continue;
+        } else if (!hit.found)
+            continue;
+        bool bullet = shot.slot < 0;
+        bursts.push_back({p, bullet ? 35.f : 150.f});
+        if (!bullet)
+            sounds.push_back({21, 1800, p});
+        shot.age = shot.duration;
+    }
+    std::erase_if(shots, [](auto& shot) { return shot.age >= shot.duration; });
+}
+} // namespace tm3

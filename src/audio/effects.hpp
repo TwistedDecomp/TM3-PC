@@ -2,6 +2,8 @@
 #include "assets/vab.hpp"
 #include "assets/vehicle.hpp"
 #include <SDL3/SDL.h>
+#include <array>
+#include <map>
 #include <memory>
 #include <span>
 
@@ -10,9 +12,18 @@ class EngineMixer {
   public:
     void select(const Bytes& bank, EngineSound settings);
     void collect() { pickupPosition = 0; }
-    void mix(std::span<float> output, int shiftInput);
+    void trigger(const Bytes&, int sample, int pitch, float volume);
+    void mix(std::span<float> output, int shiftInput, bool engineOn = true);
 
   private:
+    struct Voice {
+        int sample = -1;
+        double position = 0;
+        float step = 0, gain = 0;
+    };
+    std::map<int, Sample> clips;
+    std::array<Voice, 16> voices{};
+    size_t nextVoice = 0;
     EngineSound sound;
     Sample engine, pickup;
     double enginePosition = 0, pickupPosition = 0;
@@ -24,7 +35,8 @@ class Effects {
     void init(Disc& disc);
     void select(EngineSound settings);
     void collect() { mixer.collect(); }
-    void update(int shiftInput, bool paused);
+    void trigger(int sample, int pitch, float distance);
+    void update(int shiftInput, bool paused, bool engineOn = true);
 
   private:
     std::unique_ptr<SDL_AudioStream, decltype(&SDL_DestroyAudioStream)> stream{nullptr,
