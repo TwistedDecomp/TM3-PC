@@ -77,7 +77,7 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
     auto& d = drivers[index];
     auto& model = s.models[d.model];
     auto& inventory = d.inventory;
-    bool press = input.secondary && !d.triggerHeld;
+    bool press = input.secondary && (index || !d.triggerHeld);
     d.triggerHeld = input.secondary;
     if (!d.vitals.alive())
         return;
@@ -95,7 +95,7 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         return;
     auto right = glm::normalize(glm::cross(d.forward(), d.up));
     auto heading = glm::cross(d.up, right);
-    int target = index ? 0 : selectTarget(drivers, index, input.lookBack);
+    int target = index ? input.target : selectTarget(drivers, index, input.lookBack);
     auto launch = [&](int slot, int variant, Tuning t, float side) {
         vec3 axis = heading;
         if (slot != -1 && input.lookBack)

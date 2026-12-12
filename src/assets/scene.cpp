@@ -1,4 +1,5 @@
 #include "assets/mesh.hpp"
+#include <algorithm>
 
 namespace tm3 {
 Scene loadScene(Disc& disc, size_t world, size_t car, bool battle) {
@@ -26,7 +27,12 @@ Scene loadScene(Disc& disc, size_t world, size_t car, bool battle) {
         if (settings != ter.u32(12)) {
             auto& spec = m.vehicle;
             spec.actionInterval = spec.actionInterval * ter.i16(settings + 264) / 4096;
+            spec.pathInterval = ter.u16(settings + 280);
+            int64_t sum = 0;
             for (size_t i = 0; i < 12; ++i) {
+                int32_t product = int32_t(uint32_t(spec.weights[i]) * ter.u32(settings + 24 + i * 20));
+                spec.weights[i] = std::max(0, product / 100);
+                sum += spec.weights[i];
                 int total = 0;
                 std::array<int, 16> odds{};
                 for (size_t j = 0; j < 16; ++j) {
@@ -36,6 +42,8 @@ Scene loadScene(Disc& disc, size_t world, size_t car, bool battle) {
                 for (size_t j = 0; j < 16; ++j)
                     spec.actions[i][j] = total ? odds[j] * 100 / total : 0;
             }
+            for (auto& weight : spec.weights)
+                weight = sum ? int64_t(weight) * 100 / sum : 0;
         }
     };
     add(car);

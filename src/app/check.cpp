@@ -121,14 +121,16 @@ void checkHollywood(Scene& s) {
         throw std::runtime_error("Incomplete Hollywood roster or graph");
     checkScenery(s, match);
     std::array<bool, 3> arrived{};
+    bool tookDamage = false;
     for (int i = 0; i < 1500; ++i) {
         match.step(s, {});
+        const auto& vitals = match.drivers.front().vitals;
+        tookDamage |= vitals.health < vitals.maximum;
         for (auto& d : match.drivers)
             if (glm::distance(d.position, match.drivers[0].position) < 1200)
                 arrived[d.model] = true;
     }
-    if (!arrived[1] || !arrived[2] ||
-        match.drivers.front().vitals.health == match.drivers.front().vitals.maximum)
+    if (!arrived[1] || !arrived[2] || !tookDamage)
         throw std::runtime_error("Hollywood pursuit failed");
     for (size_t i = 0; i < s.spawns.size(); ++i) {
         Driver car;

@@ -13,6 +13,32 @@ void testMatch() {
     expect(messages.lines().front() == "B", "HUD remains for two seconds");
     messages.step();
     expect(messages.lines().front() == "C", "HUD advances one row");
+    Scene arena;
+    arena.models.resize(3);
+    std::array<Driver, 3> drivers;
+    auto& actor = drivers[1];
+    actor.model = 1;
+    drivers[2].model = 2;
+    drivers[2].position = {0, 0, -700};
+    drivers[0].position = {700, 0, 0};
+    auto& spec = arena.models[1].vehicle;
+    spec.weights[1] = 40;
+    spec.actions[1][6] = 100;
+    Controls action;
+    Pursuit cpu;
+    Combat combat;
+    cpu.chooseAction(arena, actor, drivers, combat, action);
+    expect(action.target == 2 && action.primary && action.secondary &&
+               actor.inventory.selected == Napalm,
+           "second napalm choice targets nearby opponent");
+    drivers[2].vitals.health = 100;
+    action = {};
+    cpu.chooseAction(arena, actor, drivers, combat, action);
+    expect(!action.primary && !action.secondary, "skip low health CPU");
+    spec.proximity[0] = {500, 150};
+    combat.shots.push_back({{600, 0, 0}, {}, {}, 1, -1, Remote, 0, 36000, 800, 0, 0, -2});
+    cpu.chooseAction(arena, actor, drivers, combat, action);
+    expect(action.secondary && actor.inventory.selected == Remote, "proximity before action timer");
     Navigation nav;
     nav.nodes.resize(4);
     for (auto& node : nav.nodes)

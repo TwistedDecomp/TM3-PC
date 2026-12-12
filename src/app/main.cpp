@@ -21,7 +21,7 @@ void usage() {
     std::cout << "\nCars:";
     for (auto c : cars)
         std::cout << " " << c;
-    std::cout << "\nWASD / arrows to drive, Space to brake, R to respawn, Esc to quit.\n"
+    std::cout << "\nWASD / arrows to drive, Space to brake, R to restart, Esc to quit.\n"
                  "V cycles views, B looks back, Shift activates turbo, J jumps, Tab cycles items.\n"
                  "Ctrl fires guns, F uses the selected item. Q/E change world, C changes car, F11 "
                  "toggles fullscreen.\n";

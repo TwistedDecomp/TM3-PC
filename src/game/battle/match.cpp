@@ -61,10 +61,8 @@ void Match::step(Scene& s, Controls input) {
         living |= 1u << i;
         Controls controls = input;
         if (i) {
-            if (player.vitals.alive())
-                controls = ai[i].update(s, d, player);
-            else
-                controls = {};
+            controls = player.vitals.alive() ? ai[i].update(s, d, player) : Controls{};
+            ai[i].chooseAction(s, d, drivers, combat, controls);
         }
         if (d.frozen > 0) {
             --d.frozen;
