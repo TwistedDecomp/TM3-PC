@@ -11,7 +11,7 @@ Match::Match(const Scene& s)
 }
 void Match::restart(Scene& scene) {
     for (auto& obj : scene.objects)
-        obj.damage = 0;
+        obj.reset();
     size_t next = drivers.front().spawn + 1;
     *this = Match(scene);
     if (drivers.size() == 1)

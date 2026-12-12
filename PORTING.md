@@ -8,7 +8,7 @@ The Linux build launches into Hollywood with two computer drivers. A round ends 
 | --- | --- | --- |
 | Driving | CAR ratios and contact dimensions, four terrain probes, material friction, wheel travel, ramp launches, jumps, wall sliding | Match contact forces and handling against retail |
 | Vehicle life | CAR health, damage, repairs, damaged meshes, reserve lives, ram and projectile damage, per-part debris and five-second respawn | Exact impact points and impulses |
-| Combat and pickups | Health, ammo and turbo pickups, inventory, firing, 16 vehicle specials, detonation and impact effects | Exact item behavior and multi-stage linked pickups |
+| Combat and pickups | Health, ammo and turbo pickups, inventory, firing, 16 vehicle specials, detonation and impact effects | Precise item timing and contact response |
 | Opponents | Two CPU drivers, directed navigation, pursuit, obstacle recovery, CAR action weights | Tactical driving and pickup routing |
 | Level | Textured Hollywood terrain, sign destruction, both teleporters, 27 billboard effects | Original fragment motion, phase and blend details |
 | Presentation | Four views, rear view, radar, target health, status and inventory panels, CD music, engine, pickup and battle samples | Trail detail and audio balance |
@@ -62,6 +62,12 @@ The contact specials in `src/game/battle/contact.cpp` use vehicle overlap and tr
 The `arsenal` test exercises all ten standard items, machine guns and all 16 specials in full Hollywood rounds. The separate input replay covers the default Warthog lineup. Its defeat run holds the brake without shooting. Following the old two-second acceleration route could let the opponents eliminate each other before the player lost the last car.
 
 Steering, recoil, mount offsets, area damage, emitter motion, lingering effects and regeneration timing still need comparison with retail. Rings, beams, flames, turbo and freeze visuals combine original textures with approximate geometry.
+
+## Hidden pickups
+
+US Rev 1 has 32 pickups linked to 27 destructible objects across seven worlds. The loader retains the TER packet ranges and collision faces for every frame. A collision face may change with a frame while ignoring damage. Each hit advances at most one state, with damage carried forward. The final state releases the linked items. Restarting restores each object and hides the items again.
+
+`--check` fires short machine-gun segments into damageable faces, checks collection at the released positions and restarts. This verifies each link independently of driving routes. Visual inspection covered Egypt’s pyramid, the Hangar 18 enclosure, North Pole and a four-state monument in London. The port switches geometry immediately. Deferred transition animation, fragment motion and corresponding changes to navigation links still need work.
 
 ## Hollywood scenery
 

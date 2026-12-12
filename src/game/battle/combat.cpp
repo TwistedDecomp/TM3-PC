@@ -178,17 +178,21 @@ void Combat::damageObject(Scene& scene, int entry, int damage, vec3 point) {
     if (entry < 0)
         return;
     auto& obj = scene.objects.at(entry);
-    if (obj.threshold <= 0 || obj.destroyed())
+    if (obj.destroyed())
         return;
+    auto& frame = obj.current();
     obj.damage += damage;
-    if (!obj.destroyed())
+    if (obj.damage < frame.threshold)
         return;
-    destroyed.push_back(entry);
+    // applyMapEntryDamage advances one frame per hit and carries the total.
+    ++obj.state;
+    if (obj.destroyed())
+        destroyed.push_back(entry);
     bursts.push_back({point, 250});
     sounds.push_back({21, 1100, point});
-    if (!obj.fragments)
+    if (!frame.fragments)
         return;
-    for (size_t i = obj.range.first; i < obj.range.first + obj.range.count; i += 3) {
+    for (size_t i = frame.range.first; i < frame.range.first + frame.range.count; i += 3) {
         auto& mesh = scene.terrain;
         vec3 middle = (mesh[i].position + mesh[i + 1].position + mesh[i + 2].position) / 3.f;
         vec3 outward = middle - point;

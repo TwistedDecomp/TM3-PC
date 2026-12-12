@@ -28,6 +28,9 @@ struct Face {
     int count;
     uint8_t surface = 0;
     int entry = -1;
+    // A face can disappear with a frame but reject damage (entry == -1).
+    int frameOwner = -1;
+    unsigned frame = 0;
 };
 struct MapTarget {
     vec3 position;
@@ -57,11 +60,21 @@ struct Sprite {
     glm::vec2 uv, size;
     uint32_t texture;
 };
-struct Breakable {
-    int threshold = 0, damage = 0;
+struct ObjectFrame {
+    int threshold = 0;
     bool fragments = false;
     MeshRange range;
-    bool destroyed() const { return threshold > 0 && damage >= threshold; }
+};
+struct Breakable {
+    std::array<ObjectFrame, 4> frames{};
+    unsigned state = 0, count = 2;
+    int damage = 0;
+    const ObjectFrame& current() const { return frames[state]; }
+    bool destroyed() const { return state + 1 >= count; }
+    void reset() {
+        state = 0;
+        damage = 0;
+    }
 };
 struct Portal {
     vec3 origin, destination, forward;

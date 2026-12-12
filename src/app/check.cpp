@@ -82,7 +82,7 @@ void checkBeamPickups(Scene& s) {
             inv.ammo[eye ? Eye : Radar] != item.amount - 1)
             throw std::runtime_error("Map beam did not expire or consume one round");
         for (auto& obj : s.objects)
-            obj.damage = 0;
+            obj.reset();
     }
 }
 void checkArcPickups(Scene& s) {
@@ -167,9 +167,59 @@ void checkDriving(const Scene& s) {
             throw std::runtime_error("Pickup collection failed");
     }
 }
+// Fire short machine-gun segments at actual TER faces. A later frame may
+// have a different outline, so acquire a fresh damageable face for each hit.
+void checkLinkedPickups(Scene& s) {
+    for (size_t i = 0; i < s.pickupSpawns.size(); ++i) {
+        const auto& spawn = s.pickupSpawns[i];
+        int entry = spawn.entry;
+        if (entry < 0)
+            continue;
+        Match match(s);
+        auto& obj = s.objects.at(entry);
+        auto& item = match.pickups.items().at(i);
+        for (int n = 0; n < 32 && !obj.destroyed(); ++n) {
+            if (item.remaining != -1 || !obj.current().range.count)
+                throw std::runtime_error("Invalid hidden pickup or scenery");
+            bool aimed = false;
+            for (auto& face : s.collision) {
+                if (face.entry != entry || face.frameOwner != entry || face.frame != obj.state)
+                    continue;
+                vec3 center{};
+                for (int j = 0; j < face.count; ++j)
+                    center += face.vertices[j] / float(face.count);
+                auto muzzle = center + face.normal * 16.f;
+                if (trace(s, muzzle, center - face.normal * 16.f).entry != entry)
+                    continue;
+                match.combat.shots.push_back(
+                    {muzzle, -face.normal * 6144.f, {1, 1, 0}, 0, -1, -1, 0, 360, 10, 0, 0, -1});
+                aimed = true;
+                break;
+            }
+            if (!aimed)
+                throw std::runtime_error("No damageable face for linked pickup");
+            auto prior = obj.damage;
+            match.step(s, {});
+            if (obj.damage != prior + 20)
+                throw std::runtime_error("Scenery did not receive gun damage");
+        }
+        if (!obj.destroyed() || item.remaining)
+            throw std::runtime_error("Pickup not released after final transition");
+        auto& driver = match.drivers.front();
+        driver.position = spawn.position;
+        driver.inventory.ammo.fill(0);
+        driver.transmission.energy = 0;
+        driver.vitals.health = 1;
+        if (!match.pickups.collect(s, driver) || !item.remaining)
+            throw std::runtime_error("Released pickup could not be collected");
+        match.restart(s);
+        if (obj.state || obj.damage || match.pickups.items().at(i).remaining != -1)
+            throw std::runtime_error("Restart failed to restore linked pickup");
+    }
+}
 void checkScenery(Scene& s, Match& match) {
     if (s.objects.size() != 1 || s.portals.size() != 2 || s.billboards.size() != 27 ||
-        s.objects[0].range.count != 36)
+        s.objects[0].current().range.count != 36)
         throw std::runtime_error("Hollywood placement counts changed");
     // Fire through the authored face from just in front of the sign.
     auto face =
@@ -284,6 +334,8 @@ void check(Disc& disc) {
         checkBeamPickups(s);
         checkArcPickups(s);
         checkDriving(s);
+        if (i < worlds.size())
+            checkLinkedPickups(s);
         if (i == 0)
             checkHollywood(s);
         std::cout << worlds[i % worlds.size()] << " " << s.terrain.size() / 3 << " terrain triangles, "

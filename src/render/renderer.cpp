@@ -206,9 +206,11 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
     glEnable(GL_DEPTH_TEST);
     glUniform1i(ground, camera.view != View::InCar && player.vitals.alive());
     drawRange(vp, s.sky.size(), s.fixedVertices);
-    for (auto& obj : s.objects)
-        if (!obj.destroyed() && obj.range.count)
-            drawRange(vp, s.sky.size() + obj.range.first, obj.range.count);
+    for (auto& obj : s.objects) {
+        auto range = obj.current().range;
+        if (range.count)
+            drawRange(vp, s.sky.size() + range.first, range.count);
+    }
     glUniform1i(ground, 0);
     for (const auto& pickup : match.pickups.items()) {
         if (pickup.remaining)

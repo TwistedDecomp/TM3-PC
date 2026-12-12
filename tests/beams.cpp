@@ -82,7 +82,7 @@ void testBeams() {
            "material seven stops beam");
     setup(Radar);
     s.objects.resize(1);
-    s.objects[0].threshold = 800;
+    s.objects[0].frames[0].threshold = 800;
     s.collision[0].entry = 0;
     press();
     step(2);

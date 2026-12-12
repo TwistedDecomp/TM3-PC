@@ -76,7 +76,7 @@ void testStreams() {
     expect(combat.streams.empty(), "flames clear");
     s.collision.push_back(
         {{0, 0, 1}, {{{-500, 0, -140}, {500, 0, -140}, {500, 500, -140}, {-500, 500, -140}}}, 4, 0, 0});
-    s.objects.push_back({1000});
+    s.objects.emplace_back().frames[0].threshold = 1000;
     for (bool wave : {false, true}) {
         start(wave ? "THUMPER" : "FIRE");
         s.objects.front().damage = 0;

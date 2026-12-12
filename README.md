@@ -18,9 +18,9 @@ Turbo puts out a burning car. Firestarter and Darkside keep projecting flames as
 
 Club Kid’s vortex pulls nearby opponents into a spin for six seconds. Drive clear before it bursts. The final shock wave can hit Club Kid too.
 
-Radar fires from the dish in Tokyo. In solo preview there’s no opponent for the dish to track. In Egypt, place an Eye marker and drive clear before pressing fire again to call down the beam.
+Radar fires from the dish in Tokyo. In solo preview there’s no opponent for the dish to track. In Egypt, shoot the top off the pyramid to reveal Eye. Place a marker and drive clear before pressing fire again to call down the beam.
 
-Outlaw’s special can connect to several nearby cars through walls. Lightning and Spaceship use locations built into the level. They can hit your own car too. Some level-specific items remain behind scenery that has yet to be ported.
+Outlaw’s special can connect to several nearby cars through walls. Lightning and Spaceship use locations built into the level. They can hit your own car too. Shoot breakable scenery to reveal hidden pickups. Some objects take several hits even with a powerful attack.
 
 Each wheel samples the terrain for grip and suspension travel. You can jump with at least three grounded wheels. Jumping uses 400 special energy out of 4096 and energy refills by 60 per second.
 
@@ -128,7 +128,7 @@ ctest --test-dir build --output-on-failure
 ./build/tm3 --smoke-test
 ```
 
-The unit tests use synthetic game data and an SDL virtual controller. CTest skips the media and Hollywood match tests unless you set `TM3_DATA`. The media check (`--check`) loads every world and car, drives from all eight Hollywood spawns, checks camera views, shifting, pickups, all 16 specials, sign destruction, teleporters and available engine sounds without opening a window. The Hollywood test (`./build/tm3_replay`) runs matches through keyboard state and an SDL virtual pad. It checks pickups, damage, respawns, victory, defeat and restarting. Run `./build/tm3_replay --render` to check OpenGL frames during the matches and on both restarts. The arsenal test runs 27 additional Hollywood matches across the machine guns, ten standard items and all 16 specials. It supplies one round for missing items in the test only. Use `./build/tm3_arsenal --render` to check frames from each match.
+The unit tests use synthetic game data and an SDL virtual controller. CTest skips the media and Hollywood match tests unless you set `TM3_DATA`. The media check (`--check`) loads every world and car, drives from all eight Hollywood spawns, checks camera views, shifting, pickups, scenery changes that release hidden items, all 16 specials, sign destruction, teleporters and available engine sounds without opening a window. The Hollywood test (`./build/tm3_replay`) runs matches through keyboard state and an SDL virtual pad. It checks pickups, damage, respawns, victory, defeat and restarting. Run `./build/tm3_replay --render` to check OpenGL frames during the matches and on both restarts. The arsenal test runs 27 additional Hollywood matches across the machine guns, ten standard items and all 16 specials. It supplies one round for missing items in the test only. Use `./build/tm3_arsenal --render` to check frames from each match.
 
 The smoke test needs game data and an OpenGL context. It renders all four views and look-back in a hidden window, checking each frame for errors and a nonuniform image. For a headless run, try
 

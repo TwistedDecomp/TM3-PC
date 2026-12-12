@@ -46,11 +46,18 @@ size_t packetSize(unsigned code) {
     }
 }
 
-void collision(Scene& s, File f, size_t p, size_t count, size_t materials, size_t materialCount) {
-    for (size_t i = 0; i < count; i++, p += 76) {
-        if (!f.u16(p + 50))
+struct FrameRef {
+    int object = -1;
+    unsigned state = 0;
+};
+void collision(Scene& s, File f, size_t p, const std::vector<FrameRef>& frames, size_t materials,
+               size_t materialCount) {
+    for (size_t i = 0; i < frames.size(); i++, p += 76) {
+        if (frames[i].object < 0 && !f.u16(p + 50))
             continue;
         Face face{};
+        face.frameOwner = frames[i].object;
+        face.frame = frames[i].state;
         face.count = f.u16(p + 18);
         int entry = f.i16(p + 34);
         if (size_t(entry) < s.objects.size())
@@ -110,23 +117,35 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
     size_t stream = materials + 32 * f.u16(h + 14);
     require(stream < end, "Invalid terrain layout");
     // MapFrame packet lists refer to offsets within the terrain stream.
-    // Separate the geometry of entries whose final state is empty.
+    // The enabled flag in the terrain stream describes the initial frame
+    // only. Keep later packets and collision faces for damage transitions.
     s.objects.resize(f.u32(h + 24));
-    std::vector<Mesh> removable(s.objects.size());
-    std::map<size_t, size_t> owner;
+    std::vector<std::array<Mesh, 4>> stages(s.objects.size());
+    std::map<size_t, FrameRef> owner;
+    std::vector<FrameRef> faceFrames(f.u16(h + 10));
     for (size_t i = 0; i < s.objects.size(); ++i) {
-        size_t entry = entries + 316 * i, frame = entry + 8;
-        if (f.u8(entry) != 2 || f.u8(frame + 8) || f.u32(frame + 72 + 60) || f.u32(frame + 72 + 68))
-            continue;
-        size_t first = f.u32(frame + 56), count = f.u32(frame + 60);
-        require(first + count <= f.u32(h + 28), "Invalid destructible packet list");
+        size_t entry = entries + 316 * i;
         auto& obj = s.objects[i];
-        obj.threshold = f.i16(frame);
-        obj.fragments = f.u8(frame + 4) != 0;
-        for (size_t j = first; j < first + count; ++j)
-            owner[stream + f.u32(offsets + 4 * j)] = i;
+        obj.count = f.u8(entry);
+        require(obj.count && obj.count <= obj.frames.size(), "Invalid object state count");
+        for (unsigned k = 0; k < obj.count; ++k) {
+            auto frame = entry + 8 + 72 * k;
+            auto& stage = obj.frames[k];
+            stage.threshold = f.i16(frame);
+            stage.fragments = f.u8(frame + 4) != 0;
+            size_t first = f.u32(frame + 56), count = f.u32(frame + 60);
+            require(!count || first + count <= f.u32(h + 28), "Invalid destructible packet list");
+            for (size_t j = first; j < first + count; ++j)
+                owner[stream + f.u32(offsets + 4 * j)] = {int(i), k};
+            first = f.u32(frame + 64);
+            count = f.u32(frame + 68);
+            require(!count || first + count <= faceFrames.size(),
+                    "Invalid destructible collision range");
+            for (size_t j = first; j < first + count; ++j)
+                faceFrames[j] = {int(i), k};
+        }
     }
-    collision(s, f, faces, f.u16(h + 10), materials, f.u16(h + 14));
+    collision(s, f, faces, faceFrames, materials, f.u16(h + 14));
     loadPlacements(s, f, spawnRecords, offsets, f.u32(h + 16));
     auto sprite = [&](int index) {
         size_t p = end + index * 8;
@@ -163,7 +182,8 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
             size_t size = packetSize(code);
             require(p + size <= points && ++visited <= packets, "Invalid packet group");
             bool smooth = size == 24, quad = code & 8;
-            if (f.u8(p + (smooth ? 19 : 10))) {
+            auto it = owner.find(p);
+            if (it != owner.end() || f.u8(p + (smooth ? 19 : 10))) {
                 size_t addr = f.u32(p + size - 4);
                 size_t tex = base + addr;
                 // First eight texture records reside in scratchpad at runtime.
@@ -178,16 +198,19 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
                     size_t color = smooth && k ? p + 4 + 4 * k : p;
                     v[k] = textured(f, pos, color, tex, k);
                 }
-                auto it = owner.find(p);
-                emit(it == owner.end() ? s.terrain : removable[it->second], v, quad);
+                auto& mesh = it == owner.end() ? s.terrain : stages[it->second.object][it->second.state];
+                emit(mesh, v, quad);
             }
             p += size;
         }
     }
     s.fixedVertices = s.terrain.size();
     for (size_t i = 0; i < s.objects.size(); ++i) {
-        s.objects[i].range = {s.terrain.size(), removable[i].size()};
-        s.terrain.insert(s.terrain.end(), removable[i].begin(), removable[i].end());
+        for (unsigned k = 0; k < s.objects[i].count; ++k) {
+            auto& mesh = stages[i][k];
+            s.objects[i].frames[k].range = {s.terrain.size(), mesh.size()};
+            s.terrain.insert(s.terrain.end(), mesh.begin(), mesh.end());
+        }
     }
     require(!s.terrain.empty() && !s.spawns.empty() && !s.collision.empty(), "Incomplete world");
     background(s, f, f.u32(16), f.u32(20));

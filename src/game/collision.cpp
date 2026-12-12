@@ -5,7 +5,7 @@ namespace tm3 {
 Hit trace(const Scene& s, vec3 from, vec3 to, Trace filter) {
     Hit hit;
     for (const Face& f : s.collision) {
-        if (f.entry >= 0 && s.objects[f.entry].destroyed())
+        if (f.frameOwner >= 0 && s.objects[f.frameOwner].state != f.frame)
             continue;
         bool road = f.normal.y >= 0.5f;
         if ((filter == Trace::Road && !road) || (filter == Trace::Barrier && road))
