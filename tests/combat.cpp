@@ -43,7 +43,7 @@ void testCombat() {
     combat.fire(scene, drivers, 0, {});
     player.inventory.selected = Power;
     player.inventory.ammo[Power] = 1;
-    player.inventory.cooldown = 0;
+    player.inventory.cooldown() = 0;
     combat.fire(scene, drivers, 0, input);
     for (int i = 0; i < 20; ++i)
         combat.update(scene, drivers);
@@ -97,7 +97,14 @@ void testCombat() {
             expect(combat.specials.size() == 1, "detonated ring");
     }
     player = Driver{};
-    player.regen = 3599;
+    player.inventory.selected = Fire;
+    player.inventory.cooldown() = 1;
+    combat.fire(scene, drivers, 0, input);
+    expect(!player.inventory.cooldown() && player.inventory.ammo[Fire] == 2,
+           "last cooldown step does not accept a shot");
     combat.fire(scene, drivers, 0, {});
-    expect(player.inventory.ammo[Special] == 3 && !player.regen, "special recharge");
+    combat.fire(scene, drivers, 0, input);
+    expect(player.inventory.ammo[Fire] == 1, "next press fires");
+    player.inventory.cycle(1);
+    expect(player.inventory.cooldown() == 60, "cycling keeps delay");
 }

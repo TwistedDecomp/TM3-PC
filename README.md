@@ -4,9 +4,17 @@ A Linux-first native PC port of *Twisted Metal III*, based on the work in [TM3De
 
 **Hollywood deathmatch preview.** Launch as Warthog against two computer drivers. Opponents navigate the arena, collect pickups, ram and fire at you and each other. The radar shows their positions and the current target's health. When your car breaks apart, the HUD shows your remaining lives and counts down to respawn. Defeat both opponents or lose your last life to end the round. Press R or Start to restart.
 
+In Hollywood you can break the sign and use both teleporters. Restarting restores the sign and all pickups.
+
 Use `--preview` for solo driving. The other ten world files currently run in solo mode. You can switch between 16 cars and 11 world files. OpenGL draws the original textured terrain, backgrounds, vehicles and dashboard. You can cycle between three chase distances and an in-car view, or hold look-back to check behind you.
 
-The automatic transmission uses each car's four forward gear ratios and changes engine pitch as you drive. The dashboard shows speed, turbo, health, reserve lives, selected ammo and special energy. Turbo starts at 99 and lasts about seven seconds at full use. Drive through a spinning turbo pickup to refill it. Health and ammunition pickups use the amounts and respawn factors from the level. Hold Ctrl for machine guns and press F for the selected slot. Warthog starts with two special volleys, two Fire missiles and one Napalm. Hold B to aim a selected projectile behind you. For Remote, Rain and Sweet Tooth’s special, release and press fire again while the panel reads DETONATE. Rain climbs and levels out. Split it over an opponent to spread six fires across the ground. Turbo puts out a burning car. Firestarter and Darkside keep projecting flames as you steer. A rear attack with Darkside sends Freeze backward while the flames keep going forward. Thumper’s sound waves can hit several cars in a row. Remote drops behind your vehicle and can also detonate on contact with another car. Move clear of the blast before triggering it. In Hollywood you can break the sign and use both teleporters. Restarting restores the sign and all pickups.
+The automatic transmission uses each car's four forward gear ratios and changes engine pitch as you drive. The dashboard shows speed, turbo, health, reserve lives, selected ammo and special energy. Turbo starts at 99 and lasts about seven seconds at full use. Drive through a spinning turbo pickup to refill it. Health and ammunition pickups use the amounts and respawn factors from the level.
+
+Hold Ctrl for machine guns and press F for the selected slot. Hold B to aim a selected projectile behind you. Each car starts with two special attacks, two Fire missiles and one Napalm. Special ammo recharges automatically. Switching weapons carries over the remaining cooldown.
+
+For Remote, Rain and Sweet Tooth’s special, release and press fire again while the panel reads DETONATE. Rain climbs and levels out. Split it over an opponent to spread six fires across the ground. Remote drops behind your vehicle and can also detonate on contact with another car. Move clear of the blast before triggering it.
+
+Turbo puts out a burning car. Firestarter and Darkside keep projecting flames as you steer. A rear attack with Darkside sends Freeze backward while the flames keep going forward. Thumper’s sound waves can hit several cars in a row.
 
 Club Kid’s vortex pulls nearby opponents into a spin for six seconds. Drive clear before it bursts. The final shock wave can hit Club Kid too.
 

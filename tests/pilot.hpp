@@ -29,7 +29,7 @@ struct Pilot {
             for (const auto& shot : match.combat.shots)
                 if (!shot.owner && shot.detonable() && shot.age >= 12)
                     u.secondary = true;
-        } else if (p.inventory.cooldown > 1 || p.triggerHeld)
+        } else if (p.inventory.cooldown() > 0 || p.triggerHeld)
             u.secondary = false;
         u.steer = std::abs(side) > 35 ? (side > 0 ? 16 : -16) : 0;
         if (backing > 0) {

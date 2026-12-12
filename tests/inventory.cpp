@@ -21,6 +21,36 @@ void testInventory() {
     expect(v.damage(7168) && v.eliminated() && !v.ready(), "last life lost");
 
     Inventory bag;
+    expect(bag.ammo == std::array<int, SlotCount>{2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2},
+           "starting inventory");
+    constexpr Slot pickupSlots[]{Fire,  Power, Homing, Ricochet, Lightning, Napalm, Remote,
+                                 Speed, Rain,  Mortar, Radar,    Eye,       Ship};
+    constexpr int capacities[]{10, 5, 10, 3, 10, 10, 5, 30, 10, 10, 10, 10, 10};
+    for (size_t i = 0; i < std::size(pickupSlots); ++i) {
+        Inventory empty;
+        empty.ammo.fill(0);
+        empty.cooldowns.fill(22);
+        auto slot = pickupSlots[i];
+        expect(empty.collect(i + 1, 2) && empty.selected == slot && !empty.cooldown() &&
+                   empty.ammo[slot] == 2,
+               "pickup selection and amount");
+        expect(empty.collect(i + 1, 99) && empty.ammo[slot] == capacities[i] && !empty.collect(i + 1, 1),
+               "pickup limit");
+    }
+    Inventory depleted;
+    depleted.ammo.fill(0);
+    depleted.cooldowns.fill(30);
+    depleted.selected = Speed;
+    for (int tick = 0; tick < 900; ++tick)
+        depleted.regenerate(30, 3);
+    expect(!depleted.ammo[Special] && depleted.regenTicks == 900, "recharge threshold");
+    depleted.regenerate(30, 3);
+    expect(depleted.ammo[Special] == 1 && depleted.selected == Special && !depleted.cooldown() &&
+               !depleted.regenTicks,
+           "recharge selects first available round and clears delay");
+    depleted.ammo[Special] = 3;
+    depleted.regenerate(30, 3);
+    expect(depleted.ammo[Special] == 3 && !depleted.regenTicks, "recharge stops at capacity");
     expect(bag.selected == Special && bag.ammo[Special] == 2, "initial special");
     bag.cycle(1);
     expect(bag.selected == Fire && bag.ammo[Fire] == 2, "inventory wrap");
@@ -29,8 +59,8 @@ void testInventory() {
     expect(bag.collect(2, 9) && bag.ammo[Power] == 5 && !bag.collect(2, 1),
            "ammo cap and pickup mapping");
     bag.ammo.fill(0);
-    bag.cooldown = 12;
-    expect(bag.collect(3, 4) && bag.ammo[Homing] == 4 && bag.selected == Homing && bag.cooldown == 0,
+    bag.cooldown() = 12;
+    expect(bag.collect(3, 4) && bag.ammo[Homing] == 4 && bag.selected == Homing && bag.cooldown() == 0,
            "auto-select after empty inventory");
     Scene s;
     s.models[0].extent = {60, 120, 140};

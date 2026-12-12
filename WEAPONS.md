@@ -28,6 +28,26 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 
 Slot 14 is a dummy entry in the reference. Slot 15 dispatches to the current vehicle. The Rev 1 command table in `vehicle_drive_settings.c` contains jump, freeze, rear attack and invisibility. No separate shield or mine command appears there. Remote is a separate inventory item.
 
+### Ammo and cooldowns
+
+`tests/inventory.cpp` checks starting ammo, all 13 weapon pickup IDs, capacity limits and automatic selection after running empty. The selected slot counts down except while its detonator is armed. Changing slots by cycling copies the remaining delay. CPU drivers have unlimited ammo and select slots directly. Only the current slot counts down. The rear energy command bypasses this check.
+
+Normal cooldowns last 30 console ticks. Speed takes six and Outlaw’s special takes 120. A press on the last countdown step is ignored. The PC samples inputs at 60 Hz so a press can fall between console ticks.
+
+Each car starts with two special rounds. The recharge routine compares the timer to the interval before incrementing it. The next tick after the listed interval adds a round. `--check` exercises the timing and cap for every car. The intervals come from `weapon_tables_init.c`.
+
+| Cars | Capacity | Interval in seconds |
+| --- | --- | --- |
+| Flower Power, Minion | 5 | 30 |
+| Hammerhead | 4 | 35 |
+| Auger | 3 | 45 |
+| Firestarter | 4 | 45 |
+| Outlaw, Roadkill, Spectre | 5 | 45 |
+| Club Kid | 5 | 50 |
+| Mr. Grimm | 3 | 60 |
+| Thumper | 4 | 60 |
+| Axel, Darkside, Primeval, Sweet Tooth, Warthog | 5 | 60 |
+
 ### Special energy
 
 See the [control table](README.md#special-energy-commands) for inputs and costs. `tests/commands.cpp` covers all four actions, timing boundaries, low energy, frozen inputs, the grounded-wheel gate, cooldowns, ammo and CPU targeting. `tests/input.cpp` exercises keyboard and SDL virtual gamepad sequences. The ice shell uses the corner colors from `vehicle_ice_draw.c` on the CAR triangles and quads. Normal, invisible, frozen and combined states were inspected on Warthog in Hollywood. OpenGL blending approximates the console draw order. The PC keeps the previous jump and rear-view shortcuts.

@@ -25,7 +25,7 @@ void testSpecials() {
         input.lookBack = rear;
         combat.fire(s, cars, 0, input);
         expect(!combat.sounds.empty(), "special sample");
-        expect(owner.inventory.cooldown == (s.models[0].name == "OUTLAW" ? 240 : 60),
+        expect(owner.inventory.cooldown() == (s.models[0].name == "OUTLAW" ? 240 : 60),
                "special cooldown");
     };
     auto advance = [&](int frames) {
@@ -88,7 +88,7 @@ void testSpecials() {
         Controls press;
         press.secondary = true;
         owner.inventory.selected = Fire;
-        owner.inventory.cooldown = 0;
+        owner.inventory.cooldown() = 0;
         combat.fire(s, cars, 0, {});
         combat.fire(s, cars, 0, press);
         expect(combat.shots.empty(), "lunge blocks normal firing");

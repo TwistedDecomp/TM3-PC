@@ -44,16 +44,16 @@ void testCommands() {
     expect(player().specialEnergy == 3303 && player().velocity.y < 1227,
            "airborne jump still costs energy");
     m.restart(s);
-    player().inventory.cooldown = 30;
+    player().inventory.cooldown() = 30;
     sequence({Left, Right, Up});
     auto& inv = player().inventory;
     expect(m.combat.shots.size() == 1 && m.combat.shots.front().slot == Freeze && !inv.ammo[Freeze] &&
-               inv.selected == Special && inv.cooldown == 24 && player().specialEnergy == 2497,
+               inv.selected == Special && inv.cooldown() == 24 && player().specialEnergy == 2497,
            "Freeze independent of selected weapon");
     inv.selected = Fire;
     sequence({Left, Right, Down});
     expect(m.combat.shots.size() == 2 && m.combat.shots.back().velocity.z > 0 && inv.ammo[Fire] == 1 &&
-               inv.cooldown == 60 && player().specialEnergy == 2303,
+               inv.cooldown() == 60 && player().specialEnergy == 2303,
            "rear attack overrides cooldown and spends ammo");
     inv.ammo[Fire] = 0;
     sequence({Left, Right, Down});

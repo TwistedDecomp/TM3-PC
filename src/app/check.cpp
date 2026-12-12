@@ -26,6 +26,24 @@ void checkSound(const Bytes& bank, EngineSound settings) {
     }
 }
 
+void checkSpecialInventory(const CarModel& car, Inventory inventory, size_t i) {
+    // Rev 1 max ammo and Q12 intervals converted to seconds, in PC roster order.
+    constexpr int limits[]{5, 3, 5, 5, 4, 5, 3, 4, 5, 5, 5, 5, 5, 5, 4, 5};
+    constexpr int seconds[]{60, 45, 60, 50, 45, 30, 60, 35, 30, 45, 60, 45, 45, 60, 60, 60};
+    if (car.specialLimit != limits[i] || car.regenSeconds != seconds[i] ||
+        inventory.ammo[Special] != 2 || inventory.selected != Special)
+        throw std::runtime_error("Invalid special inventory for " + car.name);
+    inventory.selected = Fire;
+    for (int n = 2; n <= limits[i]; ++n) {
+        for (int tick = 0; tick < seconds[i] * 30; ++tick)
+            inventory.regenerate(car.regenSeconds, car.specialLimit);
+        if (inventory.ammo[Special] != n)
+            throw std::runtime_error("Early special recharge for " + car.name);
+        inventory.regenerate(car.regenSeconds, car.specialLimit);
+        if (inventory.ammo[Special] != std::min(n + 1, limits[i]) || inventory.selected != Fire)
+            throw std::runtime_error("Invalid special recharge for " + car.name);
+    }
+}
 void checkArcPickups(Scene& s) {
     for (auto& item : s.pickupSpawns) {
         if (item.kind != 5 && item.kind != 13)
@@ -205,6 +223,7 @@ void check(Disc& disc) {
         }
         Driver driver;
         driver.reset(s, 0);
+        checkSpecialInventory(s.models.front(), driver.inventory, i);
         Combat combat;
         Controls fire;
         fire.secondary = true;

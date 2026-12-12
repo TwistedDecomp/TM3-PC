@@ -43,7 +43,7 @@ void round(Disc& disc, size_t car, int slot, Renderer* renderer) {
                 fired = frames;
         } else {
             bool consumed = player.vitals.alive() && inv.ammo[slot] < before;
-            if (fired < 0 && attempt && (m.combat.active(0, slot) || (consumed && inv.cooldown > 0)))
+            if (fired < 0 && attempt && (m.combat.active(0, slot) || (consumed && inv.cooldown() > 0)))
                 fired = frames;
             if (fired >= 0 && consumed)
                 spent = true;

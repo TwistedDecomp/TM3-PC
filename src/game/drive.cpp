@@ -74,6 +74,8 @@ bool Driver::touches(const Scene& s, vec3 point, float radius) const {
 void Driver::reset(const Scene& s, size_t slot, size_t modelIndex) {
     *this = Driver{};
     model = modelIndex;
+    if (model)
+        inventory.ammo.fill(-1);
     auto& spec = s.models.at(model).vehicle;
     vitals = model ? Vitals{spec.computerHealth, spec.computerHealth, 0} : Vitals{spec.playerHealth};
     spawn = slot % s.spawns.size();

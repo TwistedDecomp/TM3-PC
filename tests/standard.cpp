@@ -28,7 +28,7 @@ void testStandard() {
         input.secondary = true;
         c.fire(s, drivers, 0, input);
         expect(c.shots.size() == 1 && c.sounds.size() == 1, "launch one projectile with sound");
-        expect(player.inventory.cooldown == (slot == Speed ? 12 : 60), "standard cooldown");
+        expect(player.inventory.cooldown() == (slot == Speed ? 12 : 60), "standard cooldown");
     };
     auto advance = [&](int frames) {
         while (frames--) {

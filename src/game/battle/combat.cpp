@@ -87,16 +87,11 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
     d.triggerHeld = input.secondary;
     if (!d.vitals.alive())
         return;
-    if (inventory.cooldown > 0 && !active(index, inventory.selected))
-        --inventory.cooldown;
+    bool cooling = inventory.cooldown() > 0 && !active(index, inventory.selected);
+    if (cooling)
+        --inventory.cooldown();
     if (d.gunDelay > 0)
         --d.gunDelay;
-    if (!index && inventory.ammo[Special] < model.specialLimit && ++d.regen >= model.regenSeconds * 60) {
-        d.regen = 0;
-        if (!inventory.ammo[inventory.selected])
-            inventory.selected = Special;
-        ++inventory.ammo[Special];
-    }
     if (d.frozen)
         return;
     auto right = glm::normalize(glm::cross(d.forward(), d.up));
@@ -117,7 +112,8 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         }))
         return;
     auto slot = inventory.selected;
-    if (!press || (!index && !inventory.ammo[slot]) || (inventory.cooldown && !active(index, slot)))
+    // CPU rear actions follow the special command path, bypassing the timer.
+    if (!press || (!index && !inventory.ammo[slot]) || (cooling && !(index && input.lookBack)))
         return;
     fireSelected(s, drivers, index, input.lookBack, target);
 }
@@ -138,7 +134,7 @@ void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t inde
     if (active(index, slot)) {
         if (slot == Special && model.name == "SWEET")
             sounds.push_back({carSoundBase + int(d.model), 0x4b0, d.position});
-        inventory.cooldown = 60;
+        inventory.cooldown() = 60;
         for (auto& shot : shots)
             if (shot.owner == int(index) && shot.slot == slot && shot.detonable())
                 shot.duration = shot.age;
@@ -167,7 +163,7 @@ void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t inde
         return;
     contactImpulse(model, d, d.pendingImpulse);
     d.pendingImpulse = {};
-    inventory.cooldown = slot == Speed ? 12 : slot == Special && model.name == "OUTLAW" ? 240 : 60;
+    inventory.cooldown() = slot == Speed ? 12 : slot == Special && model.name == "OUTLAW" ? 240 : 60;
     if (!index && !active(index, slot) && --inventory.ammo[slot] == 0)
         inventory.cycle(1);
 }

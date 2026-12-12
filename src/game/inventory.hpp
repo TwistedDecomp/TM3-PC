@@ -48,7 +48,12 @@ inline constexpr std::array<ItemDefinition, SlotCount> definitions{{{"FIRE", 10,
 struct Inventory {
     std::array<int, SlotCount> ammo{2, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2};
     int selected = Special;
-    int cooldown = 0;
+    std::array<int, SlotCount> cooldowns{};
+    int regenTicks = 0;
+    int& cooldown() { return cooldowns[selected]; }
+    int cooldown() const { return cooldowns[selected]; }
+    void regenerate(int seconds, int limit);
+    void selectIfEmpty(int slot);
     void cycle(int direction);
     bool collect(uint8_t kind, int amount);
 };

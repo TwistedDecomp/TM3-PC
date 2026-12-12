@@ -140,6 +140,10 @@ void Match::step(Scene& s, Controls input) {
                     combat.fireSelected(s, drivers, i, true, selectTarget(drivers, i, true));
             }
         }
+        if (!i && d.vitals.alive() && !(combat.tick & 1)) {
+            auto& car = s.models[d.model];
+            d.inventory.regenerate(car.regenSeconds, car.specialLimit);
+        }
         if (d.fallen)
             d.vitals.damage(d.vitals.health);
         if (pickups.collect(s, d, drivers.size(), active)) {

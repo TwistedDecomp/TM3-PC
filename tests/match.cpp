@@ -79,6 +79,38 @@ void testMatch() {
     low = high = Driver{};
     high.position = {5, 5, 0};
     expect(resolveImpact(bank, low, high, false) && high.position.x < 80, "ram stops before crest wall");
+    {
+        Match probe(s);
+        auto& cpu = probe.drivers[1].inventory;
+        expect(cpu.ammo[Fire] == -1 && cpu.ammo[Special] == -1, "unlimited CPU rounds");
+        Controls attack;
+        attack.secondary = true;
+        for (auto slot : {Fire, Speed, Fire}) {
+            cpu.selected = slot;
+            probe.combat.fire(s, probe.drivers, 1, attack);
+        }
+        expect(probe.combat.shots.size() == 2 && cpu.ammo[Speed] == -1 && cpu.cooldown() == 59 &&
+                   cpu.cooldowns[Speed] == 12,
+               "direct CPU selection retains separate slot timers");
+        attack.lookBack = true;
+        probe.combat.fire(s, probe.drivers, 1, attack);
+        expect(probe.combat.shots.size() == 3 && cpu.cooldown() == 60 &&
+                   probe.combat.shots.back().heading.z > 0,
+               "CPU rear action bypasses cooldown");
+    }
+    {
+        Match recharge(s);
+        auto& bag = recharge.drivers.front().inventory;
+        bag.regenTicks = s.models.front().regenSeconds * 30 - 1;
+        for (int step = 0; step < 3; ++step) {
+            recharge.step(s, {});
+            expect(bag.ammo[Special] == 2, "recharge waits for a full console tick");
+        }
+        recharge.step(s, {});
+        expect(bag.ammo[Special] == 3 && bag.regenTicks == 0, "recharge during live match");
+        recharge.restart(s);
+        expect(recharge.drivers.front().inventory.ammo[Special] == 2, "reset special rounds");
+    }
     Match m(s);
     auto& a = m.drivers[0];
     auto& b = m.drivers[1];

@@ -44,10 +44,11 @@ void testRain() {
     expect(shot.position == vec3(0, 458, -2086) && std::abs(shot.velocity.y - 404) < 2 &&
                shot.target == -1 && combat.particles.size() == 10,
            "Rain climbs and levels without homing");
-    expect(car.inventory.cooldown == 60 && car.inventory.ammo[Rain] == 2, "Rain held until detonation");
+    expect(car.inventory.cooldown() == 60 && car.inventory.ammo[Rain] == 2,
+           "Rain held until detonation");
     step(false);
     step(true);
-    expect(combat.shots.size() == 6 && car.inventory.ammo[Rain] == 1 && car.inventory.cooldown == 60,
+    expect(combat.shots.size() == 6 && car.inventory.ammo[Rain] == 1 && car.inventory.cooldown() == 60,
            "Rain fan consumes one round");
     for (auto& drop : combat.shots)
         expect(drop.velocity.y > 1500 && drop.damage == 0 && !drop.detonable(), "Rain falling effects");
