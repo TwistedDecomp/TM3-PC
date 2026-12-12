@@ -2,7 +2,82 @@
 #include "test.hpp"
 using namespace tm3;
 
+namespace {
+void testPursuit() {
+    Scene s;
+    s.models.resize(3);
+    std::array<Driver, 3> cars;
+    std::array<Pursuit, 3> ai;
+    auto& player = cars[0];
+    auto& first = cars[1];
+    auto& second = cars[2];
+    first.model = 1;
+    second.model = 2;
+    first.position = {0, 0, -2000};
+    second.position = {0, 0, -4000};
+    s.navigation.nodes = {{{0, -2000}, 0, 0, 128, true, {{1, 1}}},
+                          {{0, -4000}, 0, 0, 128, true, {{2, 1}}},
+                          {{0, -6000}, 0, 0, 128, true, {}}};
+    auto& a = ai[1];
+    auto& b = ai[2];
+    expect(a.roam(s.navigation, 0, 2) == std::vector<int>{0, 1}, "roam to requested depth");
+    expect(a.roam(s.navigation, 0, 15) == std::vector<int>{0, 1, 2}, "roam to last reachable node");
+    a.plan(s, first, cars, ai);
+    b.plan(s, second, cars, ai);
+    expect(a.opponent == 0 && b.opponent == 1, "second pursuer acquires visible computer driver");
+    a.pathDelay = 0;
+    player.invisible = 50;
+    a.plan(s, first, cars, ai);
+    expect(a.opponent == 0 && a.pathDelay == 0, "no detour timer during lost contact");
+    player.invisible = 0;
+    a.plan(s, first, cars, ai);
+    expect(a.opponent < 0 && a.timedRoam && a.route.size() >= 2, "detour releases player");
+    a.plan(s, first, cars, ai);
+    expect(a.opponent < 0, "timed detour must finish before normal acquisition");
+
+    Combat combat;
+    Controls input;
+    first.vitals.health = 0;
+    combat.tick = 1;
+    b.drive(s, second, cars, ai, combat, input);
+    expect(b.opponent == -1 && input.target == -1, "lost pursuit clears before decision phase");
+    combat.tick = 5;
+    b.drive(s, second, cars, ai, combat, input);
+    expect(b.opponent == 0 && input.target == 0, "surviving driver takes over pursuit");
+
+    // An eligible front contact can trigger a shot aimed at a different
+    // vehicle. An uncached selection cannot acquire a computer driver.
+    first.vitals.health = 4096;
+    player.position = {2000, 0, -4000};
+    first.position = {0, 0, -5500};
+    auto& settings = s.models[2].vehicle;
+    settings.weights[1] = 100;
+    settings.actions[1][Homing] = 100;
+    b.actionDelay = 0;
+    input = {};
+    b.chooseAction(s, second, cars, combat, input);
+    expect(input.secondary && input.target == 0 && b.actionDelay == settings.actionInterval,
+           "weapon sector does not replace pursuit lock");
+    input.primary = false;
+    combat.fire(s, cars, 2, input);
+    expect(combat.shots.back().target == 0, "CPU launches on pursuit target");
+    second.inventory.cooldown() = 0;
+    input.target = -1;
+    combat.fire(s, cars, 2, input);
+    expect(combat.shots.size() == 2 && combat.shots.back().target == -1,
+           "CPU fallback lock rejects another computer driver");
+    second.inventory.cooldown() = 0;
+    input.lookBack = true;
+    input.target = 1;
+    combat.fire(s, cars, 2, input);
+    expect(combat.shots.size() == 3 && combat.shots.back().target == 1 &&
+               combat.shots.back().velocity.z > 0,
+           "rear attack keeps cached CPU lock");
+}
+} // namespace
+
 void testActions() {
+    testPursuit();
     Scene s;
     s.models.resize(2);
     std::array<Driver, 2> cars;
@@ -16,6 +91,7 @@ void testActions() {
     spec.actionInterval = 2;
     Combat c;
     Pursuit cpu;
+    cpu.opponent = 0;
     Controls input;
     auto frame = [&]() {
         c.beginFrame();

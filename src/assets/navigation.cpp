@@ -5,6 +5,9 @@ Navigation loadNavigation(const Bytes& bytes) {
     File f{bytes};
     size_t base = f.u32(12), end = f.u32(16);
     Navigation nav;
+    size_t settings = f.u32(8);
+    if (settings != f.u32(12))
+        nav.pursuerLimit = f.u8(settings + 286);
     if (base == end)
         return nav;
     require(base + 28 <= end && end <= bytes.size() && f.u32(base) == 0x44204941 &&

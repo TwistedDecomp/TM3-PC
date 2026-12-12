@@ -46,7 +46,9 @@ The rendered center and the 80-unit contact sphere sit 64 units above the segmen
 
 `tests/actions.cpp` checks the four-phase decision schedule, machine-gun hold, secondary cooldown, target loss, jump priority and invisibility. A controlled match keeps one opponent facing the player to check that jumps occur and visibility returns after six seconds. `tests/streams.cpp` checks the delayed turbo response to repeated flame hits.
 
-Remote uses the deployment location and region. After 75 decisions, the computer can trigger it without a nearby victim once clear of the blast. Rain and Sweet Tooth’s head check their current positions. Action probabilities use the normal difficulty CAR and TER tables. The current pursuit controller follows the player. The retail game can switch targets, and the PC uses independent random streams.
+Remote uses the deployment location and region. After 75 decisions, the computer can trigger it without a nearby victim once clear of the blast. Rain and Sweet Tooth’s head check their current positions. Action probabilities use the normal difficulty CAR and TER tables. The PC uses independent random streams.
+
+The eligible sector determines the attack and its direction. Forward and rear shots keep the current pursuit target. Without a pursuit target the CPU can lock onto the player through the normal selector. `tests/actions.cpp` checks the pursuit limit, death, timed detours, visibility, handoff and fallback selection. A rendered Hollywood run showed Club Kid chasing Warthog and Thumper chasing Club Kid. Thumper took over pursuit of Warthog during Club Kid’s detour. Retargeting in response to accumulated damage and exact navigation visibility remain open.
 
 ### Hits and destruction
 
@@ -143,4 +145,4 @@ Hollywood checks used the player's car facing an opponent. Firestarter, Darkside
 
 Use the [build and data instructions](README.md). Run `ctest --test-dir build --output-on-failure` with `TM3_DATA` set for synthetic tests, media checks and full Hollywood rounds. Run `./build/tm3_replay --render` to check sampled frames through victory, defeat and restart. The replay covers the default roster with unmodified inventories.
 
-`./build/tm3_arsenal --render` samples frames in 27 more complete Hollywood matches. The player uses only machine guns in the first match. The next ten start Warthog with one of the standard items selected and at least one round. The last 16 use each vehicle’s normal special inventory. The test checks activation, ammo use, finite motion, arena bounds and match completion. It accepts wins and losses. Radar, Eye, Spaceship and Lightning are outside this test.
+`./build/tm3_arsenal --render` samples frames in 27 more complete Hollywood matches. The player uses only machine guns in the first match. The next ten start Warthog with one of the standard items selected and at least one round. The last 16 use each vehicle’s normal special inventory. The test checks activation, ammo use, finite motion, arena bounds and match completion within six simulated minutes. It accepts wins and losses. Radar, Eye, Spaceship and Lightning are outside this test.

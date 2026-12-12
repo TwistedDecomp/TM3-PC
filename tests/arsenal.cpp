@@ -29,7 +29,9 @@ void round(Disc& disc, size_t car, int slot, Renderer* renderer) {
     bool spent = false;
     int frames = 0;
     std::cout << s.models.front().name << " " << (guns ? "GUNS" : definitions[slot].name) << std::flush;
-    while (m.outcome == Outcome::Playing && frames < 60 * 300) {
+    // Turn-taking and detours can extend a full three-life round past five minutes.
+    constexpr int frameLimit = 6 * 60 * 60;
+    while (m.outcome == Outcome::Playing && frames < frameLimit) {
         auto input = pilot.decide(m);
         if (guns)
             input.secondary = false;

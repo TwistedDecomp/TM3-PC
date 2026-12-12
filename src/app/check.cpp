@@ -268,16 +268,28 @@ void checkHollywood(Scene& s) {
         throw std::runtime_error("Missing Hollywood shot assets");
     checkScenery(s, match);
     std::array<bool, 3> arrived{};
-    bool tookDamage = false;
-    for (int i = 0; i < 1500; ++i) {
+    bool tookDamage = false, chasedCPU = false;
+    std::array<bool, 3> pursued{};
+    // Hollywood permits a single pursuer. Allow time for the first driver
+    // to take a detour and the other to assume pursuit.
+    for (int i = 0; i < 60 * 45; ++i) {
         match.step(s, {});
+        int pursuers = 0;
+        for (size_t j = 1; j < match.drivers.size(); ++j) {
+            int target = match.pursuitTarget(j);
+            chasedCPU |= target > 0;
+            pursued[j] |= target == 0;
+            pursuers += target == 0;
+        }
+        if (s.navigation.pursuerLimit != 1 || pursuers > 1)
+            throw std::runtime_error("Hollywood pursuer limit");
         const auto& vitals = match.drivers.front().vitals;
         tookDamage |= vitals.health < vitals.maximum;
         for (auto& d : match.drivers)
             if (glm::distance(d.position, match.drivers[0].position) < 1200)
                 arrived[d.model] = true;
     }
-    if (!arrived[1] || !arrived[2] || !tookDamage)
+    if (!arrived[1] || !arrived[2] || !tookDamage || !pursued[1] || !pursued[2] || !chasedCPU)
         throw std::runtime_error("Hollywood pursuit failed");
     for (size_t i = 0; i < s.spawns.size(); ++i) {
         Driver car;

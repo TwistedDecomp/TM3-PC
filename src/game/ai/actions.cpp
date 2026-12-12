@@ -37,13 +37,27 @@ int groupFor(const DriveSettings& spec, float angle, float distance) {
 }
 } // namespace
 
+bool visibleContact(const Scene& s, const Driver& car, const Driver& other) {
+    if (other.model == car.model || other.invisible || !other.vitals.alive() ||
+        regionAt(s.navigation, other.position.y) != regionAt(s.navigation, car.position.y))
+        return false;
+    if (other.model && other.vitals.health * 4096 / other.vitals.maximum < 1229)
+        return false;
+    constexpr vec3 lift{0, 80, 0};
+    return distance2D(other.position - car.position) < s.models[car.model].vehicle.targetRadius &&
+           !trace(s, car.position + lift, other.position + lift).found;
+}
+
+bool Pursuit::decisionFrame(const Driver& car, const Combat& combat) const {
+    return (combat.tick - 1) % 8 == 2 * (car.model % 4);
+}
+
 // updateActorControls rotates through four phases at 30 Hz. Machine guns
 // stay held between decisions, while commands and new shots are pulses.
 Command Pursuit::combatInput(const Scene& s, Driver& car, std::span<const Driver> drivers,
                              const Combat& combat, Controls& controls) {
-    auto frame = combat.tick - 1;
     Command command = Command::None;
-    if (frame % 8 == 2 * (car.model % 4)) {
+    if (decisionFrame(car, combat)) {
         command = chooseAction(s, car, drivers, combat, controls);
         primaryHeld = controls.primary;
         if (car.turboDelay >= 0 && car.turboDelay-- == 0)
@@ -56,22 +70,15 @@ Command Pursuit::combatInput(const Scene& s, Driver& car, std::span<const Driver
     }
     if (car.frozen) {
         primaryHeld = false;
-        pendingTarget.reset();
+        pendingShot = false;
         return Command::None;
     }
     // updateSelectedWeapon leaves the CPU request set until its slot
     // becomes ready. A rear action uses its separate command path.
-    if (controls.secondary)
-        pendingTarget.reset();
-    if (pendingTarget) {
-        controls.secondary = true;
-        controls.target = *pendingTarget;
-    }
-    if (controls.secondary && !controls.lookBack && car.inventory.cooldown() > 0 &&
-        !combat.active(car.model, car.inventory.selected))
-        pendingTarget = controls.target;
-    else
-        pendingTarget.reset();
+    controls.secondary |= pendingShot;
+    controls.target = opponent;
+    pendingShot = controls.secondary && !controls.lookBack && car.inventory.cooldown() > 0 &&
+                  !combat.active(car.model, car.inventory.selected);
     return command;
 }
 
@@ -79,47 +86,35 @@ Command Pursuit::chooseAction(const Scene& s, Driver& car, std::span<const Drive
                               const Combat& combat, Controls& controls) {
     const auto& spec = s.models[car.model].vehicle;
     int region = regionAt(s.navigation, car.position.y);
-    if (!random) {
+    if (pathDelay < 0) {
         random = unsigned(car.model);
         jumpDelay = roll() % 225;
         invisibleDelay = 225 + roll() % 675;
+        pathDelay = spec.pathInterval + (roll() % 300) / 4;
     }
     auto forward = car.forward();
     auto right = glm::cross(forward, vec3(0, 1, 0));
-    std::array<int, 12> nearest;
-    nearest.fill(-1);
-    std::array<float, 12> ranges{};
+    std::array<bool, 12> eligible{};
     int total = 0;
     for (size_t i = 0; i < drivers.size(); ++i) {
         auto& d = drivers[i];
-        if (i == car.model || d.invisible || !d.vitals.alive() ||
-            regionAt(s.navigation, d.position.y) != region)
-            continue;
-        // actor_target_list.c excludes computer drivers below 30 percent health.
-        if (i && d.vitals.health * 4096 / d.vitals.maximum < 1229)
+        if (!visibleContact(s, car, d))
             continue;
         auto delta = d.position - car.position;
         delta.y = 0;
-        constexpr vec3 lift{0, 80, 0};
-        if (distance2D(delta) >= spec.targetRadius ||
-            trace(s, car.position + lift, d.position + lift).found)
-            continue;
         float angle = std::atan2(glm::dot(right, delta), glm::dot(forward, delta));
         float distance = glm::length(delta);
         int group = groupFor(spec, angle, distance);
         if (group < 0)
             continue;
-        if (nearest[group] < 0 || distance < ranges[group]) {
-            nearest[group] = int(i);
-            ranges[group] = distance;
-        }
+        eligible[group] = true;
         total += spec.weights[group];
     }
-    controls.primary = nearest[0] >= 0 || nearest[1] >= 0;
+    controls.primary = eligible[0] || eligible[1];
 
     // On normal difficulty only narrow front and rear contacts count
     // toward these timers. Jump takes priority over invisibility.
-    if (controls.primary || nearest[2] >= 0 || nearest[6] >= 0 || nearest[7] >= 0 || nearest[8] >= 0) {
+    if (controls.primary || eligible[2] || eligible[6] || eligible[7] || eligible[8]) {
         if (--jumpDelay < 0) {
             jumpDelay = roll() % 225;
             return Command::Jump;
@@ -166,14 +161,15 @@ Command Pursuit::chooseAction(const Scene& s, Driver& car, std::span<const Drive
     }
     if (--actionDelay >= 0)
         return Command::None;
-    actionDelay = drivers.front().vitals.alive() ? spec.actionInterval : spec.alternateActionInterval;
+    actionDelay = opponent == 0 && drivers.front().vitals.alive() ? spec.actionInterval
+                                                                  : spec.alternateActionInterval;
     if (!total)
         return Command::None;
     // Each target contributes to the roll, but each eligible row is scanned once.
     int value = roll() % total;
     int group = 0;
     for (int i = 11; i >= 0; --i) {
-        if (nearest[i] >= 0 && (value -= spec.weights[i]) <= 0) {
+        if (eligible[i] && (value -= spec.weights[i]) <= 0) {
             group = i;
             break;
         }
@@ -194,7 +190,7 @@ Command Pursuit::chooseAction(const Scene& s, Driver& car, std::span<const Drive
         remoteRegion = region;
     }
     car.inventory.selected = slot;
-    controls.target = nearest[group];
+    controls.target = opponent;
     controls.secondary = true;
     controls.lookBack = group >= 6 && slot != Remote;
     return Command::None;

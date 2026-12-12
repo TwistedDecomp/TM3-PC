@@ -63,10 +63,8 @@ void Match::step(Scene& s, Controls input) {
         living |= 1u << i;
         Controls controls = input;
         Command action = Command::None;
-        if (i) {
-            controls = player.vitals.alive() ? ai[i].update(s, d, player) : Controls{};
-            action = ai[i].combatInput(s, d, drivers, combat, controls);
-        }
+        if (i)
+            action = ai[i].drive(s, d, drivers, ai, combat, controls);
         if (d.invisible)
             --d.invisible;
         if (!i) {
@@ -169,6 +167,7 @@ void Match::step(Scene& s, Controls input) {
     }
     for (size_t i = 0; i < drivers.size(); i++)
         if ((living & (1u << i)) && !drivers[i].vitals.alive()) {
+            ai[i].opponent = -1;
             combat.explode(s, drivers[i]);
             if (!i)
                 messages.push(player.vitals.eliminated() ? "NO LIVES LEFT"

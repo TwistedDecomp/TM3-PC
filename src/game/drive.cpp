@@ -141,19 +141,39 @@ void Driver::step(const Scene& s, Controls controls, bool jumpPaid) {
     auto along = glm::dot(velocity, heading);
     velocity += heading * (std::clamp(along, -2600.f, 6200.f) - along);
     auto previous = position;
-    position =
-        moveBody(s, car, position, forward(), std::max(48.f, s.models[model].extent.y), velocity, dt);
+    float height = std::max(48.f, s.models[model].extent.y);
+    position = moveBody(s, car, position, forward(), height, velocity, dt);
+    auto beforeSprings = position;
     suspension.solve(s, car, forward(), position, velocity, up, dt);
-    // A hard launch can land across two inclined faces with neither axle
-    // within spring reach. Sweep the underside through the full descent.
-    if (suspension.grounded < 4 && velocity.y < -600) {
+    // After a hard launch or on a steep bank both axles can miss the
+    // road. Sweep the underside, allowing the same 12 units as the springs.
+    vec3 support = suspension.normal;
+    if (suspension.grounded < 4) {
         auto lift = vertical * 12.f;
-        auto hit = trace(s, previous + lift, position + lift, Trace::Road);
+        auto start = previous + vertical * std::min(height, 64.f);
+        auto hit = trace(s, start, position + lift, Trace::Road);
         if (hit.found) {
-            auto contact = glm::mix(previous, position, hit.fraction);
-            position.y += glm::dot(contact - position, hit.normal) / hit.normal.y;
+            auto contact = glm::mix(start, position + lift, hit.fraction);
+            position.y += glm::dot(contact - position - lift, hit.normal) / hit.normal.y;
             velocity.y -= std::min(0.f, glm::dot(velocity, hit.normal)) / hit.normal.y;
+            support = hit.normal;
             suspension.fatal |= hit.surface == 7;
+        }
+    }
+    // Suspension lift happens after the body sweep. Where a bank meets
+    // a ceiling, keep tangential movement and allow backing down the bank.
+    if (position.y > beforeSprings.y) {
+        auto top = position + vertical * height;
+        auto roof = trace(s, beforeSprings, top, Trace::Barrier);
+        if (roof.found && roof.normal.y < 0) {
+            position.y = glm::mix(beforeSprings.y, top.y, roof.fraction) - height;
+            velocity.y = std::min(0.f, velocity.y);
+            vec3 downhill{support.x, 0, support.z};
+            if (glm::length(downhill) > .001f) {
+                downhill = glm::normalize(downhill);
+                position -= downhill * std::min(0.f, glm::dot(position - previous, downhill));
+                velocity -= downhill * std::min(0.f, glm::dot(velocity, downhill));
+            }
         }
     }
     travel = position - previous;

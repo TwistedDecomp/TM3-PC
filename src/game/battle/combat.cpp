@@ -90,7 +90,14 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
     // CPU rear actions follow the special command path, bypassing the timer.
     if (!press || (!index && !inventory.ammo[slot]) || (cooling && !(index && input.lookBack)))
         return;
-    int target = index ? input.target : selectTarget(s, drivers, index, input.lookBack);
+    // prepareWeaponAimTarget keeps the CPU pursuit target for both launch
+    // directions. A fallback selection may only lock onto the player.
+    int target = index ? input.target : -1;
+    if (target < 0) {
+        target = selectTarget(s, drivers, index, input.lookBack);
+        if (index && target > 0)
+            target = -1;
+    }
     fireSelected(s, drivers, index, input.lookBack, target);
 }
 

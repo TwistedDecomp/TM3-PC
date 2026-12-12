@@ -26,6 +26,7 @@ void testMatch() {
     spec.actions[1][6] = 100;
     Controls action;
     Pursuit cpu;
+    cpu.opponent = 2;
     Combat combat;
     cpu.chooseAction(arena, actor, drivers, combat, action);
     expect(action.target == 2 && action.primary && action.secondary &&

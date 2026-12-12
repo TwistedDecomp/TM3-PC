@@ -65,6 +65,16 @@ void testSuspension() {
         car.step(scene, {});
     expect(car.position.y >= -13, "hard landing across an incline");
 
+    // An uphill wheel can compress enough to carry the roof through a
+    // barrier even when the initial chassis movement clears it.
+    scene.collision[0] = road(-1000, 1000, 1000, -1000, -500, 500);
+    scene.collision.push_back(
+        {{0, -1, 0}, {{{-500, 60, -500}, {500, 60, -500}, {500, 60, 500}, {-500, 60, 500}}}, 4});
+    car = {};
+    car.velocity = {0, 0, -300};
+    car.step(scene, {});
+    expect(car.position.y + 48 <= 60 && car.velocity.z >= -.001f, "spring lift respects tunnel roof");
+    scene.collision.resize(1);
     scene.collision[0] = road(-1000, 1000, 1000, -1000, 0, 0);
     scene.collision.push_back(
         {{0, 0, 1},

@@ -15,6 +15,7 @@ struct Region {
     float bottom, top;
 };
 struct Navigation {
+    int pursuerLimit = 1;
     std::vector<Node> nodes;
     std::vector<Region> regions;
 };

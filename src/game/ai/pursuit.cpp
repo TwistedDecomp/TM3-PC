@@ -2,12 +2,14 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <numbers>
 #include <queue>
 
 namespace tm3 {
 namespace {
 glm::vec2 horizontal(vec3 v) { return {v.x, v.z}; }
-int nearest(const Scene& s, vec3 position) {
+} // namespace
+int nearestNode(const Scene& s, vec3 position) {
     int region = regionAt(s.navigation, position.y);
     int best = -1;
     float score = 8192;
@@ -27,7 +29,6 @@ int nearest(const Scene& s, vec3 position) {
     }
     return best;
 }
-} // namespace
 
 // Same directed edge costs as navigation_target_search. A min heap replaces
 // the intrusive sorted queue in the packed console node records.
@@ -64,27 +65,27 @@ std::vector<int> findRoute(const Navigation& nav, int from, int to) {
     return {};
 }
 
-Controls Pursuit::update(const Scene& s, Driver& car, const Driver& target) {
+Controls Pursuit::update(const Scene& s, Driver& car, std::span<const Driver> drivers) {
     const auto& settings = s.models[car.model].vehicle;
     Controls controls;
     auto here = horizontal(car.position);
     auto heading = horizontal(car.forward());
-    vec3 lift{0, 80, 0};
-    float distance = glm::distance(car.position, target.position);
-    bool direct =
-        distance < settings.targetRadius && !trace(s, car.position + lift, target.position + lift).found;
-    auto goal = horizontal(target.position);
+    const Driver* target = opponent >= 0 ? &drivers[opponent] : nullptr;
+    bool direct = target && visibleContact(s, car, *target);
+    float distance = target ? glm::distance(car.position, target->position) : 0;
+    auto goal = here;
     if (direct) {
         search = 0;
         route.clear();
-        goal += horizontal(target.velocity) * std::min(distance / 6000.f, settings.prediction / 30.f);
+        goal = horizontal(target->position) +
+               horizontal(target->velocity) * std::min(distance / 6000.f, settings.prediction / 30.f);
     } else {
-        if (--search <= 0) {
-            auto end = nearest(s, target.position);
+        if (target && --search <= 0) {
+            auto end = nearestNode(s, target->position);
             // A fresh search from the nearest node can send a driver back
             // to a waypoint it just passed. Preserve the untraveled suffix.
             if (route.empty() || route.back() != end)
-                route = findRoute(s.navigation, nearest(s, car.position), end);
+                route = findRoute(s.navigation, nearestNode(s, car.position), end);
             search = 2 * settings.pathInterval;
         }
         while (!route.empty()) {
@@ -109,10 +110,18 @@ Controls Pursuit::update(const Scene& s, Driver& car, const Driver& target) {
             }
             route.erase(route.begin());
         }
+        if (route.empty()) {
+            if (!target || target->invisible)
+                return controls;
+            goal = horizontal(target->position);
+        }
     }
     auto delta = goal - here;
     float angle =
         std::atan2(glm::dot(delta, glm::vec2(-heading.y, heading.x)), glm::dot(delta, heading));
+    if (direct && target->transmission.boosting &&
+        std::abs(angle) * 4096 / std::numbers::pi_v<float> <= 113)
+        controls.turbo = true;
     controls.steer = std::clamp(int(std::round(angle * 22)), -16, 16);
     if (reverse > 0) {
         --reverse;

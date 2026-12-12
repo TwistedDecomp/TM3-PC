@@ -1,11 +1,12 @@
 #pragma once
 #include "game/battle/commands.hpp"
 #include "game/drive.hpp"
-#include <optional>
 #include <span>
 namespace tm3 {
 std::vector<int> findRoute(const Navigation&, int from, int to);
 struct Combat;
+int nearestNode(const Scene&, vec3);
+bool visibleContact(const Scene&, const Driver&, const Driver&);
 int regionAt(const Navigation&, float height);
 struct Pursuit {
     std::vector<int> route;
@@ -14,11 +15,17 @@ struct Pursuit {
     int remoteDelay = -1, remoteRegion = 0;
     vec3 remotePosition{};
     bool primaryHeld = false;
-    std::optional<int> pendingTarget;
+    bool pendingShot = false, timedRoam = false;
+    int opponent = -1, pathDelay = -1;
+    void plan(const Scene&, const Driver&, std::span<const Driver>, std::span<const Pursuit>);
+    std::vector<int> roam(const Navigation&, int start, int length);
     unsigned random = 0;
+    Command drive(const Scene&, Driver&, std::span<const Driver>, std::span<const Pursuit>,
+                  const Combat&, Controls&);
     Command combatInput(const Scene&, Driver&, std::span<const Driver>, const Combat&, Controls&);
     Command chooseAction(const Scene&, Driver&, std::span<const Driver>, const Combat&, Controls&);
+    bool decisionFrame(const Driver&, const Combat&) const;
     int roll();
-    Controls update(const Scene&, Driver&, const Driver&);
+    Controls update(const Scene&, Driver&, std::span<const Driver>);
 };
 } // namespace tm3

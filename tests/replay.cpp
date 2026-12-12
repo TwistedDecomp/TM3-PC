@@ -68,8 +68,9 @@ void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer) {
             auto input = expected == Outcome::Victory ? pilot.decide(match) : Controls{};
             auto& car = match.drivers.front();
             if (expected == Outcome::Defeat) {
-                // Hold the brake without returning fire through both respawns.
-                input.brake = true;
+                // Leave the spawn and brake without firing through both respawns.
+                input.throttle = frame < 120 ? 15 : 0;
+                input.brake = frame > 120;
             } else if (car.vitals.alive() && !car.frozen && match.target >= 0) {
                 auto delta = match.drivers[match.target].position - car.position;
                 auto gap = glm::length(delta);

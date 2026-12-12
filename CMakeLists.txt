@@ -20,6 +20,7 @@ add_library(tm3core
   src/audio/effects.cpp
   src/audio/music.cpp
   src/game/ai/pursuit.cpp
+  src/game/ai/targets.cpp
   src/game/ai/actions.cpp
   src/game/battle/aim.cpp
   src/game/battle/arcs.cpp

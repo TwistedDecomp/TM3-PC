@@ -20,6 +20,7 @@ class Match {
     void restart(Scene&);
     void step(Scene&, Controls);
     int opponents() const;
+    int pursuitTarget(size_t driver) const { return ai.at(driver).opponent; }
     size_t safestSpawn(const Scene&) const;
 
   private:
