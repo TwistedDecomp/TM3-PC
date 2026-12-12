@@ -34,6 +34,8 @@ Slot 14 is a dummy entry in the reference. Slot 15 dispatches to the current veh
 
 A local MIPS comparison ran the US Rev 1 weapon table initializer, projectile initialization and flight routines from the disc executable. The comparison used a stationary launcher, the same starting position and aim columns, seed 1 and a moving target that disappears on tick 33. Each of 18 variants ran level, banked forward and banked rearward. Position, velocity and all nine rotation components agreed at launch and on each of the next 39 ticks, for 2,160 matching states. `tests/flight.cpp` retains one synthetic checkpoint per variant and checks the target pivot on a bank.
 
+Repeating the comparison with unequal front contact velocities gave another 2,160 matching states. A high-speed rear run checked 20 states per variant and found a difference in Ricochet spin. After correcting the unsigned speed limit all 360 states matched.
+
 The harness emulated the required GTE operations, supplied target positions and disabled terrain, vehicle impacts, recoil and sound. It compared guidance in open space. The normal PC game uses separate random streams, so the timing of spread draws in a full match can differ. Sweet Tooth’s head, machine guns and map pickups use separate checks. The harness and executable stay outside the source distribution.
 
 ### Terrain contacts
@@ -45,6 +47,8 @@ A bullet stops at its previous endpoint when the next tile is missing. Spectre i
 ### Ricochet
 
 `ricochet_projectile.c` traces the full tick from the previous endpoint. Mode 2 of `projectSegmentOntoFace` reflects unused travel and adds 1.5 units of clearance. A second face can therefore change the final endpoint. Material index 7 and the fourth collision end the shot. The outgoing direction depends on the corrected endpoint and the last normal.
+
+A rear shot can inherit more forward speed than its launch speed. The GTE multiplies by a signed 16-bit value, but the rebound and spin code reads the speed limit as unsigned. At exactly 5000 units per second the first step has zero horizontal travel and the ball rolls backward. `tests/flight.cpp` checks both sides of that threshold and a wall reflection after the car exceeds it.
 
 The rendered center and the 80-unit contact sphere sit 64 units above the segment midpoint. Contact uses the car's bounding sphere, accepts the owner from tick 16 and saves the car’s origin. The next tick resolves damage and the burst at that point, even if the car has moved. Leaving the map at the midpoint ends the shot before it can hit a car. `tests/standard.cpp` checks the sphere boundary, early and late wall contacts, a two-wall rebound, material 7, a trapped shot and the return hit. OpenGL inspection in Hollywood covered the approach, impact and rising rebound at the roadside barrier.
 

@@ -59,13 +59,14 @@ void Combat::advanceRicochet(Scene& s, Shot& shot, std::span<Driver> cars) {
         glm::ivec3 bounce;
         for (int i = 0; i < 3; ++i)
             bounce[i] = roundQ12(normal[i] * twice) - incoming[i];
-        velocity = scaleQ12(normalizeQ12(bounce), speed);
+        velocity = scaleQ12(normalizeQ12(bounce), int16_t(speed));
     }
     velocity.y += 512;
     shot.velocity = worldVector(velocity);
     shot.position = worldVector(end);
     shot.contactCenter = worldVector((start + end) / 2) + vec3(0, 64, 0);
-    int spin = (std::max(0, speed - 1024) / 1024) * 64 + 32;
+    // The zero-speed case rotates backwards by 32 angle units.
+    int spin = ((speed - 1024) / 1024) * 64 + 32;
     shot.frame.rotateX(spin);
     shot.frame.orthonormalize();
 

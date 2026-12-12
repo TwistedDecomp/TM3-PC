@@ -14,7 +14,7 @@ Hold Ctrl for machine guns and press F for the selected slot. Hold B to aim a se
 
 Drive Auger into an opponent head-on with the special active to catch and spin them on the drill. Hammerhead can lunge forward or backward. Close the gap during the lunge to deal special damage. Ramming adds damage on first contact based on how fast the cars move toward each other. Staying pressed against a car won’t repeat that damage.
 
-Recoil and impacts move the car body and wheels independently. When the body pitches or rolls, your gun mounts move with it. Power pushes a car in the direction of the hit. Ricochet launches it upward and can bounce between walls and come back at you. Your own Ricochet can hit you after half a second. Shots use the level’s collision map to check walls, road edges and breakable scenery.
+Recoil and impacts move the car body and wheels independently. When the body pitches or rolls, your gun mounts move with it. Power pushes a car in the direction of the hit. Ricochet launches it upward and can bounce between walls and come back at you. Your own Ricochet can hit you after half a second. At high speed you can outrun a rear shot. Shots use the level’s collision map to check walls, road edges and breakable scenery.
 
 For Remote, Rain and Sweet Tooth’s special, release and press fire again while the panel reads DETONATE. Rain climbs and levels out. Watch its shadow and split it over an opponent to spread six fires across the ground. Remote drops behind your vehicle and can also detonate on contact with another car. Move clear of the blast before triggering it.
 

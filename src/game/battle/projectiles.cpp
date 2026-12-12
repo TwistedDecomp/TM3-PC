@@ -57,8 +57,8 @@ void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant
         target = -1;
     // The GTE consumes the low signed half of the launch speed, including
     // zero or negative relative speed when firing behind a fast vehicle.
-    int speed = int16_t(def.speed + projectedSpeed(d, direction));
-    auto velocity = worldVector(scaleQ12(direction, speed));
+    auto speed = uint16_t(def.speed + projectedSpeed(d, direction));
+    auto velocity = worldVector(scaleQ12(direction, int16_t(speed)));
     auto& shot =
         combat.shots.emplace_back(Shot{start, velocity, tint, int(d.model), target, slot, 0, duration,
                                        def.damage, def.turn, float(def.impulse), variant});

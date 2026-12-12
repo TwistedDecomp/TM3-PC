@@ -4,6 +4,45 @@
 
 using namespace tm3;
 namespace {
+void testRearRicochet(Scene& scene) {
+    struct Rear {
+        int drivingSpeed, launchLimit, deltaZ, spinY, spinZ;
+    };
+    // A stationary launch in world space rolls backwards. Once the car
+    // outruns the shot the limit wraps, so falling speed affects the spin.
+    constexpr Rear cases[]{
+        {4750, 250, -250, 994, -3983}, {5000, 0, 0, -999, -3983}, {6200, 64336, 1200, 1380, -3867}};
+    for (auto test : cases) {
+        Combat combat;
+        Driver driver;
+        driver.velocity.z = -test.drivingSpeed;
+        launch(combat, scene, driver, Ricochet, 5, -1, true);
+        const auto& shot = combat.shots.front();
+        expect(shot.speed == test.launchLimit && consoleVector(shot.velocity).z == test.deltaZ,
+               "Ricochet keeps the unsigned limit and signed launch direction");
+        for (int i = 0; i < 10; ++i)
+            combat.update(scene, {&driver, 1});
+        expect(shot.frame.forward == glm::ivec3(0, test.spinY, test.spinZ),
+               "rear Ricochet spin after five ticks");
+    }
+
+    // The car is faster than its rear shot. The ball reaches a wall in
+    // front of the car on tick four. The reflected velocity uses the
+    // falling ball's speed, even though the original multiplier was -1200.
+    scene.collision.push_back(
+        {{0, 0, 1}, {{{-500, -500, -245}, {500, -500, -245}, {500, 500, -245}, {-500, 500, -245}}}, 4});
+    Combat combat;
+    Driver driver;
+    driver.velocity.z = -6200;
+    launch(combat, scene, driver, Ricochet, 5, -1, true);
+    for (int i = 0; i < 8; ++i)
+        combat.update(scene, {&driver, 1});
+    const auto& shot = combat.shots.at(0);
+    expect(shot.position == vec3(0, -42, -232) && shot.velocity == vec3(0, -2380, 550),
+           "rear Ricochet uses falling speed for reflected travel");
+    scene.collision.clear();
+}
+
 void testCountdown(Scene& scene) {
     // One-frame sprites make every emission observable for two PC steps.
     scene.effects[5].resize(1);
@@ -98,5 +137,6 @@ void testFlight() {
                    consoleVector(shot.velocity) == check.velocity && shot.frame.forward == check.forward,
                "oblique projectile flight with a moving target");
     }
+    testRearRicochet(scene);
     testCountdown(scene);
 }

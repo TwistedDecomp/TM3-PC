@@ -23,7 +23,9 @@ struct Shot {
     int turn;
     float impulse;
     int variant;
-    float speed = 0;
+    // VehicleEffect stores a u16. The GTE reads a signed multiplier,
+    // while Ricochet compares the full unsigned limit before bouncing.
+    uint16_t speed = 0;
     ProjectileFrame frame{};
     Trail trail{};
     vec3 contactCenter{};

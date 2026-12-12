@@ -88,7 +88,7 @@ void Combat::steer(const Scene& s, Shot& shot, std::span<Driver> cars) {
     if (shot.lateral()) {
         // Lateral tracking moves along the previous matrix column. The
         // corrected column controls velocity on the following console tick.
-        v = worldVector(scaleQ12(forward, int(shot.speed)));
+        v = worldVector(scaleQ12(forward, int16_t(shot.speed)));
         auto right = shot.frame.right;
         int offset = (delta.x * right.x + delta.z * right.z) >> 12;
         auto correction = scaleQ12(right, std::clamp(offset, -shot.turn, shot.turn));
@@ -113,7 +113,7 @@ void Combat::steer(const Scene& s, Shot& shot, std::span<Driver> cars) {
             int strength = def.fullTurn ? 4096 : std::max(0, dotQ12(heading, desired));
             correction = scaleQ12(desired, roundQ12(shot.turn * strength));
         }
-        auto velocity = scaleQ12(normalizeQ12(heading + correction), int(shot.speed));
+        auto velocity = scaleQ12(normalizeQ12(heading + correction), int16_t(shot.speed));
         v = worldVector(velocity);
         // updateEffectFacing normalizes velocity and then rebuilds the basis.
         shot.frame.face(normalizeQ12(velocity));
