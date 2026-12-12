@@ -117,6 +117,21 @@ void testMatch() {
     low.step(corner, {});
     expect(low.position.z > 0 && low.position.x > low.position.z * .25f,
            "chassis center cannot pass through a corner straddled by both bumpers");
+    // Slowly sliding along an oblique wall at large world coordinates
+    // rounds X and Z differently. Exercise a full second of that drift.
+    Scene slope;
+    slope.collision.push_back(
+        {glm::normalize(vec3(64, 0, -1)),
+         {{{-11016, -5000, -1024}, {-11016, 5000, -1024}, {-10984, 5000, 1024}, {-10984, -5000, 1024}}},
+         4});
+    Driver sliding;
+    sliding.position = {-10999.99f, 0, 0};
+    sliding.velocity = {-0.045f, 0, -2.88f};
+    for (int frame = 0; frame < 60; ++frame) {
+        sliding.step(slope, {});
+        expect(sliding.position.x + 11000.f >= sliding.position.z / 64.f,
+               "grazing motion stays on the inside of an angled barrier");
+    }
     {
         Match probe(s);
         auto& cpu = probe.drivers[1].inventory;

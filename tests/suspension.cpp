@@ -61,9 +61,15 @@ void testSuspension() {
     car = Driver{};
     car.position = {0, 40, 0};
     car.velocity = {0, -2400, 0};
-    for (int i = 0; i < 30; ++i)
+    for (int i = 0; i < 30; ++i) {
         car.step(scene, {});
-    expect(car.position.y >= -13, "hard landing across an incline");
+        // Compare with the incline at the new Z, including after sliding.
+        float height = -.95f * car.position.z;
+        expect(car.position.y >= height - 12.01f, "hard landing stays above the bank");
+    }
+    expect(car.position.z > 0 && car.position.z < 1000 && car.velocity.z > 0 &&
+               std::abs(car.position.y + .95f * car.position.z + 12) < .01f,
+           "unsupported chassis slides downhill without sinking or hovering");
 
     // An uphill wheel can compress enough to carry the roof through a
     // barrier even when the initial chassis movement clears it.

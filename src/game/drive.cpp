@@ -21,15 +21,19 @@ vec3 moveBody(const Scene& scene, const DriveSettings& car, vec3 origin, vec3 he
         float fraction = 1;
         vec3 normal{};
         float clearance = 0;
-        auto consider = [&](vec3 from, vec3 corner) {
+        auto consider = [&](vec3 from, vec3 corner, bool centerSweep = false) {
             auto hit = trace(scene, from, corner + motion, Trace::Barrier);
             if (!hit.found)
                 return;
             auto approach = -glm::dot(motion, hit.normal);
-            if (approach < 0.001f)
+            // The rounded world endpoint can cross a diagonal wall even
+            // when velocity is tangent. Use the actual sweep fraction in
+            // that case. A center-to-bumper ray alone cannot prove travel.
+            bool grazing = approach < 0.001f;
+            if (grazing && !centerSweep)
                 return;
             auto contact = glm::mix(from, corner + motion, hit.fraction);
-            auto t = glm::dot(corner - contact, hit.normal) / approach;
+            auto t = grazing ? hit.fraction : glm::dot(corner - contact, hit.normal) / approach;
             if (t < fraction) {
                 fraction = std::max(0.f, t);
                 normal = hit.normal;
@@ -41,7 +45,7 @@ vec3 moveBody(const Scene& scene, const DriveSettings& car, vec3 origin, vec3 he
             auto center = origin + vertical * h;
             // At a narrow corner the bumper may already span both walls.
             // Sweep the center as well so it cannot slip between the faces.
-            consider(center, center);
+            consider(center, center, true);
             for (int x : {-1, 1})
                 for (int z : {-1, 1}) {
                     auto corner = center + right * (x * car.halfTrack) + heading * (z * car.halfLength);
@@ -167,7 +171,13 @@ void Driver::step(const Scene& s, Controls controls, bool jumpPaid) {
         if (hit.found) {
             auto contact = glm::mix(start, position + lift, hit.fraction);
             position.y += glm::dot(contact - position - lift, hit.normal) / hit.normal.y;
-            velocity.y -= std::min(0.f, glm::dot(velocity, hit.normal)) / hit.normal.y;
+            float inward = std::min(0.f, glm::dot(velocity, hit.normal));
+            if (suspension.grounded)
+                velocity.y -= inward / hit.normal.y;
+            else
+                // Only the chassis is touching. Preserve downhill motion
+                // so a car thrown high onto a bank can slide back to its wheels.
+                velocity -= inward * hit.normal;
             support = hit.normal;
             suspension.fatal |= hit.surface == 7;
         }
