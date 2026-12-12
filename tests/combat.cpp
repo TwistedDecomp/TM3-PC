@@ -37,12 +37,11 @@ void testDestructionRing() {
                combat.bursts.at(0).radius == 318,
            "impact-centered blast and CAR diagonal");
     advance(2);
-    expect(ring.radius == 128 && cars[0].vitals.health == 4096, "death ring travels to the other car");
-    advance(2);
-    expect(cars[0].vitals.health == 4096 - (256 - 256 * 250 / 2048) && cars[0].velocity.z > 0 &&
+    expect(ring.radius == 128 && cars[0].collisionRadius(scene) == 130, "death ring reaches sphere");
+    expect(cars[0].vitals.health == 4096 - (256 - 256 * 249 / 2048) && cars[0].velocity.z > 0 &&
                cars[0].velocity.y > 0,
            "death ring attenuates damage and lifts survivor");
-    advance(56);
+    advance(60);
     expect(combat.specials.empty() && cars[0].vitals.health == 3871, "single contact and ring expiry");
     victim.fatalImpact.reset();
     combat.explode(scene, victim);

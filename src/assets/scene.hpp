@@ -105,7 +105,6 @@ struct CarModel {
             return {{-extent.x, 0, -extent.z}, extent};
         return bounds;
     }
-    int collisionRadius() const { return int(glm::length(collisionBox().size()) * .5f); }
     std::vector<Part> parts, damagedParts;
     DriveSettings vehicle;
 };

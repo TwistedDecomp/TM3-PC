@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <glm/glm.hpp>
 
 namespace tm3 {
@@ -11,6 +12,9 @@ inline int dotQ12(glm::ivec3 a, glm::ivec3 b) { return roundQ12(a.x * b.x + a.y 
 // GPF and GPL shift the product directly, including negative components.
 inline glm::ivec3 scaleQ12(glm::ivec3 v, int scale) { return (v * scale) >> 12; }
 glm::ivec2 cosSinQ12(int angle);
+
+int squareRoot0(uint32_t squared);
+int vectorLength(glm::ivec3);
 
 // Return a Q12 direction using the original 16-bit GTE input registers.
 glm::ivec3 normalizeQ12(glm::ivec3);

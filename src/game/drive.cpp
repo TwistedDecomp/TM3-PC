@@ -1,4 +1,5 @@
 #include "game/drive.hpp"
+#include "game/battle/fixed.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -75,13 +76,24 @@ vec3 Driver::aimAxis(bool rear) const {
 vec3 Driver::pivot(const Scene& s) const {
     return position + up * std::floor(s.models[model].collisionBox().size().y * .5f);
 }
-bool Driver::touches(const Scene& s, vec3 point, float radius) const {
-    auto bounds = s.models[model].collisionBox();
-    auto offset = point - position;
-    auto right = glm::normalize(glm::cross(forward(), up));
-    vec3 local{glm::dot(offset, right), glm::dot(offset, up), glm::dot(offset, glm::cross(up, right))};
-    return glm::distance(local, glm::clamp(local, bounds.low, bounds.high)) <= radius;
+int Driver::collisionRadius(const Scene& s) const {
+    // vehicle_contact_setup.c halves the model diagonal before taking
+    // the integer length. The grid uses the unscaled bounds.
+    auto size = glm::ivec3(s.models[model].collisionBox().size());
+    uint32_t squared = 0;
+    for (int i = 0; i < 3; ++i)
+        squared += uint32_t(size[i]) * size[i];
+    return squareRoot0(squared / 4);
 }
+
+bool Driver::touches(const Scene& s, vec3 point, float radius) const {
+    // collision_grid.c dispatches only strict sphere overlaps. Projectile
+    // contacts requiring a second test use the model faces separately.
+    auto delta = glm::round(pivot(s)) - glm::round(point);
+    float sum = collisionRadius(s) + radius;
+    return glm::dot(delta, delta) < sum * sum;
+}
+
 void Driver::reset(const Scene& s, size_t slot, size_t modelIndex) {
     *this = Driver{};
     model = modelIndex;

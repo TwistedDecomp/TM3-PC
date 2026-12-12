@@ -27,6 +27,7 @@ int main() {
         testActions();
         testArcs();
         testBeams();
+        testRings();
         testRain();
         testStandard();
         testSpecials();

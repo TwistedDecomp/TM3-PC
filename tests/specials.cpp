@@ -144,6 +144,8 @@ void testSpecials() {
            "Axel expanding ring");
     auto hp = target.vitals.health;
     advance(14);
+    expect(combat.specials.at(0).radius == 1050, "Axel final visible tick");
+    advance(2);
     expect(target.vitals.health == hp && combat.specials.empty(), "Axel hits once");
     combat = {};
     owner = Driver{};
@@ -153,7 +155,7 @@ void testSpecials() {
     combat.fire(s, cars, 0, request);
     owner.velocity = {};
     advance(2);
-    expect(combat.specials.at(0).position == vec3(0, 20, -30), "Axel projects forward speed at launch");
+    expect(combat.specials.at(0).position == vec3(0, 20, -29), "Axel projects forward speed at launch");
     start("CLUBKID");
     advance(2);
     expect(target.velocity.z > 0 && target.velocity.x != 0, "Club Kid pulls and spins");

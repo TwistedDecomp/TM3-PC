@@ -19,7 +19,9 @@ struct SpecialEffect {
     int texture = -1, height = 32;
     vec3 color{32};
     int radiusScale = 0x400;
+    vec3 right{1, 0, 0};
 };
 void beginSpecial(Combat&, const CarModel&, Driver&, int owner, bool rear);
+void advanceRing(Combat&, const Scene&, std::span<Driver>, SpecialEffect&);
 void updateSpecials(Combat&, const Scene&, std::span<Driver>);
 } // namespace tm3

@@ -1,4 +1,5 @@
 #include "render/specials.hpp"
+#include "game/battle/fixed.hpp"
 #include <cmath>
 #include <numbers>
 namespace tm3 {
@@ -19,23 +20,20 @@ void drawRing(Mesh& mesh, const Scene& s, const SpecialEffect& e) {
     if (e.texture >= 0 && !s.effectSprites[e.texture].empty())
         sprite = s.effectSprites[e.texture].front();
     tone /= sprite.texture == ~0u ? 255.f : 128.f;
-    auto x = glm::normalize(glm::cross(e.normal, vec3(0, 0, 1)));
-    auto z = glm::cross(x, e.normal);
-    auto edge = [&](int i) {
-        auto a = i * (2 * std::numbers::pi_v<float> / 32);
-        return (x * std::cos(a) + z * std::sin(a)) * float(e.radius);
+    auto z = glm::cross(e.right, e.normal);
+    auto edge = [&](int i, int radius) {
+        auto point = cosSinQ12(i * 128) * radius;
+        return e.right * float(roundQ12(point.x)) + z * float(roundQ12(point.y));
     };
-    float inner = e.radiusScale / 4096.f;
+    int inner = roundQ12(e.radiusScale * e.radius);
     auto center = e.position + e.normal * float(e.height);
-    auto a = edge(0);
-    for (int i = 1; i <= 32; ++i) {
-        auto b = edge(i);
-        vec3 points[]{e.position + a, e.position + b, center + a * inner, center + b * inner};
+    for (int i = 0; i < 32; ++i) {
+        vec3 points[]{e.position + edge(i, e.radius), e.position + edge(i + 1, e.radius),
+                      center + edge(i, inner), center + edge(i + 1, inner)};
         for (int k : {0, 1, 2, 2, 1, 3}) {
             auto uv = sprite.uv + sprite.size * glm::vec2(k & 1, k >> 1) - .5f;
             mesh.push_back({points[k], uv, tone, sprite.texture});
         }
-        a = b;
     }
 }
 } // namespace

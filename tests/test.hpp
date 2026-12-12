@@ -11,6 +11,7 @@ void testCommands();
 void testActions();
 void testArcs();
 void testBeams();
+void testRings();
 void testRain();
 void testStandard();
 void testSpecials();

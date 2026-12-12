@@ -88,13 +88,13 @@ void testTurbo() {
 
     Scene s;
     s.models[0].extent = {60, 120, 140};
-    s.pickupSpawns = {{{100, 100, 0}, 1}, {{500, 50, 0}, -1}};
+    s.pickupSpawns = {{{100, 60, 0}, 1}, {{500, 50, 0}, -1}};
     Pickups pickups(s);
     Driver d;
     d.transmission.energy = 0;
-    d.position.x = -1;
-    expect(!pickups.step(s, d), "out of range");
-    d.position.x = 0;
+    d.position.x = 100 - d.collisionRadius(s) - 40;
+    expect(!pickups.step(s, d), "tangent pickup spheres");
+    d.position.x += 1;
     expect(pickups.step(s, d) && d.transmission.energy == Transmission::capacity, "pickup at boundary");
     for (int i = 0; i < 4; i++)
         expect(!pickups.step(s, d), "pickup cooldown");

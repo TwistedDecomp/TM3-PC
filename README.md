@@ -160,6 +160,7 @@ The application entry point, command-line options and preview loop live in `src/
 | `src/game/battle/aim.cpp`, `src/game/battle/fixed.cpp` | `src/vehicle_aim_target.c`, `src/prepare_weapon_aim_target.c`, `src/norm_register_core.c` |
 | `src/game/battle/projectiles.cpp`, `src/game/battle/flight.cpp` | `src/projectile_init.c`, `src/bullet_flight.c`, `src/homing_projectile.c`, `src/steering_projectile.c` |
 | `src/game/battle/combat.cpp`, `src/render/effects.cpp` | `src/vehicle_frame.c`, `src/weapon_tables_init.c`, `src/terrain_loader.c` |
+| `src/game/battle/rings.cpp`, `src/game/drive.cpp` | `src/moving_area_effect_update.c`, `src/ring_contact_damage.c`, `src/collision_grid.c`, `src/vehicle_contact_setup.c` |
 | `src/game/battle/ricochet.cpp` | `src/ricochet_projectile.c`, `src/map_segment_collision.c`, `src/record_projectile_vehicle_contact.c` |
 | `src/game/battle/beams.cpp` | `src/grid_entity_update.c`, `src/map_target_strip.c`, `src/map_strip_update.c`, `src/strip_subdivision.c` |
 | `src/game/battle/debris.cpp` | `src/vehicle_explode.c`, `src/model_debris.c`, `include/debris_motion.h` |

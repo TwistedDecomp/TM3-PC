@@ -1,5 +1,6 @@
 #include "game/battle/vortex.hpp"
 #include "game/battle/combat.hpp"
+#include "game/battle/fixed.hpp"
 #include "game/battle/flight.hpp"
 #include <algorithm>
 #include <cmath>
@@ -48,10 +49,9 @@ void updateVortices(Combat& combat, const Scene& s, std::span<Driver> cars) {
                 !d.touches(s, vortex.position, 2048))
                 continue;
             auto& car = s.models[d.model];
-            auto delta = vortex.position - d.pivot(s);
-            auto distance = std::max(1.f, glm::length(delta));
-            auto dir = delta / distance;
-            int strength = 0x1f00 / int(distance) + 256;
+            auto delta = consoleVector(vortex.position) - consoleVector(d.pivot(s));
+            auto dir = worldVector(normalizeQ12(delta)) / 4096.f;
+            int strength = 0x1f00 / std::max(1, vectorLength(delta)) + 256;
             if (vortex.owner && d.model)
                 strength -= strength / 4;
             // The terrain conversion reverses the Y and Z axes.

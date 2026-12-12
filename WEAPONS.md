@@ -14,11 +14,11 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Power | 0 / 5 | 800 direct damage, unguided, terrain occlusion and automatic cycling | Contact impulse |
 | Freeze | 0 / 10 | 200 direct damage, three seconds frozen, brake and crossed sprites | Ice blending and sound |
 | Napalm | 1 / 10 | 600 direct damage and contact burn. Ground hits leave three fires and a fast ring | Placement on uneven terrain |
-| Remote | 0 / 5 | Road placement behind car, second press or enemy contact, area damage including owner | Scenery rays and falloff |
+| Remote | 0 / 5 | Road placement behind car, second press or enemy contact, area damage including owner | Scenery rays and distant contacts on console |
 | Ricochet | 0 / 3 | 400 damage, lift, midpoint contact, multiple faces and owner grace period | Compare oblique bounces and spin against captures |
 | Speed | 0 / 30 | 80 direct damage, short cooldown, Q12 steering and short trail | Moving launcher velocity |
 | Rain | 0 / 10 | See below. Unit, disc and rendered checks | Contact points and shadow |
-| Mortar | 0 / 10 | 500 direct damage, delayed lateral tracking, high arc and slow ring | Falloff and lift |
+| Mortar | 0 / 10 | 500 direct damage, delayed lateral tracking, high arc and slow ring | Compare lift with console footage |
 | Radar | 0 / 10 | Tokyo dish tracking, beam and impact tested | Compare angle rounding and tint |
 | Eye | 0 / 10 | Egypt marker, second press, ignition and shock wave tested | Ground placement on slopes |
 | Spaceship | 0 / 10 | Six Hangar 18 nodes, damage, lift and height gate tested | Lighting and contact impulse |
@@ -53,6 +53,10 @@ The eligible sector determines the attack and its direction. Forward and rear sh
 ### Hits and destruction
 
 The CAR loader measures all undamaged high-detail vertices with their part offsets. Projectile tests use the original minimum and maximum on each axis. Homing, electricity and ring damage use the vehicle pivot half a model height above its origin. Swept intersections still use floating-point arithmetic. Face order, rounding and simultaneous collisions can differ from the console.
+
+Rings, ground effects and pickups use strict sphere overlap with integer pivots. `tests/rings.cpp` checks tangent contact, growth, damage, radial push and vertical lift. Each component uses its own signed falloff in `ring_contact_damage.c`. At 2,048 units the response reaches zero. Beyond that distance a large ring can pull a driver inward and restore health up to the maximum. Tests cover this source behavior. Confirmation against a console recording is pending.
+
+Hollywood frame checks covered Axel’s moving wave, Roadkill’s projectile, Sweet Tooth’s second press and Remote knockback.
 
 `tests/combat.cpp` covers an asymmetric model, a miss on the narrow side, a fatal gun hit, blast position and size, delayed ring contact, damage falloff, lift and expiry. In a local Hollywood test a gun hit destroyed Club Kid. Warthog took damage once as the ring expanded and the ring disappeared while debris was still moving. The main replay also enters the Freeze command through the keyboard and virtual gamepad during a winning round.
 
@@ -97,7 +101,7 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Car | Current behavior | Next comparison |
 | --- | --- | --- |
 | Auger | Front capture, 15 damage per tick, speed modulation, rotation, release and spin-down | Target rotation is visual. Compare contact physics and listen to spin-down |
-| Axel | Textured shock ring inherits forward motion. Growth, single hit, lift and owner immunity tested | Ground alignment and clipping |
+| Axel | Textured shock ring follows the launch orientation and inherits forward motion in integer steps. Growth, single hit, lift and owner immunity tested | Ground alignment and clipping |
 | Club Kid | Ground placement, rotating TER model, pull, pitch ramp and final shock wave | Suspended cars, impulse distribution and sound balance |
 | Firestarter | 32 flame emissions, forward speed, ignition and growing paired sprites | Contact bounds and timing on slopes |
 | Flower Power | Spinning flower model | Tracking and contact |

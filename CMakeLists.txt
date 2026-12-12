@@ -34,6 +34,7 @@ add_library(tm3core
   src/game/battle/flight.cpp
   src/game/battle/projectiles.cpp
   src/game/battle/ricochet.cpp
+  src/game/battle/rings.cpp
   src/game/battle/fire.cpp
   src/game/battle/specials.cpp
   src/game/battle/streams.cpp
@@ -79,6 +80,7 @@ if(BUILD_TESTING)
     tests/actions.cpp
     tests/arcs.cpp
     tests/beams.cpp
+    tests/rings.cpp
     tests/rain.cpp
     tests/standard.cpp
     tests/specials.cpp

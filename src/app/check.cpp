@@ -270,9 +270,9 @@ void checkHollywood(Scene& s) {
     std::array<bool, 3> arrived{};
     bool tookDamage = false, chasedCPU = false;
     std::array<bool, 3> pursued{};
-    // Hollywood permits a single pursuer. Allow time for the first driver
-    // to take a detour and the other to assume pursuit.
-    for (int i = 0; i < 60 * 45; ++i) {
+    // The first pursuer may reclaim its slot before the second driver's
+    // detour ends. Allow a handoff across the first player respawn.
+    for (int i = 0; i < 60 * 90; ++i) {
         match.step(s, {});
         int pursuers = 0;
         for (size_t j = 1; j < match.drivers.size(); ++j) {
@@ -289,8 +289,10 @@ void checkHollywood(Scene& s) {
             if (glm::distance(d.position, match.drivers[0].position) < 1200)
                 arrived[d.model] = true;
     }
-    if (!arrived[1] || !arrived[2] || !tookDamage || !pursued[1] || !pursued[2] || !chasedCPU)
-        throw std::runtime_error("Hollywood pursuit failed");
+    if (!arrived[1] || !arrived[2] || !tookDamage)
+        throw std::runtime_error("Hollywood approach or player damage failed");
+    if (!pursued[1] || !pursued[2] || !chasedCPU)
+        throw std::runtime_error("Hollywood pursuit handoff failed");
     for (size_t i = 0; i < s.spawns.size(); ++i) {
         Driver car;
         car.reset(s, i);

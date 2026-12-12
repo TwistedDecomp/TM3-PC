@@ -1,12 +1,10 @@
 #include "game/battle/specials.hpp"
 #include "game/battle/combat.hpp"
 #include "game/battle/contact.hpp"
+#include "game/battle/fixed.hpp"
 #include "game/battle/flight.hpp"
 #include <algorithm>
 namespace tm3 {
-namespace {
-constexpr vec3 up{0, 1, 0};
-} // namespace
 void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, bool rear) {
     auto start = [&](Effect kind, int ticks) {
         combat.specials.push_back({kind, owner, d.position, ticks * 2});
@@ -19,8 +17,10 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
         auto& ring = combat.specials.back();
         ring.position.y += 20;
         ring.normal = d.up;
-        auto axis = glm::normalize(glm::cross(d.up, glm::cross(d.forward(), d.up)));
-        ring.step = flightStep(axis * glm::dot(axis, d.velocity)) * 2.f;
+        ring.right = glm::normalize(glm::cross(d.forward(), d.up));
+        auto axis = consoleVector(d.aimAxis() * 4096.f);
+        int speed = dotQ12(consoleVector(d.velocity), axis);
+        ring.step = worldVector(scaleQ12(scaleQ12(axis, speed), 136));
         ring.growth = 200;
         ring.affectsOwner = false;
         ring.texture = 4;
@@ -66,51 +66,23 @@ void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
             p.drillVoice = 0;
     }
     for (auto& effect : combat.specials) {
-        Driver& owner = drivers[effect.owner];
-        auto kind = effect.kind;
-        if (!owner.vitals.alive() && kind != Effect::Blast && kind != Effect::Ring) {
+        if (effect.kind == Effect::Ring || effect.kind == Effect::Blast) {
+            advanceRing(combat, s, drivers, effect);
+            continue;
+        }
+        const auto& owner = drivers[effect.owner];
+        if (!owner.vitals.alive()) {
             effect.age = effect.duration;
             continue;
         }
-        if (kind != Effect::Blast && kind != Effect::Ring)
-            effect.position = owner.position;
-        if (!effect.age && (kind == Effect::Blast || kind == Effect::Ring))
-            combat.sounds.push_back({26, 1200, effect.position});
+        effect.position = owner.position;
         ++effect.age;
-        bool consoleTick = (effect.age & 1) == 0;
-        if (kind == Effect::Lunge || kind == Effect::Drill)
-            continue;
-        if ((kind == Effect::Blast || kind == Effect::Ring) && consoleTick) {
-            effect.position += effect.step;
-            effect.radius +=
-                effect.age / 2 >= effect.duration / 8 ? std::max(16, effect.growth / 4) : effect.growth;
-        }
-        if (kind == Effect::Flame || kind == Effect::Wave) {
-            if (consoleTick)
-                emitSegment(combat, s, effect, owner);
-            continue;
-        }
-        for (size_t i = 0; i < drivers.size(); ++i) {
-            auto& d = drivers[i];
-            if (!d.vitals.alive() ||
-                (int(i) == effect.owner && (kind != Effect::Blast || !effect.affectsOwner)))
-                continue;
-            auto delta = d.pivot(s) - effect.position;
-            auto dist = std::max(glm::length(delta), 1.f);
-            auto axis = delta / dist;
-            if (consoleTick && !(effect.touched & (1u << i)) &&
-                d.touches(s, effect.position, float(effect.radius))) {
-                auto attenuate = [&](int value) {
-                    return std::max(0, value - value * int(dist) / 2048);
-                };
-                d.vitals.damage(attenuate((effect.radial + effect.lift) / 4));
-                contactImpulse(s.models[d.model], d,
-                               axis * float(attenuate(effect.radial)) +
-                                   up * float(attenuate(effect.lift)));
-                effect.touched |= 1u << i;
-            }
-        }
+        if (!(effect.age & 1) && (effect.kind == Effect::Flame || effect.kind == Effect::Wave))
+            emitSegment(combat, s, effect, owner);
     }
-    std::erase_if(combat.specials, [](auto& effect) { return effect.age >= effect.duration; });
+    std::erase_if(combat.specials, [](const SpecialEffect& effect) {
+        bool ring = effect.kind == Effect::Blast || effect.kind == Effect::Ring;
+        return effect.age >= effect.duration + (ring ? 2 : 0);
+    });
 }
 } // namespace tm3

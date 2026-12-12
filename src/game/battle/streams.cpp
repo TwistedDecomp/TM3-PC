@@ -1,5 +1,6 @@
 #include "game/battle/streams.hpp"
 #include "game/battle/combat.hpp"
+#include "game/battle/fixed.hpp"
 #include "game/battle/flight.hpp"
 #include <algorithm>
 
@@ -50,7 +51,7 @@ void updateStreams(Combat& combat, Scene& scene, std::span<Driver> cars) {
         }
         if (part.age++ > lifetime)
             return true;
-        float radius = std::max(flame ? 80.f : 100.f, glm::length(part.step) * .5f);
+        int radius = std::max(flame ? 80 : 100, vectorLength(consoleVector(part.step)) / 2);
         for (auto& target : cars) {
             if (int(target.model) == part.owner || !target.vitals.alive() ||
                 !target.touches(scene, part.midpoint(), radius))

@@ -1,6 +1,7 @@
 #include "game/battle/beams.hpp"
 #include "game/battle/combat.hpp"
 #include "game/battle/contact.hpp"
+#include "game/battle/fixed.hpp"
 #include "game/battle/flight.hpp"
 #include <algorithm>
 #include <limits>
@@ -75,7 +76,7 @@ void advanceBeams(Combat& combat, Scene& s, std::span<Driver> cars) {
                 impact(combat, s, beam, glm::round(glm::mix(from, beam.end, hit.fraction)), hit);
             // Only the newly travelled section is a collision volume. The
             // full strip remains visible behind it until removal.
-            float radius = std::floor(glm::length(beam.step) * .5f);
+            int radius = vectorLength(consoleVector(beam.step)) / 2;
             for (auto& d : cars) {
                 if (!d.vitals.alive() || !d.touches(s, midpoint, radius))
                     continue;

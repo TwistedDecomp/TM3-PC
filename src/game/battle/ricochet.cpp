@@ -29,7 +29,7 @@ void Combat::advanceRicochet(Scene& s, Shot& shot, std::span<Driver> cars) {
     auto start = consoleVector(shot.position);
     auto velocity = consoleVector(shot.velocity);
     auto end = start + scaleQ12(velocity, 136);
-    int speed = std::min(int(shot.speed), std::max(1024, int(glm::length(shot.velocity))));
+    int speed = std::min(int(shot.speed), std::max(1024, vectorLength(velocity)));
     glm::ivec3 normal{};
     int collisions = 0;
     while (true) {
@@ -68,9 +68,7 @@ void Combat::advanceRicochet(Scene& s, Shot& shot, std::span<Driver> cars) {
         auto& car = cars[i];
         if (!car.vitals.alive() || (int(i) == shot.owner && shot.age < 32))
             continue;
-        float radius = 80 + s.models[car.model].collisionRadius();
-        auto delta = glm::round(car.pivot(s)) - shot.ricochetCenter;
-        if (glm::dot(delta, delta) >= radius * radius)
+        if (!car.touches(s, shot.ricochetCenter, 80))
             continue;
         shot.position = car.position;
         impact(s, shot, &car, {});
