@@ -5,64 +5,112 @@
 #include <stdexcept>
 
 namespace tm3 {
+namespace {
+constexpr float gravity = 0x760;
+constexpr vec3 vertical{0, 1, 0};
+
+// Sweep the chassis corners, then project the remaining movement onto
+// the barrier as in resolveContactPointCollision. Test the paths from
+// the center too so that swinging a bumper into a wall cannot bury it.
+vec3 moveBody(const Scene& scene, const DriveSettings& car, vec3 origin, vec3 heading, float height,
+              vec3& velocity, float dt) {
+    auto right = glm::cross(heading, vertical);
+    vec3 motion = velocity * dt;
+    for (int pass = 0; pass < 3; ++pass) {
+        float fraction = 1;
+        vec3 normal{};
+        auto consider = [&](vec3 from, vec3 corner) {
+            auto hit = trace(scene, from, corner + motion, Trace::Barrier);
+            if (!hit.found)
+                return;
+            auto approach = -glm::dot(motion, hit.normal);
+            if (approach < 0.001f)
+                return;
+            auto contact = glm::mix(from, corner + motion, hit.fraction);
+            auto t = glm::dot(corner - contact, hit.normal) / approach;
+            if (t < fraction) {
+                fraction = std::max(0.f, t);
+                normal = hit.normal;
+            }
+        };
+        for (float h : {height * 0.35f, height}) {
+            auto center = origin + vertical * h;
+            for (int x : {-1, 1})
+                for (int z : {-1, 1}) {
+                    auto corner = center + right * (x * car.halfTrack) + heading * (z * car.halfLength);
+                    consider(corner, corner);
+                    consider(center, corner);
+                }
+        }
+        origin += fraction * motion;
+        if (fraction == 1)
+            break;
+        motion *= 1 - fraction;
+        velocity -= normal * glm::dot(velocity, normal);
+        motion -= normal * glm::dot(motion, normal);
+        if (glm::dot(motion, motion) < 0.001f)
+            break;
+    }
+    return origin;
+}
+} // namespace
+
 vec3 Driver::forward() const { return {std::sin(yaw), 0, -std::cos(yaw)}; }
 
 void Driver::reset(const Scene& s, size_t slot) {
     *this = Driver{};
     spawn = slot % s.spawns.size();
     auto start = s.spawns[spawn];
-    position = start.position;
     yaw = std::atan2(start.direction.x, -start.direction.z);
-    auto a = position, b = position;
+    auto a = start.position, b = start.position;
     a.y = 16384;
     b.y = -16384;
-    auto hit = trace(s, a, b);
+    auto hit = trace(s, a, b, Trace::Road);
     if (!hit.found)
         throw std::runtime_error("No ground at spawn");
     position = glm::mix(a, b, hit.fraction);
     up = hit.normal;
+    suspension.solve(s, s.vehicle, forward(), position, velocity, up, 0);
 }
 
 void Driver::step(const Scene& s, Controls controls) {
-    // TM3Decomp updateVehicleDrive: signed steer -> 4096-unit circle,
-    // throttle -> interpolated drive torque. Tire forces are provisional.
+    const auto& car = s.vehicle;
     int angle = (controls.steer * 0x998000 + 0x20000) >> 18;
     float target = angle * (2 * std::numbers::pi_v<float> / 4096);
     steering += std::clamp(target - steering, -0.085f, 0.085f);
-    float acceleration = transmission.step(s.vehicle, controls, speed);
-    if (controls.brake || (!transmission.boosting && controls.throttle == controls.reverse)) {
-        float drag = dt * (controls.brake ? 7200 : 1100);
-        speed -= std::clamp(speed, -drag, drag);
-    } else
-        speed += acceleration * dt;
-    speed = std::clamp(speed, -2600.f, 6200.f);
-    yaw += steering * std::clamp(speed / 750.f, -1.f, 1.f) * 2.25f * dt;
-    float travel = speed * dt;
-    for (int i = 0; i < 4; i++)
-        spin[i] = std::remainder(spin[i] - travel / s.vehicle.radii[i], 2 * std::numbers::pi_v<float>);
-    vec3 motion = travel * forward();
-    // Probe from the body to the leading bumper before moving.
-    vec3 lift{0, 82, 0};
-    if (travel != 0) {
-        auto wall = trace(s, position + lift,
-                          position + lift + motion + std::copysign(s.extent.z, travel) * forward());
-        if (wall.found && wall.normal.y < 0.55f) {
-            motion -= wall.normal * glm::dot(motion, wall.normal);
-            speed *= 0.6f;
+    float acceleration = transmission.step(car, controls, speed);
+    auto heading = forward();
+    if (suspension.grounded) {
+        auto lateral = glm::cross(heading, vertical);
+        float slip = glm::dot(velocity, lateral);
+        float traction = gravity * suspension.grip;
+        float sideLimit = std::abs(slip) > traction * dt ? gravity * suspension.slidingGrip : traction;
+        velocity -= lateral * std::clamp(slip, -sideLimit * dt, sideLimit * dt);
+        if (controls.brake || (!transmission.boosting && controls.throttle == controls.reverse)) {
+            float drag = std::min(traction, controls.brake ? 7200.f : 1100.f);
+            velocity -= heading * std::clamp(speed, -dt * drag, dt * drag);
+        } else {
+            velocity += heading * (std::clamp(acceleration, -traction, traction) * dt);
+        }
+        velocity *= 1 - suspension.drag * dt;
+        float turn = steering * std::clamp(speed / 750.f, -1.f, 1.f) * 2.25f;
+        yaw += turn * dt * std::min(1.f, suspension.grip / 3.f);
+        // The original adds one tick of mass * 0x8fc0 to all eight contacts.
+        if (controls.jump && !jumpHeld && specialEnergy >= 400 && suspension.grounded >= 3) {
+            velocity += up * (0x8fc0 / 30.f);
+            specialEnergy -= 400;
         }
     }
-    vec3 next = position + motion;
-    fall += 4800.f * dt;
-    vec3 bottom = next - vec3(0, fall * dt + 35, 0);
-    auto surface = trace(s, next + lift, bottom);
-    if (surface.found && surface.normal.y > 0.4f) {
-        next = glm::mix(next + lift, bottom, surface.fraction);
-        up = glm::normalize(glm::mix(up, surface.normal, 0.24f));
-        fall = 0;
-    } else
-        next.y -= fall * dt;
-    position = next;
-    if (position.y < -16000 || fall > 8000)
-        reset(s, spawn);
+    jumpHeld = controls.jump;
+    specialEnergy = std::min(energyLimit, specialEnergy + 1);
+    velocity.y -= gravity * dt;
+    auto along = glm::dot(velocity, heading);
+    velocity += heading * (std::clamp(along, -2600.f, 6200.f) - along);
+    position = moveBody(s, car, position, forward(), std::max(48.f, s.extent.y), velocity, dt);
+    suspension.solve(s, car, forward(), position, velocity, up, dt);
+    speed = glm::dot(velocity, forward());
+    for (int i = 0; i < 4; i++)
+        spin[i] = std::remainder(spin[i] - speed * dt / car.radii[i], 2 * std::numbers::pi_v<float>);
+    fallen = position.y < -16000 || suspension.fatal;
 }
 } // namespace tm3

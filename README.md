@@ -6,7 +6,9 @@ A Linux-first native PC port of *Twisted Metal III*, based on the work in [TM3De
 
 The automatic transmission uses each car's four forward gear ratios and changes engine pitch as you drive. The dashboard shows speed and turbo charge. Turbo starts at 99 and lasts about seven seconds at full use. Drive through a spinning turbo pickup to refill it. Pickups tied to destructible scenery remain hidden.
 
-The preview starts directly in an arena. Menus, opponents, combat, damage, other pickup types, destructible scenery, movies, saves and multiplayer remain unported. Health stays full. Suspension, tire grip, collision, camera movement and shadows are approximate. Expect differences on slopes and near walls, occasional clipping and missing animated objects.
+Each wheel samples the terrain for grip and suspension travel. You can jump with at least three grounded wheels. Jumping uses 400 special energy out of 4096 and energy refills by 60 per second.
+
+See [PORTING.md](PORTING.md) for progress toward a single-player Hollywood match. The preview starts directly in an arena. Menus, opponents, combat, damage, other pickup types, destructible scenery, movies, saves and multiplayer remain unported. Health stays full. Suspension, tire grip, collision, camera movement and shadows are approximate. Expect differences on slopes and near walls, occasional clipping and missing animated objects.
 
 ## Build on Linux
 
@@ -78,6 +80,7 @@ The first available SDL gamepad is active. You can connect or disconnect it whil
 | Reverse | S or down | Left trigger or east (B) |
 | Brake | Space | West (X) |
 | Turbo | Hold Shift | Hold left stick click |
+| Jump | J | D-pad down |
 | Cycle camera | V | D-pad up |
 | Look back | Hold B | Hold right stick click |
 | Move to the next spawn | R | Start |
@@ -93,7 +96,7 @@ ctest --test-dir build --output-on-failure
 ./build/tm3 --smoke-test
 ```
 
-The unit tests use synthetic game data and an SDL virtual controller. CTest skips the media check unless you set `TM3_DATA`. The media check (`--check`) loads every world and car, checks spawn points, camera views, shifting, turbo refills and available engine sounds without opening a window. The smoke test needs game data and an OpenGL context. It renders all four views and look-back in a hidden window, checking each frame for errors and a nonuniform image. For a headless run, try
+The unit tests use synthetic game data and an SDL virtual controller. CTest skips the media check unless you set `TM3_DATA`. The media check (`--check`) loads every world and car, drives from all eight Hollywood spawns, checks camera views, shifting, turbo refills and available engine sounds without opening a window. The smoke test needs game data and an OpenGL context. It renders all four views and look-back in a hidden window, checking each frame for errors and a nonuniform image. For a headless run, try
 
 ```sh
 SDL_VIDEODRIVER=offscreen SDL_AUDIODRIVER=dummy ./build/tm3 --smoke-test
@@ -107,6 +110,7 @@ The application entry point, command-line options and preview loop live in `src/
 | `src/assets/car.cpp`, `src/assets/terrain.cpp` | `src/map_rebase.c`, `include/tile_map.h`, `src/prepare_world_image_pack.c`, `src/vehicle_model.c` |
 | `src/render/renderer.cpp` | `src/draw_visible_terrain_tiles.c`, `src/vehicle_draw.c`, `src/map_shade.c` |
 | `src/game/drive.cpp`, `src/input/input.cpp` | `src/vehicle_spawn.c`, `src/intersect_segment_with_face.c`, `src/vehicle_drive_update.c`, `src/vehicle_input_update.c` |
+| `src/game/suspension.cpp`, `src/game/collision.cpp` | `src/vehicle_contact_springs.c`, `src/vehicle_physics_init.c`, `src/contact_point_collision.c`, `src/vehicle_wheel_update.c` |
 | `src/game/transmission.cpp` | `src/vehicle_contact_recovery.c`, `src/vehicle_contact_setup.c`, `src/wheel_friction_update.c` |
 | `src/game/camera.cpp` | `src/player_camera_update.c`, `src/update_vehicle_camera_basis.c` |
 | `src/assets/pickups.cpp`, `src/game/pickups.cpp` | `src/pickup_init.c`, `src/pickup_draw.c`, `src/handle_vehicle_pickup_contact.c`, `src/update_pickup_respawn.c` |

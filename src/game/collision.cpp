@@ -2,9 +2,12 @@
 namespace tm3 {
 // Front-face segment test against the authored convex collision polygons.
 // Like projectSegmentOntoFace mode 0, return only the nearest intersection.
-Hit trace(const Scene& s, vec3 from, vec3 to) {
+Hit trace(const Scene& s, vec3 from, vec3 to, Trace filter) {
     Hit hit;
     for (const Face& f : s.collision) {
+        bool road = f.normal.y >= 0.5f;
+        if ((filter == Trace::Road && !road) || (filter == Trace::Barrier && road))
+            continue;
         float den = glm::dot(to - from, f.normal);
         if (den >= 0)
             continue;
@@ -21,7 +24,7 @@ Hit trace(const Scene& s, vec3 from, vec3 to) {
             }
         }
         if (inside)
-            hit = {t, f.normal, true};
+            hit = {t, f.normal, true, f.surface};
     }
     return hit;
 }

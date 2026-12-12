@@ -126,6 +126,8 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
         elapsed += delta;
         while (elapsed >= Driver::dt) {
             driver.step(scene, controls);
+            if (driver.fallen)
+                driver.reset(scene, driver.spawn);
             if (pickups.step(scene, driver))
                 effects.collect();
             camera.update(scene, driver, controls.lookBack);

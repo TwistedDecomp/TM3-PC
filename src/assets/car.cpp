@@ -6,6 +6,10 @@ void loadCar(Scene& s, const Bytes& bytes, const std::string& name) {
     size_t settings = f.u32(0), high = f.u32(4), medium = f.u32(8);
     auto& drive = s.vehicle;
     drive.radii.fill(0);
+    drive.bodyMass = f.u16(settings + 4);
+    drive.wheelMass = f.u16(settings + 6);
+    require(drive.bodyMass && drive.wheelMass, "Invalid contact mass");
+    vec3 minimum(65536), maximum(-65536);
     drive.baseTorque = int32_t(f.u32(settings + 20));
     drive.initialTorque = int32_t(f.u32(settings + 24));
     drive.wheelScale = int32_t(f.u32(settings + 28));
@@ -43,7 +47,8 @@ void loadCar(Scene& s, const Bytes& bytes, const std::string& name) {
                 auto pos = f.point(points + (start + local) * 8);
                 v[k] = textured(f, pos, face, face + 4, k);
                 v[k].color = vec3(1);
-                s.extent = glm::max(s.extent, glm::abs(pos + pivot));
+                minimum = glm::min(minimum, pos + pivot);
+                maximum = glm::max(maximum, pos + pivot);
             }
             emit(s.car, v, code == 0x2c);
         }
@@ -66,6 +71,13 @@ void loadCar(Scene& s, const Bytes& bytes, const std::string& name) {
         if (!drive.radii[i])
             drive.radii[i] = drive.radii[i ^ 2] ? drive.radii[i ^ 2] : 22;
     require(!s.car.empty(), "Empty CAR model");
+    s.extent = glm::max(glm::abs(minimum), glm::abs(maximum));
+    // setupVehicleContacts applies the CAR width and length adjustments
+    // to the box corners, including on vehicles with fewer visible wheels.
+    auto span = maximum - minimum;
+    drive.halfTrack = span.x * (4096 + f.i16(settings + 46)) / 16384.f;
+    drive.halfLength = span.z * (4096 + f.i16(settings + 48)) / 16384.f;
+    require(drive.halfTrack > 0 && drive.halfLength > 0, "Invalid contact bounds");
 }
 
 } // namespace tm3

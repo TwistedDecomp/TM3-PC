@@ -196,6 +196,7 @@ void Renderer::draw(const Scene& s, const Driver& driver, const Camera& camera, 
         for (auto& part : s.parts) {
             auto local = glm::translate(model, part.pivot);
             if (part.kind >= 0 && part.kind < 4) {
+                local = glm::translate(local, vertical * driver.suspension.offset[part.kind]);
                 if (part.kind < 2)
                     local = glm::rotate(local, -driver.steering, vertical);
                 local = glm::rotate(local, driver.spin[part.kind], vec3(1, 0, 0));

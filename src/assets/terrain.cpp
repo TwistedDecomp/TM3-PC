@@ -46,7 +46,7 @@ size_t packetSize(unsigned code) {
     }
 }
 
-void collision(Scene& s, File f, size_t p, size_t count) {
+void collision(Scene& s, File f, size_t p, size_t count, size_t materials, size_t materialCount) {
     for (size_t i = 0; i < count; i++, p += 76) {
         if (!f.u16(p + 50))
             continue;
@@ -56,6 +56,10 @@ void collision(Scene& s, File f, size_t p, size_t count) {
         vec3 n{float(int32_t(f.u32(p))), -float(int32_t(f.u32(p + 4))), -float(int32_t(f.u32(p + 8)))};
         if (glm::dot(n, n) == 0)
             continue;
+        const size_t material = f.u16(p + 26);
+        require(material < materialCount, "Invalid collision material");
+        face.surface = f.u8(materials + 32 * material);
+        require(face.surface <= 8, "Invalid surface kind");
         face.normal = glm::normalize(n);
         for (int k = 0; k < face.count; k++)
             face.vertices[k] = f.point(p + 12 + 8 * k);
@@ -94,7 +98,7 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
     size_t materials = animations + f.u16(h + 34) + f.u32(h + 36);
     size_t stream = materials + 32 * f.u16(h + 14);
     require(stream < end, "Invalid terrain layout");
-    collision(s, f, faces, f.u16(h + 10));
+    collision(s, f, faces, f.u16(h + 10), materials, f.u16(h + 14));
     loadPickups(s, f, spawnRecords, offsets, f.u32(h + 16));
     auto sprite = [&](int index) {
         size_t p = end + index * 8;

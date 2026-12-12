@@ -24,6 +24,7 @@ struct Face {
     vec3 normal;
     std::array<vec3, 4> vertices;
     int count;
+    uint8_t surface = 0;
 };
 struct Spawn {
     vec3 position, direction;

@@ -21,6 +21,7 @@ void testMalformed() {
 int main() {
     try {
         testDrive();
+        testSuspension();
         testMalformed();
         testCamera();
         testTurbo();

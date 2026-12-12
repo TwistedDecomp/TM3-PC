@@ -69,6 +69,7 @@ Controls Pad::read(const bool* keys) const {
             key(SDL_SCANCODE_SPACE) || button(SDL_GAMEPAD_BUTTON_WEST),
             key(SDL_SCANCODE_B) || button(SDL_GAMEPAD_BUTTON_RIGHT_STICK),
             key(SDL_SCANCODE_LSHIFT) || key(SDL_SCANCODE_RSHIFT) ||
-                button(SDL_GAMEPAD_BUTTON_LEFT_STICK)};
+                button(SDL_GAMEPAD_BUTTON_LEFT_STICK),
+            key(SDL_SCANCODE_J) || button(SDL_GAMEPAD_BUTTON_DPAD_DOWN)};
 }
 } // namespace tm3

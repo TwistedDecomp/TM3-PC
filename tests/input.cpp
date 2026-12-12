@@ -34,12 +34,13 @@ void testInput() {
         SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32767);
         SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, -32768);
         SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_WEST, true);
+        SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_DPAD_DOWN, true);
         SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_LEFT_STICK, true);
         SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_RIGHT_STICK, true);
         SDL_UpdateGamepads();
         auto input = pad.read();
         expect(input.steer == -16 && input.throttle == 15 && input.reverse == 0 && input.brake &&
-                   input.turbo && input.lookBack,
+                   input.turbo && input.lookBack && input.jump,
                "gamepad input");
         SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTX, 1024);
         SDL_UpdateGamepads();
@@ -55,7 +56,8 @@ void testInput() {
     expect(!pad.active(id), "disconnect");
     bool keys[SDL_SCANCODE_COUNT]{};
     keys[SDL_SCANCODE_W] = keys[SDL_SCANCODE_D] = true;
-    keys[SDL_SCANCODE_LSHIFT] = keys[SDL_SCANCODE_B] = true;
-    expect(pad.read(keys).turbo && pad.read(keys).lookBack, "keyboard turbo and look-back");
+    keys[SDL_SCANCODE_LSHIFT] = keys[SDL_SCANCODE_B] = keys[SDL_SCANCODE_J] = true;
+    expect(pad.read(keys).turbo && pad.read(keys).lookBack && pad.read(keys).jump,
+           "keyboard turbo and look-back");
     expect(pad.read(keys).throttle == 15 && pad.read(keys).steer == 16, "keyboard fallback");
 }

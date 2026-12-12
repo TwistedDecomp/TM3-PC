@@ -65,6 +65,24 @@ void checkDriving(const Scene& s) {
     }
 }
 } // namespace
+void checkHollywood(const Scene& s) {
+    for (size_t i = 0; i < s.spawns.size(); ++i) {
+        Driver car;
+        car.reset(s, i);
+        if (car.suspension.grounded < 3)
+            throw std::runtime_error("Hollywood spawn lacks wheel support");
+        for (int frame = 0; frame < 600; ++frame) {
+            Controls input;
+            input.throttle = 15;
+            input.jump = frame == 90;
+            input.steer = (frame / 90) % 2 ? 10 : 0;
+            car.step(s, input);
+            if (car.fallen || !std::isfinite(glm::length(car.position)) ||
+                !std::isfinite(glm::length(car.velocity)))
+                throw std::runtime_error("Invalid Hollywood drive");
+        }
+    }
+}
 void check(Disc& disc) {
     Bytes bank;
     if (disc.contains("TM3.VAB"))
@@ -76,6 +94,8 @@ void check(Disc& disc) {
         if (!bank.empty())
             checkSound(bank, s.vehicle.sound);
         checkDriving(s);
+        if (i == 0)
+            checkHollywood(s);
         std::cout << worlds[i % worlds.size()] << " " << s.terrain.size() / 3 << " terrain triangles, "
                   << s.spawns.size() << " spawns, " << s.turboSpawns.size() << " turbo pickups, "
                   << cars[i] << " " << s.car.size() / 3 << " car triangles\n";

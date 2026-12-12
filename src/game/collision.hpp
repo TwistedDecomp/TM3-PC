@@ -5,6 +5,8 @@ struct Hit {
     float fraction = 1;
     vec3 normal{};
     bool found = false;
+    uint8_t surface = 0;
 };
-Hit trace(const Scene&, vec3 from, vec3 to);
+enum class Trace { All, Road, Barrier };
+Hit trace(const Scene&, vec3 from, vec3 to, Trace filter = Trace::All);
 } // namespace tm3
