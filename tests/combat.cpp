@@ -4,6 +4,7 @@ using namespace tm3;
 void testCombat() {
     Scene scene;
     scene.models[0].name = "WARTHOG";
+    scene.models[0].mounts = {{{-40, 60, -55}, {40, 60, -55}, {0, 60, -100}}};
     scene.models[0].extent = {60, 120, 100};
     std::array<Driver, 2> drivers;
     auto& player = drivers[0];
@@ -13,7 +14,17 @@ void testCombat() {
     Controls input;
     input.primary = true;
     combat.fire(scene, drivers, 0, input);
-    expect(combat.shots.size() == 1 && player.gunDelay == 8, "first shot");
+    expect(combat.shots.size() == 1 && player.gunDelay == 8 &&
+               combat.shots[0].position == vec3(-40, 60, -55),
+           "first shot");
+    {
+        auto held = combat;
+        auto copy = drivers;
+        for (int i = 0; i < 8; ++i)
+            held.fire(scene, copy, 0, input);
+        expect(held.shots.size() == 2 && held.shots.back().position == vec3(40, 60, -55),
+               "alternate gun mount every four ticks");
+    }
     for (int i = 0; i < 10; ++i)
         combat.update(scene, drivers);
     expect(other.vitals.health == 4086 && combat.shots.empty(), "swept vehicle hit");
@@ -29,6 +40,7 @@ void testCombat() {
     scene.collision.push_back(
         {{0, 0, 1}, {{{-500, 0, -320}, {500, 0, -320}, {500, 500, -320}, {-500, 500, -320}}}, 4});
     auto hp = other.vitals.health;
+    combat.fire(scene, drivers, 0, {});
     player.inventory.selected = Power;
     player.inventory.ammo[Power] = 1;
     player.inventory.cooldown = 0;

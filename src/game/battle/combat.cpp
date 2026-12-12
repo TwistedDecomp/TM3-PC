@@ -1,4 +1,5 @@
 #include "game/battle/combat.hpp"
+#include "game/battle/flight.hpp"
 #include <algorithm>
 #include <cmath>
 namespace tm3 {
@@ -13,7 +14,7 @@ constexpr Tuning stats[] = {
     {6000, 300, 800, 1200, 15, 1880, {1, 1, .12f}},   {6000, 400, 2000, 1090, 15, 1560, {.75f, 0, .75f}},
     {6000, 800, 0, 1780, 15, 1180, {0, .25f, 1}},     {4600, 200, 1000, 400, 7, 1180, {.3f, .8f, 1}},
     {5466, 600, 100, 512, 13, 2000, {1, .5f, .1f}},   {5000, 400, 0, 0, 15, 1180, {1, .7f, .3f}},
-    {10000, 80, 140, 400, 15, 1880, {.9f, .4f, .3f}}, {6000, 200, 0, 1024, 15, 1560, {.4f, 1, .5f}},
+    {10000, 80, 140, 400, 15, 1880, {.9f, .4f, .3f}}, {6000, 200, 0, 1024, 15, 880, {.4f, 1, .5f}},
     {4363, 500, 800, 1240, 15, 1180, {.6f, .6f, 1}},
 };
 constexpr Tuning gun{6144, 10, 0, 0, 8, 0x6f4, {1, .95f, .45f}};
@@ -69,6 +70,10 @@ int selectTarget(std::span<const Driver> drivers, size_t owner, bool rear) {
 void Combat::beginFrame() {
     sounds.clear();
     ++tick;
+    std::erase_if(particles, [](Particle& part) {
+        part.position += part.step;
+        return ++part.age >= part.duration;
+    });
     destroyed.clear();
     std::erase_if(fragments, [](Fragment& f) { return ++f.age >= 150; });
     std::erase_if(bursts, [](Burst& b) { return ++b.age >= 30; });
@@ -81,7 +86,7 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
     d.triggerHeld = input.secondary;
     if (!d.vitals.alive())
         return;
-    if (inventory.cooldown > 0)
+    if (inventory.cooldown > 0 && !active(index, inventory.selected))
         --inventory.cooldown;
     if (d.gunDelay > 0)
         --d.gunDelay;
@@ -101,10 +106,17 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         if (slot != -1 && input.lookBack)
             axis = -axis;
         vec3 source = center(s, d) + right * side * model.vehicle.halfTrack * .65f;
-        // Start inside the owner's bounds so close contacts and intervening
-        // walls are tested on the first simulation step.
+        if (slot == -1)
+            source = mountPosition(model, d, side < 0 ? Mount::Left : Mount::Right);
+        if (slot == Rain) {
+            source = mountPosition(model, d, Mount::Center);
+            axis = glm::normalize(axis + d.up * (1600.f / 4096));
+            target = -1;
+        }
         float speed = std::max(500.f, t.speed + glm::dot(d.velocity, axis));
         auto motion = axis * speed;
+        if (slot == Rain && !input.lookBack)
+            contactImpulse(model, d, -axis * 200.f);
         if (slot == Mortar || slot == Napalm || variant == 17) {
             float distance = target < 0 ? 3000.f : glm::distance(source, drivers[target].position);
             motion.y += std::min(1450.f, 944 * distance / speed);
@@ -119,6 +131,8 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         if (variant == 14)
             motion += right * (side * 550);
         int duration = slot == Remote ? 36000 : slot == Napalm ? 240 : slot == Ricochet ? 360 : 120;
+        if (slot == Rain)
+            duration = 2 * (60 + 1); // finishFlightFrame expires when age exceeds duration.
         shots.push_back({source, motion, t.color, int(index), target, slot, 0, duration, t.damage,
                          t.turn / 4096.f, float(t.impulse), variant});
         if (!side || slot == -1)
@@ -134,13 +148,14 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
     auto slot = inventory.selected;
     if (active(index, slot)) {
         if (press) {
+            inventory.cooldown = 60;
             for (auto& shot : shots)
                 if (shot.owner == int(index) && shot.slot == slot && shot.detonable())
                     shot.duration = shot.age;
         }
         return;
     }
-    if (!input.secondary || inventory.cooldown || (!index && !inventory.ammo[slot]))
+    if (!press || inventory.cooldown || (!index && !inventory.ammo[slot]))
         return;
     constexpr int variants[]{0, 1, 2, 3, 4, -1, 5, 6, 7, 8};
     if (slot <= Mortar && slot != Remote) {
@@ -209,12 +224,17 @@ void Combat::damageObject(Scene& scene, int entry, int damage, vec3 point) {
 }
 
 void Combat::update(Scene& s, std::span<Driver> drivers) {
+    updateFire(s, drivers);
     updateSpecials(*this, s, drivers);
     for (auto& shot : shots) {
         auto& p = shot.position;
         auto& v = shot.velocity;
         if (shot.age >= shot.duration)
             continue;
+        if (shot.variant == -5) {
+            updateDrop(s, shot);
+            continue;
+        }
         if (shot.slot == Remote) {
             if (!drivers[shot.owner].vitals.alive())
                 shot.age = shot.duration;
@@ -231,9 +251,9 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
                 v = glm::length(v) * glm::normalize(heading + desired * (shot.turn * strength * .5f));
             }
         }
-        if (shot.slot == Mortar || shot.slot == Napalm || shot.variant == 17 || shot.variant == -5)
+        if (shot.slot == Mortar || shot.slot == Napalm || shot.variant == 17)
             v.y -= 1888 * Driver::dt;
-        vec3 motion = v * Driver::dt;
+        vec3 motion = (shot.slot == Rain || shot.slot < 0) ? flightStep(v) : v * Driver::dt;
         auto hit = shot.variant == 15 ? Hit{} : trace(s, p, p + motion);
         float fraction = hit.fraction;
         int victim = -1;
@@ -262,19 +282,38 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
                 d.frozen = 180;
             if (shot.slot == Napalm || shot.variant == -3)
                 d.burning = 120;
-            d.velocity += glm::normalize(v) * (shot.impulse * .35f);
+            if (shot.slot == Rain)
+                contactImpulse(s.models[d.model], d, glm::normalize(v) * shot.impulse);
+            else
+                d.velocity += glm::normalize(v) * (shot.impulse * .35f);
             if (shot.slot == Ricochet)
                 d.velocity.y += 1800;
         } else if (hit.found && shot.slot == Ricochet) {
             v = glm::reflect(v, hit.normal);
             p += hit.normal;
             continue;
-        } else if (!hit.found)
+        } else if (!hit.found) {
+            if (shot.slot == Rain && !(shot.age & 1)) {
+                levelRain(shot);
+                spawnParticle(s, p, 128, 2, {v.x / 4, 256, v.z / 4});
+            }
             continue;
+        }
         bool bullet = shot.slot < 0 || shot.variant == -3 || shot.variant == -4;
         if (victim < 0)
-            damageObject(s, hit.entry, shot.variant == -5 ? 800 : bullet ? 20 : shot.damage, p);
-        bursts.push_back({p, bullet ? 35.f : 150.f});
+            damageObject(s, hit.entry, bullet ? 20 : shot.damage, p);
+        if (shot.slot == Rain) {
+            shot.age = shot.duration;
+            continue; // The impact and the second press both resolve in detonate.
+        }
+        if (shot.slot < 0) {
+            spawnParticle(s, p, 60, 2);
+            static constexpr int samples[]{6, -1, 24, 16, -1, -1, 6, 6, 6};
+            int sample = samples[victim < 0 ? hit.surface : 0];
+            if (sample >= 0)
+                sounds.push_back({sample, sample == 6 ? 2800 : 1400, p});
+        } else
+            bursts.push_back({p, bullet ? 35.f : 150.f});
         if (!bullet)
             sounds.push_back({21, 1800, p});
         shot.age = shot.duration;

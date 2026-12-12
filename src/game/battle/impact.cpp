@@ -24,6 +24,12 @@ void separate(const Scene& scene, Driver& car, vec3 motion) {
         else
             motion *= hit.fraction;
     }
+    // Recheck after lifting over a bank. Its crest can meet a wall at
+    // the same point. Leave room for rounding on the next contact.
+    auto pivot = car.position + vec3(0, 80, 0);
+    auto barrier = trace(scene, pivot, pivot + motion, Trace::Barrier);
+    if (barrier.found)
+        motion = motion * barrier.fraction + barrier.normal * 8.f;
     car.position += motion;
 }
 int impactDamage(const DriveSettings& source, const DriveSettings& target, int travel) {

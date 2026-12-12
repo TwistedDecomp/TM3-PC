@@ -67,6 +67,8 @@ void loadCar(CarModel& s, const Bytes& bytes, const std::string& name) {
             "Invalid CAR drive settings");
     upload(s, f, f.u32(16));
     size_t list = high + f.u32(high), parts = list + 36;
+    for (size_t i = 0; i < s.mounts.size(); ++i)
+        s.mounts[i] = f.point(list + 12 + i * 8);
     size_t np = f.u32(list), nf = f.u32(list + 4), nv = f.u32(list + 8);
     size_t faces = parts + np * 24, points = faces + nf * 20;
     require(points + nv * 8 <= medium && medium <= bytes.size(), "Invalid CAR model");

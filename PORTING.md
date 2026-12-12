@@ -21,13 +21,13 @@ After setting `TM3_DATA`, run `./build/tm3` for the default Warthog match. The f
 
 Use `./build/tm3_replay --render` to sample OpenGL frames during play, pickups, respawns, both outcomes and restarts. This requires a graphics context. The default CTest replay runs without a window.
 
-The first Linux release build from a clean source tree passed all three CTest checks with US Rev 1 data. Both control paths won after 134 simulated seconds with two pickups and two respawns, and lost after 95 seconds when idle. These timings describe the current replay. They can change as simulation accuracy improves. Offscreen OpenGL checks covered all 16 cars in Hollywood and all 11 world files in solo mode. Audio checks used SDL’s dummy device.
+The Linux release build passed all three CTest checks with US Rev 1 data. The pilot brakes in tight turns and releases the selected attack button between shots. Timings vary as simulation accuracy improves. Offscreen OpenGL checks covered all 16 cars in Hollywood and all 11 world files in solo mode. Audio checks used SDL’s dummy device.
 
 ## Physics notes
 
 The simulation runs at 60 Hz. The jump uses one 30 Hz impulse along the car's up axis. J and D-pad down provide direct access while the original command sequence is pending. Terrain collision uses the material index stored in each face and the corresponding surface kind. A reduced chassis model combines four wheel springs and sweeps the body corners. The original simulates eight contact points and 28 spring pairs. Rollover, precise slip and suspension coupling still differ.
 
-The media check drives Warthog for ten seconds from every Hollywood spawn with steering and a jump request. Synthetic tests cover spring settling, takeoff, landing, partial contact, ice, fatal surfaces, ramp exits, a glancing wall impact and a ram against a steep bank. Vehicle separation now checks terrain before pushing a chassis past the reach of its wheel probes.
+The media check drives Warthog for ten seconds from every Hollywood spawn with steering and a jump request. Synthetic tests cover spring settling, takeoff, landing, partial contact, ice, fatal surfaces, ramp exits, a glancing wall impact and a ram against a steep bank. Vehicle separation checks terrain and the wall at the crest before pushing a chassis past the reach of its wheel probes.
 
 ## Vehicle state and inventory
 
@@ -45,7 +45,7 @@ The media test checks that both drivers approach Warthog and cause damage. Unit 
 
 ## Combat
 
-Machine guns alternate sides. The selected slot uses a shared cooldown. Direct hits use swept segments against terrain and oriented vehicle bounds. Computer drivers select attacks from the per-car and world probability tables. Rendering reads the textured projectile mesh and burst sequences from TER data. The mixer plays VAB effects with approximate distance attenuation.
+See [WEAPONS.md](WEAPONS.md) for the comparison of individual attacks. Machine guns alternate between the left and right CAR mounts. Rain launches from the center mount and leaves six ground fires after splitting. The selected slot uses a shared cooldown. Direct hits use swept segments against terrain and oriented vehicle bounds. Computer drivers select attacks from the per-car and world probability tables. Rendering reads the textured projectile mesh and burst sequences from TER data. The mixer plays VAB effects with approximate distance attenuation.
 
 Warthog fires a triple volley with age-dependent damage. All 16 specials activate. The port handles sustained attacks, shock waves, the vortex, fire, freezing and special regeneration. A second press detonates Remote, splits Rain into six projectiles or triggers Sweet Tooth’s blast. Private VAB banks in the CAR files supply special sounds. The media check activates each car’s special. The full combat replay covers the default Warthog lineup.
 

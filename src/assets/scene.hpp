@@ -75,6 +75,7 @@ struct CarModel {
     int specialLimit = 5, regenSeconds = 60;
     std::vector<uint16_t> vram;
     Mesh car;
+    std::array<vec3, 3> mounts{};
     vec3 extent{}, radarColor{};
     std::vector<Part> parts, damagedParts;
     DriveSettings vehicle;
@@ -86,6 +87,8 @@ struct Scene {
     Mesh terrain, sky, pickupModels, missile;
     std::array<std::vector<Sprite>, 6> effects;
     std::array<MeshRange, 17> pickupRanges{};
+    std::array<Sprite, 8> effectSprites{};
+    std::array<glm::vec2, 8> effectSizes{};
     Sprite hudPanel{}, hudRight{}, hudRadar{}, hudDigits{}, hudSmall{};
     std::vector<PickupSpawn> pickupSpawns;
     // 64x64 cells of 4x4 packed light samples.

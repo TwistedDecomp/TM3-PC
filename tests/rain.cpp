@@ -1,0 +1,108 @@
+#include "game/battle/match.hpp"
+#include "test.hpp"
+#include <cmath>
+using namespace tm3;
+void testRain() {
+    Scene s;
+    auto& model = s.models.front();
+    model.extent = {60, 120, 110};
+    model.mounts = {{{-40, 80, -55}, {40, 80, -55}, {0, 75, -140}}};
+    s.collision.push_back(
+        {{0, 1, 0},
+         {{{-20000, 0, 20000}, {20000, 0, 20000}, {20000, 0, -20000}, {-20000, 0, -20000}}},
+         4});
+    s.spawns.push_back({{0, 0, 0}, {0, 0, -1}});
+    s.effects[2].resize(10);
+    s.effects[0].resize(14);
+    Combat combat;
+    std::array<Driver, 2> drivers;
+    auto& car = drivers[0];
+    auto& other = drivers[1];
+    other.position = {800, 0, -1600};
+    auto prepare = [&] {
+        combat = {};
+        car = Driver{};
+        car.inventory.selected = Rain;
+        car.inventory.ammo[Rain] = 2;
+    };
+    auto step = [&](bool fire) {
+        combat.beginFrame();
+        Controls input;
+        input.secondary = fire;
+        combat.fire(s, drivers, 0, input);
+        combat.update(s, drivers);
+    };
+
+    prepare();
+    step(true);
+    expect(car.velocity.z > 0 && combat.sounds.front().pitch == 880, "Rain launch and recoil");
+    step(true);
+    expect(combat.shots[0].position == vec3(0, 147, -326), "Rain mount and first console step");
+    for (int i = 2; i < 20; i++)
+        step(true);
+    auto shot = combat.shots.front();
+    expect(shot.position == vec3(0, 458, -2086) && std::abs(shot.velocity.y - 404) < 2 &&
+               shot.target == -1 && combat.particles.size() == 10,
+           "Rain climbs and levels without homing");
+    expect(car.inventory.cooldown == 60 && car.inventory.ammo[Rain] == 2, "Rain held until detonation");
+    step(false);
+    step(true);
+    expect(combat.shots.size() == 6 && car.inventory.ammo[Rain] == 1 && car.inventory.cooldown == 60,
+           "Rain fan consumes one round");
+    for (auto& drop : combat.shots)
+        expect(drop.velocity.y > 1500 && drop.damage == 0 && !drop.detonable(), "Rain falling effects");
+    expect(combat.shots[0].velocity.z < combat.shots[3].velocity.z, "Rain fan orientation");
+    auto start = combat.shots[0].velocity;
+    other.position = combat.shots[0].position;
+    step(false);
+    step(false);
+    expect(combat.shots.size() == 6 && combat.shots[0].velocity.y == start.y - 222 &&
+               other.vitals.health == other.vitals.maximum,
+           "Rain falls through vehicles");
+    for (int i = 0; i < 60; i++)
+        step(false);
+    expect(combat.fires.size() == 6 && combat.shots.empty(), "Rain creates six ground fires");
+    Match match(s);
+    auto& player = match.drivers[0];
+    auto patch = combat.fires[0];
+    patch.age = 0;
+    match.combat.fires.push_back(patch);
+    player.position = patch.position;
+    match.step(s, {});
+    expect(player.burning == 240, "ground fire ignites on contact");
+    player.position = {0, 0, 0};
+    match.step(s, {});
+    match.step(s, {});
+    expect(player.vitals.health == player.vitals.maximum - 5, "burn damage per console tick");
+    Controls turbo;
+    turbo.turbo = true;
+    match.step(s, turbo);
+    expect(!player.burning, "turbo extinguishes fire");
+    match.restart(s);
+    expect(match.combat.fires.empty(), "restart clears fire");
+    for (int i = 0; i < 480; i++)
+        step(false);
+    expect(combat.fires.empty(), "ground fire lifetime");
+
+    prepare();
+    other.position = {0, 70, -400};
+    for (int i = 0; i < 5; i++)
+        step(i == 0);
+    expect(other.vitals.health == other.vitals.maximum - 200 && combat.shots.size() == 6,
+           "Rain direct impact and split");
+
+    prepare();
+    other.position = {1000, 0, -400};
+    for (int i = 0; i < 121; i++)
+        step(i == 0);
+    expect(combat.active(0, Rain), "Rain lifetime includes final tick");
+    step(false);
+    expect(!combat.active(0, Rain) && combat.shots.size() == 6 && car.inventory.ammo[Rain] == 1,
+           "Rain splits on expiry");
+    prepare();
+    Controls rear;
+    rear.secondary = rear.lookBack = true;
+    combat.fire(s, drivers, 0, rear);
+    expect(car.velocity == vec3{} && combat.shots[0].velocity.z > 0 && combat.shots[0].velocity.y > 0,
+           "rear Rain retains lift and skips recoil");
+}

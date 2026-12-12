@@ -1,4 +1,5 @@
 #include "render/effects.hpp"
+#include "game/battle/flight.hpp"
 #include "render/specials.hpp"
 #include <algorithm>
 #include <cmath>
@@ -31,12 +32,21 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera
             continue;
         }
         auto direction = unit(shot.velocity, vec3(0, 0, -1));
-        auto side = unit(glm::cross(direction, camera.forward), right);
-        float length = shot.slot == -1 ? 56 : 128;
-        auto tail = shot.position - direction * length;
-        quad(mesh, tail, direction * length, side * (shot.slot == -1 ? 3.f : 9.f), shot.color);
-        if (shot.slot < 0)
+        auto side = unit(glm::cross(direction, camera.eye - shot.position), right);
+        if (shot.slot < 0) {
+            // drawProjectedLine spans one console frame and fades red to yellow.
+            auto step = flightStep(shot.velocity);
+            float width = std::max(1.f, glm::distance(camera.eye, shot.position) / 430);
+            for (auto corner : {0, 1, 2, 1, 3, 2}) {
+                bool head = corner & 1;
+                auto at = shot.position - (head ? 0.f : 2.f) * step;
+                mesh.push_back(
+                    {at + side * (corner < 2 ? -width : width), {}, {1, head ? 1.f : 0.f, 0}, ~0u});
+            }
             continue;
+        }
+        if (shot.slot != Rain)
+            quad(mesh, shot.position - direction * 128.f, direction * 128.f, side * 9.f, shot.color);
         auto x = unit(glm::cross(direction, vec3(0, 1, 0)), right);
         auto rotation = glm::mat3(x, glm::cross(x, direction), -direction);
         for (auto vertex : s.missile) {
@@ -56,12 +66,45 @@ size_t buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera
     }
     size_t opaque = mesh.size();
     drawSpecials(mesh, s, match, camera);
-    for (auto& d : match.drivers)
-        if (d.vitals.alive() && d.burning && !s.effects[0].empty()) {
-            auto& seq = s.effects[0];
-            auto frame = seq[combat.tick / 3 % seq.size()];
-            quad(mesh, d.position + d.up * 100.f, right * 90.f, up * 110.f, vec3(.8f, .6f, .6f), frame);
+    for (auto& driver : match.drivers) {
+        if (!driver.vitals.alive() || driver.gunDelay < 7)
+            continue;
+        auto last = driver.rightSide ? Mount::Left : Mount::Right;
+        auto muzzle = mountPosition(s.models[driver.model], driver, last);
+        auto half = s.effectSizes[6] * .125f;
+        quad(mesh, muzzle, right * half.x, up * half.y, vec3(.5f), s.effectSprites[6]);
+    }
+    for (auto& part : combat.particles) {
+        auto& seq = s.effects[part.sequence];
+        if (seq.empty())
+            continue;
+        auto frame = seq[seq.size() * part.age / part.duration];
+        float size = part.size * .5f;
+        auto tint = vec3(part.sequence == 2 || part.sequence == 5 ? .5f : 1.f);
+        quad(mesh, part.position, right * size, up * size, tint, frame);
+    }
+    auto& flames = s.effects[3];
+    if (!flames.empty()) {
+        for (auto& shot : combat.shots) {
+            if (shot.variant != -5)
+                continue;
+            auto direction = unit(shot.velocity, vec3(0, -1, 0));
+            auto side = unit(glm::cross(direction, vec3(0, 1, 0)), right);
+            quad(mesh, shot.position, right * (s.effectSizes[0].x * .5f),
+                 up * (s.effectSizes[0].y * .5f), vec3(1), s.effectSprites[0]);
+            quad(mesh, shot.position - direction * 200.f, side * 70.f, -direction * 200.f, vec3(1),
+                 flames[shot.age / 4 % flames.size()]);
         }
+        auto flame = [&](vec3 at, float width, float height, unsigned age) {
+            quad(mesh, at + vec3(0, height * .5f, 0), right * (width * .5f), up * (height * .5f),
+                 vec3(.375f), flames[age / 4 % flames.size()]);
+        };
+        for (auto& fire : combat.fires)
+            flame(fire.position, fire.width, fire.width * 1.5f, fire.age);
+        for (auto& d : match.drivers)
+            if (d.vitals.alive() && d.burning)
+                flame(d.position + d.up * 64.f, 120, 120, combat.tick);
+    }
     for (auto& light : s.billboards) {
         float phase = (combat.tick * light.phaseStep % 8192) * .00076699f;
         auto x = right * std::cos(phase) + up * std::sin(phase);

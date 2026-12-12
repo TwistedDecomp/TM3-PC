@@ -12,7 +12,7 @@ namespace {
 void checkSound(const Bytes& bank, EngineSound settings) {
     EngineMixer mixer;
     mixer.select(bank, settings);
-    for (int sample : {4, 7, 8, 11, 13, 15, 21})
+    for (int sample : {0, 4, 6, 7, 8, 10, 11, 13, 15, 16, 21, 24})
         mixer.trigger(bank, sample, 1200, .25f);
     // Run beyond the end of every engine loop at the lowest idle pitch.
     std::array<float, 1024> samples;
@@ -119,6 +119,9 @@ void checkHollywood(Scene& s) {
     Match match(s);
     if (s.navigation.nodes.size() != 72 || match.opponents() != 2)
         throw std::runtime_error("Incomplete Hollywood roster or graph");
+    if (s.models[0].mounts[2] != vec3(4, 75, -140) || s.effects[3].empty() || !s.effectSizes[0].x ||
+        !s.effectSizes[6].x)
+        throw std::runtime_error("Missing Hollywood shot assets");
     checkScenery(s, match);
     std::array<bool, 3> arrived{};
     bool tookDamage = false;

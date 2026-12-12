@@ -74,6 +74,11 @@ void testMatch() {
     expect(resolveImpact(bank, low, high, false) && high.position.x > 64 &&
                high.position.x - high.position.y <= 40.01f,
            "ram stays on bank");
+    bank.collision.push_back(
+        {{-1, 0, 0}, {{{80, 80, -500}, {80, 80, 500}, {80, 500, 500}, {80, 500, -500}}}, 4});
+    low = high = Driver{};
+    high.position = {5, 5, 0};
+    expect(resolveImpact(bank, low, high, false) && high.position.x < 80, "ram stops before crest wall");
     Match m(s);
     auto& a = m.drivers[0];
     auto& b = m.drivers[1];

@@ -33,6 +33,13 @@ struct Pilot {
         u.lookBack = align < -.7f;
         u.secondary = !collecting && std::abs(align) > .85f && gap < 4000 &&
                       (!u.lookBack || p.inventory.selected != Napalm);
+        if (match.combat.active(0, p.inventory.selected)) {
+            u.secondary = false;
+            for (const auto& shot : match.combat.shots)
+                if (!shot.owner && shot.detonable() && shot.age >= 12)
+                    u.secondary = true;
+        } else if (p.inventory.cooldown > 1 || p.triggerHeld)
+            u.secondary = false;
         u.steer = std::abs(side) > 35 ? (side > 0 ? 16 : -16) : 0;
         if (backing > 0) {
             u.reverse = 15;
@@ -47,7 +54,9 @@ struct Pilot {
                 backing = 60;
                 slow = 0;
             }
-            u.throttle = 15;
+            // Ease off in a tight turn to avoid orbiting a slower opponent.
+            u.brake = align < .5f && p.speed > 800;
+            u.throttle = u.brake ? 0 : 15;
             u.turbo = !collecting && gap > 2000 && align > .9f;
         }
         return u;
@@ -58,6 +67,7 @@ Controls read(Pad& pad, SDL_Joystick* stick, Controls u) {
         SDL_SetJoystickVirtualAxis(stick, SDL_GAMEPAD_AXIS_LEFTX, u.steer * 2047);
         SDL_SetJoystickVirtualAxis(stick, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, u.throttle ? 32767 : -32768);
         SDL_SetJoystickVirtualAxis(stick, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, u.reverse ? 32767 : -32768);
+        SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_WEST, u.brake);
         SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_LEFT_STICK, u.turbo);
         SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_RIGHT_STICK, u.lookBack);
         SDL_SetJoystickVirtualButton(stick, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, u.primary);
@@ -71,6 +81,7 @@ Controls read(Pad& pad, SDL_Joystick* stick, Controls u) {
     keys[SDL_SCANCODE_D] = u.steer > 0;
     keys[SDL_SCANCODE_W] = u.throttle;
     keys[SDL_SCANCODE_S] = u.reverse;
+    keys[SDL_SCANCODE_SPACE] = u.brake;
     keys[SDL_SCANCODE_B] = u.lookBack;
     keys[SDL_SCANCODE_LSHIFT] = u.turbo;
     keys[SDL_SCANCODE_LCTRL] = u.primary;
@@ -98,8 +109,8 @@ void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer) {
             auto actual = read(pad, stick, input);
             expect(actual.steer == input.steer && actual.throttle == input.throttle &&
                        actual.reverse == input.reverse && actual.lookBack == input.lookBack &&
-                       actual.turbo == input.turbo && actual.primary == input.primary &&
-                       actual.secondary == input.secondary,
+                       actual.brake == input.brake && actual.turbo == input.turbo &&
+                       actual.primary == input.primary && actual.secondary == input.secondary,
                    "input mismatch");
             match.step(scene, actual);
             for (const auto& car : match.drivers)

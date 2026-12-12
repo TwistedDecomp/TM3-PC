@@ -22,12 +22,16 @@ void Combat::detonate(Scene& s, std::span<Driver> drivers) {
         }
         vec3 p = shot.position;
         if (shot.slot == Rain) {
-            // spawnProjectileFan projects one eighth of the original
-            // velocity into each of six equally spaced moving effects.
+            spawnParticle(s, p, 512, 0);
+            sounds.push_back({0, 1000, p});
+            // spawnProjectileFan uses the forward projection and a truncated
+            // angle step of 682 in a 4096-unit turn. PSX +Z maps to PC -Z.
+            auto forward = glm::normalize(shot.velocity);
+            auto base = glm::round(forward * std::trunc(glm::dot(shot.velocity, forward) / 8));
             for (int i = 1; i <= 6; i++) {
-                float a = i * std::numbers::pi_v<float> / 3;
-                vec3 v = shot.velocity / 8.f + vec3(std::cos(a) * 768, 1536, std::sin(a) * 768);
-                fan.push_back({p, v, {.8f, .7f, .35f}, shot.owner, -1, Rain, 0, 150, 200, 0, 800, -5});
+                float a = (i * (4096 / 6)) * (2 * std::numbers::pi_v<float> / 4096);
+                vec3 v = base + glm::round(vec3(std::cos(a) * 768, 1536, -std::sin(a) * 768));
+                fan.push_back({p, v, {1, 1, 1}, shot.owner, -1, Rain, 0, 240, 0, 0, 0, -5});
             }
         } else {
             specials.push_back({Effect::Blast, shot.owner, p, 40});

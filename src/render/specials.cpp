@@ -60,8 +60,8 @@ void drawSpecials(Mesh& mesh, const Scene& s, const Match& match, const Camera& 
         if (shot.variant == -4 || shot.variant == 16) {
             auto side = glm::normalize(glm::cross(shot.velocity, up));
             circle(mesh, shot.position, 80.f + shot.age * 2.f, side, up, 5, shot.color);
-        } else if (shot.variant == -3 || shot.variant == -5) {
-            float radius = shot.variant == -3 ? 40.f : 20.f;
+        } else if (shot.variant == -3) {
+            float radius = 40.f;
             circle(mesh, shot.position, radius, right, vertical, radius * .6f, shot.color);
         }
     }

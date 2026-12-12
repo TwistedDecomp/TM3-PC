@@ -29,6 +29,16 @@ struct Burst {
     int age = 0;
     int sequence = 0;
 };
+struct FirePatch {
+    vec3 position;
+    int age = 0;
+    int duration = 480;
+    int width = 128;
+};
+struct Particle {
+    vec3 position, step;
+    int size, sequence, duration, age = 0;
+};
 struct SoundEvent {
     int sample, pitch;
     vec3 position;
@@ -42,6 +52,11 @@ struct Combat {
     unsigned tick = 0;
     std::vector<Burst> bursts;
     std::vector<SoundEvent> sounds;
+    std::vector<FirePatch> fires;
+    std::vector<Particle> particles;
+    void spawnParticle(const Scene&, vec3 position, int size, int sequence, vec3 velocity = {0, 256, 0});
+    void updateFire(const Scene&, std::span<Driver>);
+    void updateDrop(Scene&, Shot&);
     void beginFrame();
     void fire(const Scene&, std::span<Driver>, size_t, Controls);
     bool active(int owner, int slot) const;
