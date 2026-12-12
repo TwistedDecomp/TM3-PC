@@ -30,7 +30,11 @@ Slot 14 is a dummy entry in the reference. Slot 15 dispatches to the current veh
 
 ### Projectile flight
 
-`tests/standard.cpp` checks the first steering correction on a stationary target 1600 units to the right and 3000 ahead. Fire, Homing and Speed acquire lateral velocities of 448, 936 and 148. Power stays straight. Homing stops correcting when the target dies. Napalm and Mortar rotate one tick before velocity changes. The PC still derives the lateral axis from the projectile heading. Spread angles use the PC random stream.
+`tests/standard.cpp` checks the first steering correction on a stationary target 1600 units to the right and 3000 ahead. Fire, Homing and Speed acquire lateral velocities of 448, 936 and 148. Power stays straight. Homing stops correcting when the target dies. Napalm, Mortar and Roadkill project target displacement onto the horizontal components of the previous right column. The turn is limited in either direction. The forward column changes one tick before the velocity.
+
+A local MIPS comparison ran the US Rev 1 weapon table initializer, projectile initialization and flight routines from the disc executable. The comparison used a stationary launcher, the same starting position and aim columns, seed 1 and a moving target that disappears on tick 33. Each of 18 variants ran level, banked forward and banked rearward. Position, velocity and all nine rotation components agreed at launch and on each of the next 39 ticks, for 2,160 matching states. `tests/flight.cpp` retains one synthetic checkpoint per variant and checks the target pivot on a bank.
+
+The harness emulated the required GTE operations, supplied target positions and disabled terrain, vehicle impacts, recoil and sound. It compared guidance in open space. The normal PC game uses separate random streams, so the timing of spread draws in a full match can differ. Sweet Tooth’s head, machine guns and map pickups use separate checks. The harness and executable stay outside the source distribution.
 
 ### Terrain contacts
 
@@ -46,7 +50,7 @@ The rendered center and the 80-unit contact sphere sit 64 units above the segmen
 
 ### Player targeting
 
-`vehicle_aim_target.c` measures range between vehicle centers. Alignment uses the direction from the shooter's transform origin to the other car's center. Height affects normalization. Only the horizontal axes enter the dot product. Rear fire reverses the aim axis. `tests/aim.cpp` covers pitch, body height, tied scores, rear fallback, invisibility, destroyed cars and the Freeze command. A rendered Hollywood check with Club Kid ahead and Thumper behind confirmed that the HUD and Homing shot selected the same car in each direction.
+`vehicle_aim_target.c` measures range between vehicle centers. Alignment uses the direction from the shooter's transform origin to the other car's center. The pivot adds the signed, shifted half-height vector to the integer body origin. Height affects normalization. Only the horizontal axes enter the dot product. Rear fire reverses the aim axis. `tests/aim.cpp` covers pitch, body height, tied scores, rear fallback, invisibility, destroyed cars and the Freeze command. A rendered Hollywood check with Club Kid ahead and Thumper behind confirmed that the HUD and Homing shot selected the same car in each direction.
 
 ### Moving launches
 
@@ -122,9 +126,9 @@ See the [control table](README.md#special-energy-commands) for inputs and costs.
 
 `projectile_init.c` and `rotation_columns.c` build three Q12 axes. The PC uses those columns for lateral steering, the model, projected shadows and both trail ribbons. `tests/projectile_render.cpp` checks a sloped turn, three transformed trail points and the two faces of each segment. The color increment is the integer channel value divided by the number of stored points. `tests/standard.cpp` checks that impact preserves the sampling phase through the 30-tick countdown.
 
-Hollywood inspection covered Power, Freeze, Warthog, Minion, Primeval, Roadkill and Spectre. Exact axis-aligned turns can still differ if the old side axis is parallel to the new direction. The PC supplies a perpendicular axis in that case.
+Hollywood inspection covered Power, Freeze, Warthog, Minion, Primeval, Roadkill and Spectre. Additional close views covered Flower Power’s spin, Ricochet’s roll, the tumbling models and the sparks left by all three arcing shots. Roadkill and Primeval’s tumbling projectiles skip the colored ribbon in `drawTumblingProjectileModel`. `tests/projectile_render.cpp` checks the order and signed shifts of both rotations. Exact axis-aligned turns can still differ if the old side axis is parallel to the new direction. The PC supplies a perpendicular axis in that case.
 
-`src/game/battle/particles.cpp` follows `burst_particle.c`, `scattered_effect_spawn.c`, `vehicle_explode.c` and `model_debris.c`. Sprite sets 1, 3 and 5 place the center half a sprite above the origin. The normal 12 fps request gives two console ticks per frame by integer division. Scattered sparks request 30 fps. Sweet Tooth’s trail uses the same sprite set at the slower rate. Napalm, Mortar and Roadkill scatter sparks using the TER width. Turbo extinguishes a burning car with a silent smoke puff.
+`src/game/battle/particles.cpp` follows `burst_particle.c`, `scattered_effect_spawn.c`, `vehicle_explode.c` and `model_debris.c`. Sprite sets 1, 3 and 5 place the center half a sprite above the origin. The normal 12 fps request gives two console ticks per frame by integer division. Scattered sparks request 30 fps. Sweet Tooth’s trail uses the same sprite set at the slower rate. Napalm, Mortar and Roadkill scatter sparks using the TER width, including one per tick for the 30 ticks after impact. `tests/flight.cpp` isolates this countdown from ground fires and checks the last spark and cleanup. Turbo extinguishes a burning car with a silent smoke puff.
 
 Unit tests check the two trail rates, vertical offsets, impact sounds, wreck and debris bursts, smoke cleanup and extinguishing. Hollywood frame inspection covered Sweet Tooth, Rain, Napalm and a vehicle breakup. Particle random draws are independent of the driver simulation. Additive blending, sound mixing and random pitch still need comparison against console output.
 
@@ -158,7 +162,7 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Axel | Textured shock ring follows the launch orientation and inherits forward motion in integer steps. Growth, single hit, lift and owner immunity tested | Ground alignment and clipping |
 | Club Kid | Ground placement, rotating TER model, pull, pitch ramp and final shock wave | Suspended cars, impulse distribution and sound balance |
 | Firestarter | 32 flame emissions, forward speed, ignition and growing paired sprites | Contact bounds and timing on slopes |
-| Flower Power | Spinning flower and 340 damage tested | Tracking against moving targets |
+| Flower Power | Spinning flower, 340 damage and moving target guidance tested | Compare turns near impact |
 | Mr. Grimm | Unguided skull and 1000 damage tested | Console burst scale |
 | Hammerhead | Forward and reverse Q12 launch, sloped closing travel, physical contact and once per target tested | Compare launch distance and suspension travel |
 | Minion | Raised Freeze and three missiles. Sloped and rear launch positions tested | Spread and tracking |
@@ -169,7 +173,7 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Thumper | 15 expanding waves, three textures, repeated contact and push | Console blending and clipping |
 | Warthog | Three mounts with red, white and blue trails. Volley and age damage tested | Spread and individual steering |
 | Darkside | Freeze plus forward stream. Center mount and combined status tested | Spacing on slopes |
-| Primeval | Three projectiles from unmodified mounts | Separation and target tracking |
+| Primeval | Three unmodified mounts, tumbling and rear tracking tested | Compare volley separation during turns |
 
 ### Ramming and contact specials
 
@@ -239,6 +243,6 @@ Side views in Hollywood showed Power pushing a car forward after 800 damage and 
 
 ## Running checks
 
-Use the [build and data instructions](README.md). Run `ctest --test-dir build --output-on-failure` with `TM3_DATA` set for synthetic tests, media checks and full Hollywood rounds. Run `./build/tm3_replay --render` to check sampled frames through victory, defeat and restart. The replay covers the default roster with unmodified inventories.
+Use the [build and data instructions](README.md). Run `ctest --test-dir build --output-on-failure` with `TM3_DATA` set for synthetic tests, media checks and full Hollywood rounds. Run `./build/tm3_replay --render` to check sampled frames through victory, defeat and restart. The replay covers attacking, coasting and idle play with the default roster and unmodified inventories.
 
 `./build/tm3_arsenal --render` samples frames in 27 more complete Hollywood matches. The player uses only machine guns in the first match. The next ten start Warthog with one of the standard items selected and at least one round. The last 16 use each vehicle’s normal special inventory. The test checks activation, ammo use, finite motion, arena bounds and match completion within six simulated minutes. If the test driver remains within 600 units of one position for ten seconds while pursuing a distant opponent, it backs out and turns. The test accepts wins and losses. Radar, Eye, Spaceship and Lightning are outside this test.

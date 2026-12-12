@@ -66,7 +66,8 @@ void Combat::advanceRicochet(Scene& s, Shot& shot, std::span<Driver> cars) {
     shot.position = worldVector(end);
     shot.contactCenter = worldVector((start + end) / 2) + vec3(0, 64, 0);
     int spin = (std::max(0, speed - 1024) / 1024) * 64 + 32;
-    shot.ricochetAngle = (shot.ricochetAngle + spin) & 4095;
+    shot.frame.rotateX(spin);
+    shot.frame.orthonormalize();
 
     if (outsideMap(s, shot.contactCenter)) {
         impact(s, shot, nullptr, {});

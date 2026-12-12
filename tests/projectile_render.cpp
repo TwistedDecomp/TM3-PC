@@ -88,6 +88,30 @@ void testProjectileRender() {
     ranges = buildEffects(mesh, s, match, camera);
     expect(ranges.shadowEnd == ranges.opaqueEnd, "Power has no projected shadow");
 
+    // An oblique basis distinguishes left multiplication from local spin.
+    // Use the model's negative Z axis to read out the rotated forward column.
+    s.effectModels[3].push_back({{0, 0, -4096}, {}, {}, 0});
+    s.effectModels[6] = s.effectModels[3];
+    shot = {};
+    shot.slot = Special;
+    shot.age = 3;
+    shot.frame.right = {0, 0, -4096};
+    shot.frame.forward = {4096, 0, 0};
+    shot.trail.count = 8;
+    for (int variant : {17, 22, 21}) {
+        shot.variant = variant;
+        mesh.clear();
+        drawProjectile(mesh, s, shot);
+        expect(mesh.front().position == (variant == 21 ? vec3(4017, 0, 799) : vec3(4017, 306, 739)) &&
+                   shot.frame.forward == glm::ivec3(4096, 0, 0),
+               "render spin uses integer Y then X rotation without changing guidance");
+        if (variant != 21) {
+            combat.fading = {shot};
+            buildEffects(mesh, s, match, camera);
+            expect(mesh.size() == 1, "tumbling models hide both live and fading ribbons");
+        }
+    }
+
     s.effectSprites[7].push_back({{0, 0}, {32, 32}, 27});
     combat.beams.push_back({{0, 0, 0}, {0, 0, -1995}, {}, {-256, 0, 0}, {256, 0, 0}, 0, 1});
     mesh.clear();

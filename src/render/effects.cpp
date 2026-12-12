@@ -67,10 +67,11 @@ EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const 
         drawProjectileShadow(mesh, s, shot);
     size_t shadowEnd = mesh.size();
     drawSpecials(mesh, s, match, camera);
-    for (auto& shot : combat.shots)
-        drawTrail(mesh, shot.trail);
-    for (auto& shot : combat.fading)
-        drawTrail(mesh, shot.trail);
+    // drawTumblingProjectileModel never draws the sampled ribbon.
+    for (auto* group : {&combat.shots, &combat.fading})
+        for (const auto& shot : *group)
+            if (!shot.tumbling())
+                drawTrail(mesh, shot.trail);
     for (auto& driver : match.drivers) {
         if (s.effectSprites[6].empty() || !driver.vitals.alive() || driver.gunDelay < 7)
             continue;

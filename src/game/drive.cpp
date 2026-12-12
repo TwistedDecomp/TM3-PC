@@ -116,10 +116,12 @@ vec3 Driver::aimAxis(bool rear) const {
 }
 
 vec3 Driver::pivot(const Scene& s) const {
-    float height = std::floor(s.models[model].collisionBox().size().y * .5f);
-    if (response.active && !drillPose)
-        return bodyOrigin() + bodyBasis()[1] * height;
-    return position + up * height;
+    // vehicle_wheel_update.c adds the shifted half-height vector to the
+    // integer body origin. A drill capture already supplies the center.
+    int half = int(s.models[model].collisionBox().size().y) / 2;
+    if (drillPose)
+        return glm::round(position + up * float(half));
+    return worldVector(VehicleFrame(*this).world({0, -half, 0}));
 }
 int Driver::collisionRadius(const Scene& s) const {
     // vehicle_contact_setup.c halves the model diagonal before taking
@@ -134,7 +136,7 @@ int Driver::collisionRadius(const Scene& s) const {
 bool Driver::touches(const Scene& s, vec3 point, float radius) const {
     // collision_grid.c dispatches only strict sphere overlaps. Projectile
     // contacts requiring a second test use the model faces separately.
-    auto delta = glm::round(pivot(s)) - glm::round(point);
+    auto delta = pivot(s) - glm::round(point);
     float sum = collisionRadius(s) + radius;
     return glm::dot(delta, delta) < sum * sum;
 }

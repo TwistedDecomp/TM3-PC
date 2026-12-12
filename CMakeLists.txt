@@ -86,6 +86,7 @@ if(BUILD_TESTING)
     tests/audio.cpp
     tests/aim.cpp
     tests/launcher.cpp
+    tests/flight.cpp
     tests/map_trace.cpp
     tests/response.cpp
     tests/navigation.cpp

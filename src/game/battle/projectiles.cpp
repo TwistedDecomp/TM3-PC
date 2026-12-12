@@ -1,6 +1,7 @@
 #include "game/battle/projectiles.hpp"
 #include "game/battle/combat.hpp"
 #include "game/battle/fixed.hpp"
+#include "game/battle/vehicle_frame.hpp"
 #include <algorithm>
 #include <limits>
 #include <stdexcept>
@@ -37,13 +38,16 @@ const Projectile& projectile(int variant) {
 }
 
 void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant, int target, bool rear,
-            Mount mount, float height) {
+            Mount mount, int height) {
     auto& car = scene.models[d.model];
-    auto start = mountPosition(car, d, mount) + d.bodyBasis()[1] * height;
-    auto forward = d.aimAxis(rear);
+    VehicleFrame aim(d);
+    // fireQuadVolleySpecial rotates and shifts the raised Freeze offset
+    // independently of the center mount, even for a rear volley.
+    auto mountLocal = consoleVector(car.mounts[size_t(mount)]);
+    auto start = worldVector(aim.world(mountLocal) + aim.rotate({0, -height, 0}));
+    auto forward = rear ? -aim.forward : aim.forward;
     auto& def = projectile(variant);
-    auto offset = scaleQ12(consoleVector(d.bodyBasis()[1] * 4096.f), def.rise);
-    auto direction = normalizeQ12(consoleVector(forward * 4096.f) + offset);
+    auto direction = normalizeQ12(forward + aim.rotate({0, -def.rise, 0}));
     auto axis = worldVector(direction) / 4096.f;
     auto tint = def.tint / 255.f;
     if (variant == 14 && mount != Mount::Center)
@@ -58,8 +62,6 @@ void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant
     auto& shot =
         combat.shots.emplace_back(Shot{start, velocity, tint, int(d.model), target, slot, 0, duration,
                                        def.damage, def.turn, float(def.impulse), variant});
-    if (variant == 7 || variant == 16)
-        shot.position = worldVector(consoleVector(start));
     shot.speed = speed;
     shot.frame.face(direction);
     shot.contactCenter = shot.position;

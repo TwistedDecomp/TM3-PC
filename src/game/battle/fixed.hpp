@@ -31,6 +31,8 @@ struct RotationQ12 {
     glm::mat3 worldBasis() const {
         return glm::mat3(worldVector(right), -worldVector(down), -worldVector(forward)) / 4096.f;
     }
+    void rotateX(int angle);
+    void rotateY(int angle);
     void orthonormalize();
     void turnAbout(glm::ivec3 axis, int angle);
 };

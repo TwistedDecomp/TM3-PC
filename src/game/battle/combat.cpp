@@ -17,11 +17,6 @@ void Combat::beginFrame() {
             return false;
         });
     }
-    std::erase_if(fading, [](Shot& shot) {
-        if (!(++shot.age & 1))
-            shot.trail.sample(shot.position, shot.frame);
-        return shot.age >= shot.duration;
-    });
     std::erase_if(particles, [](Particle& part) {
         part.position += part.step;
         return ++part.age >= part.duration;
@@ -160,6 +155,16 @@ void Combat::damageObject(Scene& scene, int entry, int damage, vec3 point) {
 }
 
 void Combat::update(Scene& s, std::span<Driver> drivers) {
+    // updateAnimatedLateralProjectile emits after tickCountdown too,
+    // including its final tick. Process only tails from earlier frames.
+    std::erase_if(fading, [&](Shot& shot) {
+        if (!(++shot.age & 1)) {
+            shot.trail.sample(shot.position, shot.frame);
+            if (shot.lateral())
+                scatterParticle(s, shot.position, int(s.effectSizes[0].x));
+        }
+        return shot.age >= shot.duration;
+    });
     updateFire(s, drivers);
     updateSpecials(*this, s, drivers);
     advanceArcs(*this, s, drivers);
@@ -200,7 +205,7 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
         bool fullStep = shot.age & 1;
         advanceProjectile(s, shot, drivers);
         // updateAnimatedLateralProjectile also scatters a spark on impact.
-        if (fullStep && (shot.variant == 4 || shot.variant == 8 || shot.variant == 17))
+        if (fullStep && shot.lateral())
             scatterParticle(s, shot.position, int(s.effectSizes[0].x));
     }
     detonate(s, drivers);

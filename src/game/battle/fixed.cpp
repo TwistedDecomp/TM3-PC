@@ -67,6 +67,26 @@ glm::ivec3 normalizeQ12(glm::ivec3 v) {
     return v;
 }
 
+// RotMatrixX/Y rotate pairs of rows in console axes. Each matrix
+// operation truncates its own products before the following rotation.
+void RotationQ12::rotateX(int angle) {
+    auto cs = cosSinQ12(angle);
+    for (auto* column : {&right, &down, &forward}) {
+        int y = column->y, z = column->z;
+        column->y = (y * cs.x - z * cs.y) >> 12;
+        column->z = (z * cs.x + y * cs.y) >> 12;
+    }
+}
+
+void RotationQ12::rotateY(int angle) {
+    auto cs = cosSinQ12(angle);
+    for (auto* column : {&right, &down, &forward}) {
+        int x = column->x, z = column->z;
+        column->x = (x * cs.x + z * cs.y) >> 12;
+        column->z = (z * cs.x - x * cs.y) >> 12;
+    }
+}
+
 void RotationQ12::orthonormalize() {
     auto cross = [](glm::ivec3 a, glm::ivec3 b) {
         return glm::ivec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) >> 12;

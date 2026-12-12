@@ -72,18 +72,18 @@ void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer, const RumbleP
         renderer->draw(scene, match, camera, 1280, 720);
         renderer->checkFrame(1280, 720);
     };
-    for (auto expected : {Outcome::Victory, Outcome::Defeat}) {
+    enum class Run { Attack, Coast, Idle };
+    for (auto run : {Run::Attack, Run::Coast, Run::Idle}) {
         Pilot pilot;
         int freezeStep = 0;
         bool frozeOpponent = false;
         int pickups = 0, damage = 0, seconds = 0, respawns = 0;
         for (int frame = 0; frame < 60 * 300 && match.outcome == Outcome::Playing; ++frame) {
-            auto input = expected == Outcome::Victory ? pilot.decide(match) : Controls{};
+            auto input = run == Run::Attack ? pilot.decide(match) : Controls{};
             auto& car = match.drivers.front();
-            if (expected == Outcome::Defeat) {
-                // Leave the spawn, then coast without firing through both respawns.
+            if (run == Run::Coast)
                 input.throttle = frame < 120 ? 15 : 0;
-            } else if (car.vitals.alive() && !car.frozen && match.target >= 0) {
+            if (run == Run::Attack && car.vitals.alive() && !car.frozen && match.target >= 0) {
                 auto delta = match.drivers[match.target].position - car.position;
                 auto gap = glm::length(delta);
                 bool aligned = glm::dot(car.forward(), delta) > .9f * gap;
@@ -126,16 +126,24 @@ void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer, const RumbleP
             seconds = frame / 60;
         }
         std::cout << (stick ? "gamepad " : "keyboard ")
+                  << (run == Run::Attack  ? "attack "
+                      : run == Run::Coast ? "coast "
+                                          : "idle ")
                   << (match.outcome == Outcome::Victory  ? "victory"
                       : match.outcome == Outcome::Defeat ? "defeat"
                                                          : "timeout")
                   << " after " << seconds << "s, " << damage << " damage, " << pickups << " pickups, "
                   << respawns << " respawns\n";
-        expect(match.outcome == expected && damage > 0, "round outcome");
-        if (expected == Outcome::Victory)
-            expect(pickups > 0 && frozeOpponent && match.opponents() == 0,
+        expect(match.outcome != Outcome::Playing && damage > 0, "round outcome");
+        if (run == Run::Attack)
+            expect(match.outcome == Outcome::Victory && pickups > 0 && frozeOpponent &&
+                       match.opponents() == 0,
                    "pickup, Freeze and elimination");
-        else
+        // A coasting player can survive both opponents through ram damage.
+        // Separately require the CPUs to defeat an idle player at spawn.
+        if (run == Run::Idle)
+            expect(match.outcome == Outcome::Defeat, "CPU elimination at spawn");
+        if (run != Run::Attack)
             expect(respawns == 2, "two reserve lives");
         SDL_Event event{};
         if (stick) {
@@ -157,7 +165,7 @@ void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer, const RumbleP
         if (capture) {
             expect(capture->high && capture->low && capture->ramp,
                    "both gamepad motors and a descending ramp");
-            if (expected == Outcome::Defeat)
+            if (match.outcome == Outcome::Defeat)
                 expect(capture->last == Motors{65535, 65535}, "destruction overrides combat feedback");
             pad.stopRumble();
             expect(capture->last == Motors{}, "restart stops both motors");
@@ -171,7 +179,7 @@ void replay(Scene& scene, SDL_Joystick* stick, Renderer* renderer, const RumbleP
                    match.drivers[0].vitals.reserves == 2 && match.combat.shots.empty() &&
                    match.combat.debris.empty() && match.messages.lines().empty(),
                "clean restart");
-        if (expected == Outcome::Defeat) {
+        if (run == Run::Idle) {
             Controls input;
             input.throttle = 15;
             auto origin = match.drivers.front().position;

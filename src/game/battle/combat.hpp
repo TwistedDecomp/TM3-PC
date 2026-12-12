@@ -27,10 +27,12 @@ struct Shot {
     ProjectileFrame frame{};
     Trail trail{};
     vec3 contactCenter{};
-    int ricochetAngle = 0, pendingVehicle = -1;
+    int pendingVehicle = -1;
     Hit pendingTerrain{};
     unsigned voice = 0;
     vec3 hitPosition{};
+    bool lateral() const { return variant == 4 || variant == 8 || variant == 17; }
+    bool tumbling() const { return variant == 17 || variant == 22; }
     bool pending() const { return pendingVehicle >= 0 || pendingTerrain.found; }
     vec3 triggerPosition() const;
     bool detonable() const { return slot == Remote || slot == Eye || variant == 7 || variant == 16; }

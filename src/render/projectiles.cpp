@@ -1,13 +1,8 @@
 #include "render/projectiles.hpp"
 #include "game/battle/fixed.hpp"
 #include <algorithm>
-#include <glm/gtc/matrix_transform.hpp>
-#include <numbers>
 
 namespace tm3 {
-namespace {
-constexpr vec3 up{0, 1, 0};
-} // namespace
 
 void drawProjectileShadow(Mesh& mesh, const Scene& scene, const Shot& shot) {
     bool rain = shot.variant == 7;
@@ -36,25 +31,25 @@ void drawProjectile(Mesh& mesh, const Scene& scene, const Shot& shot) {
     if (v == 3 || v == 4 || v == 16)
         return;
     auto p = shot.position;
-    auto basis = shot.frame.worldBasis();
+    auto frame = shot.frame;
     int model = shot.slot == Eye      ? 7
                 : shot.slot == Remote ? 5
                 : v == 5              ? 8
                 : v == 8              ? 4
-                : v == 17 || v == 22  ? 3
+                : shot.tumbling()     ? 3
                 : v == 18 || v == 23  ? 1
                 : v == 21             ? 6
                                       : 0;
-    constexpr float angle = 2 * std::numbers::pi_v<float> / 4096;
-    if (model == 3 || model == 6) {
-        auto rot = glm::rotate(glm::mat4(1), shot.age * 64 * angle, up);
-        if (model == 3)
-            rot = glm::rotate(rot, -shot.age * 128 * angle, vec3(1, 0, 0));
-        basis *= glm::mat3(rot);
-    } else if (model == 8) {
+    // Roadkill, Primeval and Flower Power spin a copy of the matrix.
+    // Ricochet carries its rotated frame forward between console ticks.
+    int age = shot.age / 2;
+    if (shot.tumbling() || model == 6) {
+        frame.rotateY(age * 128);
+        if (shot.tumbling())
+            frame.rotateX(-age * 256);
+    } else if (model == 8)
         p = shot.contactCenter;
-        basis *= glm::mat3(glm::rotate(glm::mat4(1), shot.ricochetAngle * angle, vec3(1, 0, 0)));
-    }
+    auto basis = frame.worldBasis();
     for (auto vertex : scene.effectModels[model]) {
         vertex.position = p + basis * vertex.position;
         mesh.push_back(vertex);

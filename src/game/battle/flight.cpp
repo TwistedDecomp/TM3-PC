@@ -85,7 +85,7 @@ void Combat::steer(const Scene& s, Shot& shot, std::span<Driver> cars) {
     if (tracking)
         delta = consoleVector(cars[shot.target].pivot(s)) - consoleVector(pos);
     auto forward = shot.frame.forward;
-    if (shot.variant == 4 || shot.variant == 8 || shot.variant == 17) {
+    if (shot.lateral()) {
         // Lateral tracking moves along the previous matrix column. The
         // corrected column controls velocity on the following console tick.
         v = worldVector(scaleQ12(forward, int(shot.speed)));

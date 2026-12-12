@@ -110,7 +110,7 @@ void testSpecials() {
         start("MINION", rear, {0, .8f, .6f});
         auto& freeze = combat.shots.at(0);
         auto center = combat.shots.at(1).position;
-        expect(glm::distance(freeze.position, center + owner.up * 200.f) < .001f &&
+        expect(freeze.position == center + vec3(0, 161, 121) &&
                    freeze.trail.points.front().top == freeze.position &&
                    combat.sounds.at(1).position == freeze.position &&
                    (freeze.frame.forward.z < 0) == rear,
