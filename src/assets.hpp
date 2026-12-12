@@ -1,0 +1,52 @@
+#pragma once
+#include "disc.hpp"
+#include <array>
+#include <glm/glm.hpp>
+
+namespace tm3 {
+using glm::vec3;
+inline constexpr std::array worlds{"HOLLYWD", "WASH",  "HANGAR18", "NPOLE",    "LONDON",  "TOKYO",
+                                   "EGYPT",   "BLIMP", "MENU",     "CKSHOUSE", "WAREHOUS"};
+inline constexpr std::array cars{"WARTHOG", "AUGER",  "AXEL",    "CLUBKID", "FIRE",     "FPOWER",
+                                 "GRIMM",   "HAMMER", "MINION",  "OUTLAW",  "PRIMEVAL", "RDKILL",
+                                 "SPECTRE", "SWEET",  "THUMPER", "DARKSIDE"};
+
+struct Vertex {
+    vec3 position;
+    glm::vec2 uv;
+    vec3 color;
+    // Low 16 bits = texture page, high 16 = CLUT. All ones for solid colors.
+    uint32_t texture;
+};
+using Mesh = std::vector<Vertex>;
+struct Face {
+    vec3 normal;
+    std::array<vec3, 4> vertices;
+    int count;
+};
+struct Spawn {
+    vec3 position, direction;
+};
+struct Part {
+    size_t first, count;
+    vec3 pivot;
+    int kind;
+};
+struct Scene {
+    std::vector<uint16_t> vram = std::vector<uint16_t>(1024 * 512);
+    Mesh terrain, sky, car;
+    // 64x64 cells of 4x4 packed light samples.
+    std::array<uint16_t, 256 * 64> lighting{};
+    int shadeAt(vec3 position) const;
+    vec3 extent{};
+    vec3 horizon{50, 54, 55};
+    std::vector<Face> collision;
+    std::vector<Spawn> spawns;
+    std::vector<Part> parts;
+    int32_t baseTorque{}, initialTorque{};
+    float wheelRadius{35};
+};
+Scene loadScene(Disc& disc, size_t world, size_t car);
+void loadTerrain(Scene&, const Bytes&);
+void loadCar(Scene&, const Bytes&, const std::string& name);
+} // namespace tm3
