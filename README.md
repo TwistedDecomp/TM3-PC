@@ -102,5 +102,3 @@ The native code follows [TM3Decomp revision cc15ff0](https://github.com/TwistedD
 | `src/music.cpp` | `src/main.c`, `src/cd_audio.c` |
 
 The console sources rely on 32-bit pointers, PsyQ and MIPS instructions. The PC implementation decodes file offsets explicitly, builds GPU meshes, and uses a fixed simulation step. OpenGL is the first graphics backend.
-
-**Keep game data private.** Never commit or attach disc images, tracks, extracted assets, game executables, BIOS files or SDK files to this repository or its releases. The ignore rules cover the usual filenames and local build directories. Review `git diff --cached --stat` before committing. Twisted Metal III belongs to its respective rights holders. This is an independent project.
