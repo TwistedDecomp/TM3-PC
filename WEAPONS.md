@@ -12,7 +12,7 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Fire | 2 / 10 | 300 direct damage, light tracking, yellow trail and recoil | Fixed-point steering |
 | Homing | 0 / 10 | 400 direct damage, stronger tracking and purple trail | Close turns and target loss |
 | Power | 0 / 5 | 800 direct damage, unguided, terrain occlusion and automatic cycling | Contact impulse |
-| Freeze | 0 / 10 | 200 direct damage, three seconds frozen, brake and crossed sprites | Command and vehicle overlay |
+| Freeze | 0 / 10 | 200 direct damage, three seconds frozen, brake and crossed sprites | Ice blending and sound |
 | Napalm | 1 / 10 | 600 direct damage and contact burn. Ground hits leave three fires and a fast ring | Placement on uneven terrain |
 | Remote | 0 / 5 | Road placement behind car, second press or enemy contact, area damage including owner | Scenery rays and falloff |
 | Ricochet | 0 / 3 | 400 direct damage, falling and reflecting ball, lift and owner grace period | Multiple faces in one tick |
@@ -27,6 +27,10 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 `tests/standard.cpp` checks the nine other standard items individually on synthetic terrain. It covers direct hits, cooldowns, steering, status changes, wall reflection, blast growth and contact triggers. Launch frames for all ten inventory items were inspected in Hollywood using a local test harness with the selected slot stocked. Napalm and Mortar impacts were also inspected. Full match coverage for each individual slot is pending.
 
 Slot 14 is a dummy entry in the reference. Slot 15 dispatches to the current vehicle. The Rev 1 command table in `vehicle_drive_settings.c` contains jump, freeze, rear attack and invisibility. No separate shield or mine command appears there. Remote is a separate inventory item.
+
+### Special energy
+
+See the [control table](README.md#special-energy-commands) for inputs and costs. `tests/commands.cpp` covers all four actions, timing boundaries, low energy, frozen inputs, the grounded-wheel gate, cooldowns, ammo and CPU targeting. `tests/input.cpp` exercises keyboard and SDL virtual gamepad sequences. The ice shell uses the corner colors from `vehicle_ice_draw.c` on the CAR triangles and quads. Normal, invisible, frozen and combined states were inspected on Warthog in Hollywood. OpenGL blending approximates the console draw order. The PC keeps the previous jump and rear-view shortcuts.
 
 ### Rain
 

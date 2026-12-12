@@ -25,7 +25,7 @@ The Linux release build passed all three CTest checks with US Rev 1 data. The pi
 
 ## Physics notes
 
-The simulation runs at 60 Hz. The jump uses one 30 Hz impulse along the car's up axis. J and D-pad down provide direct access while the original command sequence is pending. Terrain collision uses the material index stored in each face and the corresponding surface kind. A reduced chassis model combines four wheel springs and sweeps the body corners. The original simulates eight contact points and 28 spring pairs. Rollover, precise slip and suspension coupling still differ.
+The simulation runs at 60 Hz. The jump uses one 30 Hz impulse along the car's up axis. J and D-pad down provide direct access alongside the jump sequence. Terrain collision uses the material index stored in each face and the corresponding surface kind. A reduced chassis model combines four wheel springs and sweeps the body corners. The original simulates eight contact points and 28 spring pairs. Rollover, precise slip and suspension coupling still differ.
 
 The media check drives Warthog for ten seconds from every Hollywood spawn with steering and a jump request. Synthetic tests cover spring settling, takeoff, landing, partial contact, ice, fatal surfaces, ramp exits, a glancing wall impact and a ram against a steep bank. Vehicle separation checks terrain and the wall at the crest before pushing a chassis past the reach of its wheel probes.
 
@@ -44,6 +44,8 @@ The TER stores 72 navigation nodes and 260 directed edges in two height regions.
 The media test checks that both drivers approach Warthog and cause damage. Unit tests exercise weighted paths, sustained contacts, victory, defeat and roster reset. The Hollywood replay uses the same controls as the application and exercises both outcomes and restart.
 
 ## Combat
+
+`src/game/battle/commands.cpp` recognizes the four Rev 1 direction sequences from `vehicle_drive_settings.c` within 23 console ticks. The PC controls reserve a modifier for sequences to avoid triggering movement, jump or camera actions. Energy recharges one unit per PC step. A rear command calls the same item handler as a normal press and bypasses the pending cooldown. Freeze launches separately. Invisibility excludes the car from CPU firing lists. It does not cancel projectiles in flight. Directional input is sampled at simulation steps. Very short taps between steps can be missed.
 
 See [WEAPONS.md](WEAPONS.md) for the comparison of individual attacks. Machine guns alternate between the left and right CAR mounts. Rain launches from the center mount and leaves six ground fires after splitting. The selected slot uses a shared cooldown. Direct hits use swept segments against terrain and oriented vehicle bounds. Computer drivers select attacks from the per-car and world probability tables. Projectile speeds, steering, mounts and audio settings are in `src/game/battle/projectiles.cpp`. The simulation splits rounded 30 Hz travel into two steps, then updates steering. Napalm and Mortar change heading one tick before the velocity follows. Blast rings track contacts individually. Recoil and hit impulses use the mean of wheel and chassis responses. Rendering uses TER models, sampled trails, projected shadows and burst sequences. The road and wall sweeps include hard landings and glancing contacts after knockback. The mixer plays VAB effects with approximate distance attenuation.
 

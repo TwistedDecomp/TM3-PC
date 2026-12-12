@@ -49,7 +49,8 @@ void Pursuit::chooseAction(const Scene& s, Driver& car, std::span<const Driver> 
     int total = 0;
     for (size_t i = 0; i < drivers.size(); ++i) {
         auto& d = drivers[i];
-        if (i == car.model || !d.vitals.alive() || regionAt(s.navigation, d.position.y) != region)
+        if (i == car.model || d.invisible || !d.vitals.alive() ||
+            regionAt(s.navigation, d.position.y) != region)
             continue;
         // actor_target_list.c excludes computer drivers below 30 percent health.
         if (i && d.vitals.health * 4096 / d.vitals.maximum < 1229)

@@ -71,11 +71,6 @@ void drawSpecials(Mesh& mesh, const Scene& s, const Match& match, const Camera& 
         auto& car = s.models[d.model];
         auto forward = d.forward();
         auto side = glm::cross(forward, up);
-        if (d.frozen) {
-            for (int i = 1; i < 6; ++i)
-                circle(mesh, d.position + up * (car.extent.y * i / 6), car.extent.z, forward, side, 6,
-                       {.15f, .4f, .65f});
-        }
         if (d.transmission.boosting) {
             auto rear = d.position - forward * car.extent.z + up * 36.f;
             for (int sign : {-1, 1}) {

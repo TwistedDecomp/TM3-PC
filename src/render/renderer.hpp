@@ -19,6 +19,6 @@ class Renderer {
     std::vector<size_t> starts;
     unsigned dynamicVao = 0, dynamicVbo = 0;
     unsigned program = 0, vao = 0, vbo = 0, texture = 0;
-    int transform = 0, groundMatrix = 0, ground = 0, light = 0;
+    int transform = 0, groundMatrix = 0, ground = 0, light = 0, frozen = 0;
 };
 } // namespace tm3

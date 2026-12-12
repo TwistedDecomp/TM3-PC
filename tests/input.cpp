@@ -1,4 +1,5 @@
 #include "input/input.hpp"
+#include "game/battle/commands.hpp"
 #include "test.hpp"
 using namespace tm3;
 void testInput() {
@@ -45,12 +46,52 @@ void testInput() {
     SDL_SetJoystickVirtualAxis(joy, SDL_GAMEPAD_AXIS_LEFTX, 1024);
     SDL_UpdateGamepads();
     expect(pad.read().steer == 0, "stick dead zone");
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_BACK, true);
+    SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_DPAD_DOWN, false);
+    SDL_UpdateGamepads();
+    event.gbutton.which = id;
+    expect(pad.action(event) == Action::None, "command up keeps camera");
+    event.gbutton.button = SDL_GAMEPAD_BUTTON_BACK;
+    expect(pad.action(event) == Action::None, "command modifier keeps game open");
+    event.gbutton.button = SDL_GAMEPAD_BUTTON_START;
+    expect(pad.action(event) == Action::Quit, "gamepad quit chord");
+    CommandHistory history;
+    unsigned tick = 0;
+    EnergyAction action{};
+    for (auto b :
+         {SDL_GAMEPAD_BUTTON_DPAD_LEFT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_DOWN}) {
+        SDL_SetJoystickVirtualButton(joy, b, true);
+        SDL_UpdateGamepads();
+        auto c = pad.read();
+        expect(!c.jump && !c.steer, "command does not drive");
+        action = history.read(c.directions, tick++, false);
+        if (b == SDL_GAMEPAD_BUTTON_DPAD_DOWN) {
+            SDL_SetJoystickVirtualButton(joy, SDL_GAMEPAD_BUTTON_BACK, false);
+            SDL_UpdateGamepads();
+            expect(!pad.read().jump, "modifier release does not jump");
+        }
+        SDL_SetJoystickVirtualButton(joy, b, false);
+        SDL_UpdateGamepads();
+        history.read(pad.read().directions, tick++, false);
+    }
+    expect(action.command == Command::Rear, "virtual pad rear attack");
     SDL_CloseJoystick(joy);
     expect(SDL_DetachVirtualJoystick(id), "remove gamepad");
     pad.refresh();
     expect(!pad.active(id), "disconnect");
     Pad keyboard;
     bool keys[SDL_SCANCODE_COUNT]{};
+    keys[SDL_SCANCODE_LALT] = true;
+    for (auto k : {SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT}) {
+        keys[k] = true;
+        auto c = keyboard.read(keys);
+        expect(!c.reverse && !c.throttle && !c.steer, "keyboard command does not drive");
+        action = history.read(c.directions, tick++, false);
+        keys[k] = false;
+        history.read(keyboard.read(keys).directions, tick++, false);
+    }
+    expect(action.command == Command::Invisible, "keyboard invisibility");
+    keys[SDL_SCANCODE_LALT] = false;
     keys[SDL_SCANCODE_W] = keys[SDL_SCANCODE_D] = true;
     keys[SDL_SCANCODE_LSHIFT] = keys[SDL_SCANCODE_B] = keys[SDL_SCANCODE_J] = true;
     expect(keyboard.read(keys).turbo && keyboard.read(keys).lookBack && keyboard.read(keys).jump,

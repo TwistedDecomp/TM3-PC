@@ -92,7 +92,20 @@ The first available SDL gamepad is active. You can connect or disconnect it whil
 | Cycle inventory | Tab | North (Y) |
 | Next car | C | |
 | Toggle fullscreen | F11 | |
-| Quit | Esc | Back / View |
+| Quit | Esc | Hold Back / View and press Start |
+
+### Special energy commands
+
+Hold **Left Alt** and tap the arrow keys, or hold **Back / View** and tap the D-pad. Finish within 23 original game ticks (about 0.77 seconds). You can keep driving with WASD or the left stick and triggers.
+
+| Action | Sequence | Energy | Effect |
+| --- | --- | --- | --- |
+| Jump | ↑ ↑ ← | 400 | Launches the car if at least three wheels are grounded |
+| Freeze | ← → ↑ | 1600 | Fires a Freeze shot without using inventory ammo |
+| Rear attack | ← → ↓ | 200 | Fires the selected item backward and uses its ammo |
+| Invisibility | ↑ ↓ ← → | 1638 | Makes your car translucent and hides it from CPU firing decisions for six seconds |
+
+The sequence spends energy even if a jump fails or a rear attack has no ammo. J and D-pad down still give direct access to jump. Hold B or right stick click to use the existing rear view and fire normally with the selected item's cooldown.
 
 ## Development and checks
 

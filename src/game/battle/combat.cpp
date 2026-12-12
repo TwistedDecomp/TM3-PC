@@ -103,21 +103,36 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         d.gunDelay = 8;
     }
     auto slot = inventory.selected;
+    if (!press || (!index && !inventory.ammo[slot]) || (inventory.cooldown && !active(index, slot)))
+        return;
+    fireSelected(s, drivers, index, input.lookBack, target);
+}
+
+void Combat::freeze(const Scene& s, std::span<Driver> drivers, size_t index) {
+    auto& d = drivers[index];
+    launch(*this, s, d, Freeze, 3, selectTarget(drivers, index, false), false);
+    contactImpulse(s.models[d.model], d, d.pendingImpulse);
+    d.pendingImpulse = {};
+}
+
+void Combat::fireSelected(const Scene& s, std::span<Driver> drivers, size_t index, bool rear,
+                          int target) {
+    auto& d = drivers[index];
+    auto& inventory = d.inventory;
+    auto& model = s.models[d.model];
+    auto slot = inventory.selected;
     if (active(index, slot)) {
-        if (press) {
-            inventory.cooldown = 60;
-            for (auto& shot : shots)
-                if (shot.owner == int(index) && shot.slot == slot && shot.detonable())
-                    shot.duration = shot.age;
-        }
+        inventory.cooldown = 60;
+        for (auto& shot : shots)
+            if (shot.owner == int(index) && shot.slot == slot && shot.detonable())
+                shot.duration = shot.age;
         return;
     }
-    if (!press || inventory.cooldown || (!index && !inventory.ammo[slot]))
-        return;
     constexpr int variants[]{0, 1, 2, 3, 4, -1, 5, 6, 7, 8};
     if (slot <= Mortar && slot != Remote) {
-        launch(*this, s, d, slot, variants[slot], target, input.lookBack);
+        launch(*this, s, d, slot, variants[slot], target, rear);
     } else if (slot == Remote) {
+        auto heading = glm::cross(d.up, glm::normalize(glm::cross(d.forward(), d.up)));
         auto source = center(s, d) - heading * model.vehicle.halfLength;
         auto ground = trace(s, source, source - vertical * 16384.f, Trace::Road);
         if (ground.found)
@@ -126,8 +141,8 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
             {source, {}, {}, int(index), -1, Remote, 0, std::numeric_limits<int>::max(), 0, 0, 0, -2});
         sounds.push_back({20, 0x366, source});
     } else if (slot == Special) {
-        beginSpecial(*this, model, d, index, input.lookBack);
-        launchSpecial(*this, s, d, target, input.lookBack);
+        beginSpecial(*this, model, d, index, rear);
+        launchSpecial(*this, s, d, target, rear);
     } else
         return;
     contactImpulse(model, d, d.pendingImpulse);

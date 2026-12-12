@@ -22,6 +22,7 @@ int main() {
     try {
         testDrive();
         testCombat();
+        testCommands();
         testRain();
         testStandard();
         testMatch();

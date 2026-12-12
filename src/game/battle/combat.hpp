@@ -75,6 +75,8 @@ struct Combat {
     void updateDrop(Scene&, Shot&);
     void beginFrame();
     void fire(const Scene&, std::span<Driver>, size_t, Controls);
+    void freeze(const Scene&, std::span<Driver>, size_t);
+    void fireSelected(const Scene&, std::span<Driver>, size_t, bool rear, int target);
     bool active(int owner, int slot) const;
     void detonate(Scene&, std::span<Driver>);
     void update(Scene&, std::span<Driver>);

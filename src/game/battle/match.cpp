@@ -49,6 +49,8 @@ void Match::step(Scene& s, Controls input) {
     for (size_t i = 0; i < drivers.size(); ++i) {
         auto& d = drivers[i];
         if (!d.vitals.alive()) {
+            if (!i)
+                commands = {};
             if (d.vitals.ready()) {
                 int lives = d.vitals.reserves;
                 auto slot = drivers.size() > 1 ? safestSpawn(s) : (d.spawn + 1);
@@ -64,6 +66,19 @@ void Match::step(Scene& s, Controls input) {
             controls = player.vitals.alive() ? ai[i].update(s, d, player) : Controls{};
             ai[i].chooseAction(s, d, drivers, combat, controls);
         }
+        if (d.invisible)
+            --d.invisible;
+        Command action = Command::None;
+        if (!i) {
+            auto entry = commands.read(controls.directions, combat.tick - 1, d.frozen > 0);
+            if (entry.cost > d.specialEnergy)
+                messages.push("LOW SPECIAL ENERGY");
+            else if (entry.command != Command::None) {
+                d.specialEnergy -= entry.cost;
+                action = entry.command;
+                messages.push(entry.label);
+            }
+        }
         if (d.frozen > 0) {
             --d.frozen;
             controls = {};
@@ -76,14 +91,16 @@ void Match::step(Scene& s, Controls input) {
             turboHeld = controls.turbo;
             if (controls.secondary && !d.triggerHeld && !d.inventory.ammo[d.inventory.selected])
                 messages.push("EMPTY INVENTORY");
-            if (controls.jump && !d.jumpHeld) {
+            if (action == Command::Jump && d.suspension.grounded < 3)
+                messages.push("TOO FEW GROUNDED WHEELS");
+            if (action != Command::Jump && controls.jump && !d.jumpHeld) {
                 if (d.specialEnergy < 400)
                     messages.push("LOW SPECIAL ENERGY");
                 else if (d.suspension.grounded < 3)
                     messages.push("TOO FEW GROUNDED WHEELS");
             }
         }
-        d.step(s, controls);
+        d.step(s, controls, action == Command::Jump);
         if (!i && energy && !d.transmission.energy)
             messages.push("TURBO DEPLETED");
         for (auto& portal : s.portals) {
@@ -107,6 +124,21 @@ void Match::step(Scene& s, Controls input) {
         if (d.burning && --d.burning % 2 == 0)
             d.vitals.damage(5);
         combat.fire(s, drivers, i, controls);
+        if (d.vitals.alive()) {
+            if (action == Command::Invisible)
+                d.invisible = 360;
+            if (action == Command::Freeze)
+                combat.freeze(s, drivers, i);
+            if (action == Command::Rear) {
+                auto slot = d.inventory.selected;
+                if (slot > Mortar && slot != Special)
+                    messages.push("WEAPON DOESN'T FIRE");
+                else if (!d.inventory.ammo[slot])
+                    messages.push("NONE IN INVENTORY");
+                else
+                    combat.fireSelected(s, drivers, i, true, selectTarget(drivers, i, true));
+            }
+        }
         if (d.fallen)
             d.vitals.damage(d.vitals.health);
         if (pickups.collect(s, d, drivers.size(), active)) {

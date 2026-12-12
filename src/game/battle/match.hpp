@@ -1,6 +1,7 @@
 #pragma once
 #include "game/ai/pursuit.hpp"
 #include "game/battle/combat.hpp"
+#include "game/battle/commands.hpp"
 #include "game/battle/messages.hpp"
 #include "game/pickups.hpp"
 
@@ -23,6 +24,7 @@ class Match {
 
   private:
     bool turboHeld = false;
+    CommandHistory commands;
     std::vector<Pursuit> ai;
     std::vector<int> contacts;
 };

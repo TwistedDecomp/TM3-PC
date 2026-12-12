@@ -5,5 +5,6 @@ struct Controls {
     bool brake = false, lookBack = false, turbo = false, jump = false;
     bool primary = false, secondary = false;
     int target = -1;
+    unsigned directions = 0;
 };
 } // namespace tm3

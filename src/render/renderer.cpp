@@ -19,6 +19,9 @@ uniform mat4 transform;
 uniform mat4 groundToCar;
 uniform float carLight;
 uniform bool ground;
+uniform int layer;
+uniform bool frozen;
+out vec3 ice;
 out vec3 shadowPosition;
 out vec2 uv;
 out vec3 color;
@@ -26,7 +29,8 @@ flat out uint key;
 void main() {
     gl_Position=transform*vec4(position,1);
     uv=localUV;
-    color=shade*carLight;
+    color=(layer>0 ? vec3(1) : shade)*carLight;
+    ice=frozen ? shade*min(carLight,127.0/128.0) : vec3(0);
     shadowPosition=ground ? (groundToCar*vec4(position,1)).xyz : vec3(3);
     key=material;
 }
@@ -39,6 +43,8 @@ uniform usampler2DArray vram;
 uniform int layer;
 in vec2 uv;
 in vec3 color;
+in vec3 ice;
+uniform bool frozen;
 in vec3 shadowPosition;
 flat in uint key;
 out vec4 pixel;
@@ -65,7 +71,8 @@ void main() {
     vec3 rgb=vec3(texel&31u,(texel>>5u)&31u,(texel>>10u)&31u);
     vec3 dist=abs(shadowPosition);
     float shadow=1.0-smoothstep(0.72,1.12,max(max(dist.x,dist.z),dist.y));
-    pixel=vec4((1.0-0.52*shadow)*color*rgb/31.0,1);
+    vec3 lit=(1.0-0.52*shadow)*color*rgb/31.0;
+    pixel=vec4(frozen ? mix(lit,ice,0.5) : lit,1);
 }
 )glsl";
 
@@ -118,6 +125,7 @@ Renderer::Renderer() {
     transform = glGetUniformLocation(program, "transform");
     groundMatrix = glGetUniformLocation(program, "groundToCar");
     ground = glGetUniformLocation(program, "ground");
+    frozen = glGetUniformLocation(program, "frozen");
     light = glGetUniformLocation(program, "carLight");
     configureMesh(dynamicVao, dynamicVbo);
     configureMesh(vao, vbo);
@@ -211,6 +219,8 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
     for (auto& driver : match.drivers) {
         if (!driver.vitals.alive() || (!driver.model && camera.view == View::InCar))
             continue;
+        if (driver.model && driver.invisible && !driver.frozen)
+            continue;
         const auto& car = s.models[driver.model];
         auto model = matrix(driver);
         vec3 right = model[0], heading = -model[2];
@@ -226,6 +236,12 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
         int adjustment = 2 * (std::clamp(progress, 1024, 3072) - 1024);
         int shade = std::clamp(base + ((adjustment * base + 2048) >> 12), 32, 140);
         glUniform1f(light, shade / 128.f);
+        glUniform1i(frozen, driver.frozen > 0);
+        if (driver.invisible) {
+            glEnable(GL_BLEND);
+            glBlendColor(0, 0, 0, .5f);
+            glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA);
+        }
         for (auto& part : driver.vitals.damaged() ? car.damagedParts : car.parts) {
             auto local = glm::translate(model, part.pivot);
             if (part.kind >= 0 && part.kind < 4) {
@@ -236,7 +252,10 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
             }
             drawRange(vp * local, starts[driver.model] + part.first, part.count);
         }
+        if (driver.invisible)
+            glDisable(GL_BLEND);
     }
+    glUniform1i(frozen, 0);
     // Sweet Tooth launches part 4 from the high-detail CAR model.
     for (auto& shot : match.combat.shots) {
         if (shot.variant != 16)

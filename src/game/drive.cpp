@@ -90,7 +90,7 @@ void Driver::reset(const Scene& s, size_t slot, size_t modelIndex) {
     suspension.solve(s, spec, forward(), position, velocity, up, 0);
 }
 
-void Driver::step(const Scene& s, Controls controls) {
+void Driver::step(const Scene& s, Controls controls, bool jumpPaid) {
     iconAngle = std::remainder(iconAngle + 34 * (2 * std::numbers::pi_v<float> / 4096),
                                2 * std::numbers::pi_v<float>);
     const auto& car = s.models[model].vehicle;
@@ -115,9 +115,11 @@ void Driver::step(const Scene& s, Controls controls) {
         float turn = steering * std::clamp(speed / 750.f, -1.f, 1.f) * 2.25f;
         yaw += turn * dt * std::min(1.f, suspension.grip / 3.f);
         // The original adds one tick of mass * 0x8fc0 to all eight contacts.
-        if (controls.jump && !jumpHeld && specialEnergy >= 400 && suspension.grounded >= 3) {
+        if ((jumpPaid || (controls.jump && !jumpHeld && specialEnergy >= 400)) &&
+            suspension.grounded >= 3) {
             velocity += up * (0x8fc0 / 30.f);
-            specialEnergy -= 400;
+            if (!jumpPaid)
+                specialEnergy -= 400;
         }
     }
     jumpHeld = controls.jump;
@@ -142,8 +144,11 @@ void Driver::step(const Scene& s, Controls controls) {
         }
     }
     speed = glm::dot(velocity, forward());
-    for (int i = 0; i < 4; i++)
-        spin[i] = std::remainder(spin[i] - speed * dt / car.radii[i], 2 * std::numbers::pi_v<float>);
+    if (frozen)
+        spin.fill(0);
+    else
+        for (int i = 0; i < 4; i++)
+            spin[i] = std::remainder(spin[i] - speed * dt / car.radii[i], 2 * std::numbers::pi_v<float>);
     fallen = position.y < -16000 || suspension.fatal;
 }
 } // namespace tm3

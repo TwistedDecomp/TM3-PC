@@ -23,6 +23,7 @@ void usage() {
         std::cout << " " << c;
     std::cout << "\nWASD / arrows to drive, Space to brake, R to restart, Esc to quit.\n"
                  "V cycles views, B looks back, Shift activates turbo, J jumps, Tab cycles items.\n"
+                 "Hold Left Alt with arrows or Back/View with the D-pad for energy commands.\n"
                  "Ctrl fires guns, F uses the selected item. Q/E change world, C changes car, F11 "
                  "toggles fullscreen.\n";
 }

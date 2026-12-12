@@ -1,4 +1,5 @@
 #include "input/input.hpp"
+#include "game/battle/commands.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -10,6 +11,7 @@ Pad::~Pad() {
 void Pad::open(SDL_JoystickID id) {
     if (pad)
         SDL_CloseGamepad(pad);
+    padMask = 0;
     pad = SDL_OpenGamepad(id);
 }
 void Pad::refresh() {
@@ -35,7 +37,7 @@ Action Pad::action(const SDL_Event& event) const {
         SDL_GamepadButton button;
         Action action;
     } bindings[] = {
-        {SDL_SCANCODE_ESCAPE, SDL_GAMEPAD_BUTTON_BACK, Action::Quit},
+        {SDL_SCANCODE_ESCAPE, SDL_GAMEPAD_BUTTON_INVALID, Action::Quit},
         {SDL_SCANCODE_F11, SDL_GAMEPAD_BUTTON_INVALID, Action::Fullscreen},
         {SDL_SCANCODE_R, SDL_GAMEPAD_BUTTON_START, Action::Respawn},
         {SDL_SCANCODE_V, SDL_GAMEPAD_BUTTON_DPAD_UP, Action::Camera},
@@ -46,6 +48,12 @@ Action Pad::action(const SDL_Event& event) const {
     };
     bool key = event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat;
     bool button = event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && active(event.gbutton.which);
+    if (button && SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_BACK)) {
+        if (event.gbutton.button == SDL_GAMEPAD_BUTTON_DPAD_UP)
+            return Action::None;
+        if (event.gbutton.button == SDL_GAMEPAD_BUTTON_START)
+            return Action::Quit;
+    }
     for (auto binding : bindings) {
         if ((key && event.key.scancode == binding.key) ||
             (button && event.gbutton.button == binding.button))
@@ -54,7 +62,7 @@ Action Pad::action(const SDL_Event& event) const {
     return Action::None;
 }
 
-Controls Pad::read(const bool* keys) const {
+Controls Pad::read(const bool* keys) {
     auto key = [&](SDL_Scancode k) { return keys && keys[k]; };
     auto button = [&](SDL_GamepadButton b) { return pad && SDL_GetGamepadButton(pad, b); };
     auto axis = [&](SDL_GamepadAxis a) {
@@ -63,12 +71,36 @@ Controls Pad::read(const bool* keys) const {
     auto trigger = [&](SDL_GamepadAxis a) { return int(std::round(std::max(0.f, axis(a)) * 15)); };
     float x = axis(SDL_GAMEPAD_AXIS_LEFTX);
     int steer = std::round(std::copysign(std::max(0.f, std::abs(x) - 0.17f) / 0.83f, x) * 16);
-    bool left = key(SDL_SCANCODE_A) || key(SDL_SCANCODE_LEFT) || button(SDL_GAMEPAD_BUTTON_DPAD_LEFT);
-    bool right = key(SDL_SCANCODE_D) || key(SDL_SCANCODE_RIGHT) || button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+    bool keyboardCommand = key(SDL_SCANCODE_LALT);
+    bool padCommand = button(SDL_GAMEPAD_BUTTON_BACK);
+    // Latch each command direction until release, even when the modifier
+    // is released first. Down must not turn into a jump after a rear attack.
+    auto mask = [&](Direction dir, SDL_Scancode k, SDL_GamepadButton b) {
+        if (!key(k))
+            keyMask &= ~dir;
+        else if (keyboardCommand)
+            keyMask |= dir;
+        if (!button(b))
+            padMask &= ~dir;
+        else if (padCommand)
+            padMask |= dir;
+    };
+    mask(Up, SDL_SCANCODE_UP, SDL_GAMEPAD_BUTTON_DPAD_UP);
+    mask(Down, SDL_SCANCODE_DOWN, SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+    mask(Left, SDL_SCANCODE_LEFT, SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+    mask(Right, SDL_SCANCODE_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+    bool arrowLeft = (key(SDL_SCANCODE_LEFT) && !(keyMask & Left)) ||
+                     (button(SDL_GAMEPAD_BUTTON_DPAD_LEFT) && !(padMask & Left));
+    bool arrowRight = (key(SDL_SCANCODE_RIGHT) && !(keyMask & Right)) ||
+                      (button(SDL_GAMEPAD_BUTTON_DPAD_RIGHT) && !(padMask & Right));
+    bool left = key(SDL_SCANCODE_A) || arrowLeft;
+    bool right = key(SDL_SCANCODE_D) || arrowRight;
     if (right || left)
         steer = (right - left) * 16;
-    bool go = key(SDL_SCANCODE_W) || key(SDL_SCANCODE_UP) || button(SDL_GAMEPAD_BUTTON_SOUTH);
-    bool back = key(SDL_SCANCODE_S) || key(SDL_SCANCODE_DOWN) || button(SDL_GAMEPAD_BUTTON_EAST);
+    bool go = key(SDL_SCANCODE_W) || (key(SDL_SCANCODE_UP) && !(keyMask & Up)) ||
+              button(SDL_GAMEPAD_BUTTON_SOUTH);
+    bool back = key(SDL_SCANCODE_S) || (key(SDL_SCANCODE_DOWN) && !(keyMask & Down)) ||
+                button(SDL_GAMEPAD_BUTTON_EAST);
     return {
         steer,
         go ? 15 : trigger(SDL_GAMEPAD_AXIS_RIGHT_TRIGGER),
@@ -76,8 +108,10 @@ Controls Pad::read(const bool* keys) const {
         key(SDL_SCANCODE_SPACE) || button(SDL_GAMEPAD_BUTTON_WEST),
         key(SDL_SCANCODE_B) || button(SDL_GAMEPAD_BUTTON_RIGHT_STICK),
         key(SDL_SCANCODE_LSHIFT) || key(SDL_SCANCODE_RSHIFT) || button(SDL_GAMEPAD_BUTTON_LEFT_STICK),
-        key(SDL_SCANCODE_J) || button(SDL_GAMEPAD_BUTTON_DPAD_DOWN),
+        key(SDL_SCANCODE_J) || (!(padMask & Down) && button(SDL_GAMEPAD_BUTTON_DPAD_DOWN)),
         key(SDL_SCANCODE_LCTRL) || key(SDL_SCANCODE_RCTRL) || button(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER),
-        key(SDL_SCANCODE_F) || button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER)};
+        key(SDL_SCANCODE_F) || button(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER),
+        -1,
+        padMask | keyMask};
 }
 } // namespace tm3

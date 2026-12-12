@@ -22,6 +22,7 @@ add_library(tm3core
   src/game/ai/pursuit.cpp
   src/game/ai/actions.cpp
   src/game/battle/combat.cpp
+  src/game/battle/commands.cpp
   src/game/battle/debris.cpp
   src/game/battle/detonation.cpp
   src/game/battle/flight.cpp
@@ -64,6 +65,7 @@ if(BUILD_TESTING)
     tests/tests.cpp
     tests/audio.cpp
     tests/combat.cpp
+    tests/commands.cpp
     tests/rain.cpp
     tests/standard.cpp
     tests/game.cpp

@@ -16,6 +16,7 @@ enum class Action {
 
 class Pad {
     SDL_Gamepad* pad = nullptr;
+    unsigned keyMask = 0, padMask = 0;
 
   public:
     Pad() = default;
@@ -26,6 +27,6 @@ class Pad {
     void open(SDL_JoystickID);
     bool active(SDL_JoystickID id) const;
     Action action(const SDL_Event&) const;
-    Controls read(const bool* keys = nullptr) const;
+    Controls read(const bool* keys = nullptr);
 };
 } // namespace tm3

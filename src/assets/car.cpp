@@ -95,7 +95,11 @@ void loadCar(CarModel& s, const Bytes& bytes, const std::string& name) {
                     require(local < n, "Invalid CAR vertex");
                     auto pos = f.point(points + (start + local) * 8);
                     v[k] = textured(f, pos, face, face + 4, k);
-                    v[k].color = vec3(1);
+                    // CAR parts use uniform lighting. Keep the per-corner ice
+                    // colors here until emit splits quads into triangles.
+                    static constexpr vec3 triangle[] = {{1, 1, 1}, {0, 1, 1}, {0, 0, 1}};
+                    static constexpr vec3 quad[] = {{0, 1, 1}, {0, 0, 1}, {0, 1, 1}, {1, 1, 1}};
+                    v[k].color = code == 0x24 ? triangle[k] : quad[k];
                     if (!damage) {
                         minimum = glm::min(minimum, pos + pivot);
                         maximum = glm::max(maximum, pos + pivot);

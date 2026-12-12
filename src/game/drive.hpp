@@ -16,14 +16,14 @@ struct Driver {
     Inventory inventory;
     float iconAngle = 0;
     Vitals vitals;
-    int frozen = 0, burning = 0, gunDelay = 0, regen = 0;
+    int invisible = 0, frozen = 0, burning = 0, gunDelay = 0, regen = 0;
     bool rightSide = false, triggerHeld = false;
     std::array<float, 4> spin{};
     size_t spawn = 0, model = 0;
     vec3 forward() const;
     bool touches(const Scene&, vec3 point, float radius) const;
     void reset(const Scene&, size_t slot, size_t modelIndex = 0);
-    void step(const Scene&, Controls);
+    void step(const Scene&, Controls, bool jumpPaid = false);
     static constexpr float dt = 1.f / 60;
 };
 } // namespace tm3
