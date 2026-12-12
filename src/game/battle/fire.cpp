@@ -60,7 +60,7 @@ void Combat::updateFire(const Scene& s, std::span<Driver> drivers) {
                 d.burnVoice = 0;
         }
         if (active && !(tick & 1))
-            scatterParticle(s, d.position + d.up * 64.f, 120);
+            scatterParticle(s, d.bodyOrigin() + d.bodyBasis()[1] * 64.f, 120);
     }
 }
 } // namespace tm3

@@ -86,6 +86,7 @@ if(BUILD_TESTING)
     tests/launcher.cpp
     tests/navigation.cpp
     tests/combat.cpp
+    tests/contact.cpp
     tests/commands.cpp
     tests/actions.cpp
     tests/arcs.cpp

@@ -12,6 +12,8 @@ The automatic transmission uses each car's four forward gear ratios and changes 
 
 Hold Ctrl for machine guns and press F for the selected slot. Hold B to aim a selected projectile behind you. The name above the radar switches to the rear target. Shots inherit your motion at launch. In a turn, the outside machine gun fires a faster shot than the inside gun. Guided shots keep their launch target when you turn or release B. Each car starts with two special attacks, two Fire missiles and one Napalm. Special ammo recharges automatically. Switching weapons carries over the remaining cooldown.
 
+Drive Auger into an opponent head-on with the special active to catch and spin them on the drill. Hammerhead can lunge forward or backward. Close the gap during the lunge to deal special damage.
+
 Power pushes a car in the direction of the hit. Ricochet launches it upward and can bounce between walls and come back at you. You are safe from your own shot for just over half a second.
 
 For Remote, Rain and Sweet Tooth’s special, release and press fire again while the panel reads DETONATE. Rain climbs and levels out. Watch its shadow and split it over an opponent to spread six fires across the ground. Remote drops behind your vehicle and can also detonate on contact with another car. Move clear of the blast before triggering it.

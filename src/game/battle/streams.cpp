@@ -29,7 +29,7 @@ void emitSegment(Combat& combat, const Scene& s, const SpecialEffect& emitter, c
     auto velocity = scaleQ12(transform.forward, speed);
     auto step = worldVector(scaleQ12(velocity, 136));
     auto axis = worldVector(transform.forward) / 4096.f;
-    combat.streams.push_back({emitter.kind, emitter.owner, origin, step, axis, owner.up, frame});
+    combat.streams.push_back({emitter.kind, emitter.owner, origin, step, axis, owner.bodyBasis()[1], frame});
 }
 
 void updateStreams(Combat& combat, Scene& scene, std::span<Driver> cars) {

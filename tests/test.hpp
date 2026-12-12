@@ -20,6 +20,7 @@ void testRumble();
 void testRain();
 void testStandard();
 void testSpecials();
+void testContactSpecials();
 void testStreams();
 void testMatch();
 void testInventory();

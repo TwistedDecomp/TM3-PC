@@ -289,6 +289,38 @@ void checkRetaliation(Scene& s) {
             throw std::runtime_error("Hollywood damage response failed");
     }
 }
+void checkDrill(Disc& disc) {
+    // Follow the high-detail CAR pivot in a moving Hollywood capture.
+    auto s = loadScene(disc, 0, 1, true);
+    Match match(s);
+    auto& owner = match.drivers.front();
+    auto& other = match.drivers.at(1);
+    auto& car = s.models.front();
+    auto drill =
+        std::find_if(car.parts.begin(), car.parts.end(), [](const Part& p) { return p.kind == 4; });
+    if (drill == car.parts.end() || drill->origin != vec3(-2, 40, -125))
+        throw std::runtime_error("Missing Auger drill pivot");
+    other.position = owner.position + owner.forward() * 286.f;
+    other.yaw = owner.yaw + glm::radians(180.f);
+    int initial = other.vitals.health;
+    for (int i = 0; i < 176; ++i) {
+        Controls u;
+        u.secondary = i == 0;
+        u.throttle = i > 10 && i < 65 ? 15 : 0;
+        u.steer = i >= 20 && i < 45 ? 16 : 0;
+        match.step(s, u);
+        if (i < 120 && (i & 1)) {
+            auto pivot = owner.bodyOrigin() + owner.bodyBasis() * drill->origin;
+            auto offset = other.pivot(s) - pivot;
+            if (!other.drillPose || !other.drillPose->held || !std::isfinite(glm::length(offset)) ||
+                glm::length(glm::vec2(offset.x, offset.z)) > 4 || other.fallen)
+                throw std::runtime_error("Auger lost its target on a turn");
+        }
+    }
+    if (initial - other.vitals.health != 900 || other.drillPose || other.suspension.grounded < 3)
+        throw std::runtime_error("Auger damage or release failed");
+}
+
 void checkHollywood(Scene& s) {
     Match match(s);
     const auto& regions = s.navigation.regions;
@@ -354,6 +386,7 @@ void check(Disc& disc) {
         std::any_of(disc.rumble.begin(), disc.rumble.end(),
                     [](auto p) { return (!p.hold && !p.duration) || p.priority > 4; }))
         throw std::runtime_error("Invalid controller preset table");
+    checkDrill(disc);
     Bytes bank;
     if (disc.contains("TM3.VAB"))
         bank = disc.read("TM3.VAB");

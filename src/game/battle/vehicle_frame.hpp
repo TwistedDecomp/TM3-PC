@@ -4,16 +4,15 @@
 
 namespace tm3 {
 // Quantize the PC chassis once. Local and world points here use console axes.
-struct VehicleFrame {
-    glm::ivec3 origin, right, down, forward;
+struct VehicleFrame : RotationQ12 {
+    glm::ivec3 origin;
     explicit VehicleFrame(const Driver& d) {
-        origin = consoleVector(d.position);
-        auto side = glm::normalize(glm::cross(d.forward(), d.up));
-        right = consoleVector(side * 4096.f);
-        down = consoleVector(d.up * -4096.f);
-        forward = consoleVector(glm::cross(d.up, side) * 4096.f);
+        origin = consoleVector(d.bodyOrigin());
+        auto basis = d.bodyBasis();
+        right = consoleVector(basis[0] * 4096.f);
+        down = consoleVector(basis[1] * -4096.f);
+        forward = consoleVector(basis[2] * -4096.f);
     }
-    glm::ivec3 rotateQ12(glm::ivec3 p) const { return right * p.x + down * p.y + forward * p.z; }
     glm::ivec3 world(glm::ivec3 p) const { return origin + (rotateQ12(p) >> 12); }
     glm::ivec3 local(glm::ivec3 p) const {
         auto delta = p - origin;

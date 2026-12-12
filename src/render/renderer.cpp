@@ -186,10 +186,9 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
     auto projection = glm::perspective(glm::radians(58.f), float(width) / height, 8.f, 70000.f);
     const vec3 vertical(0, 1, 0);
     auto matrix = [](const Driver& driver) {
-        auto right = glm::normalize(glm::cross(driver.forward(), driver.up));
-        auto heading = glm::cross(driver.up, right);
-        return glm::mat4(glm::vec4(right, 0), glm::vec4(driver.up, 0), glm::vec4(-heading, 0),
-                         glm::vec4(driver.position, 1));
+        auto model = glm::mat4(driver.bodyBasis());
+        model[3] = glm::vec4(driver.bodyOrigin(), 1);
+        return model;
     };
     auto view = glm::lookAt(camera.eye, camera.eye + camera.forward, camera.up);
     auto vp = projection * view;
@@ -226,12 +225,6 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
             continue;
         const auto& car = s.models[driver.model];
         auto model = matrix(driver);
-        if (driver.parts.roll != 0) {
-            auto center = driver.position + driver.up * (car.extent.y * .5f);
-            auto pivot = glm::translate(glm::mat4(1), center);
-            auto rotation = glm::rotate(pivot, driver.parts.roll, driver.parts.axis);
-            model = glm::translate(rotation, -center) * model;
-        }
         vec3 right = model[0], heading = -model[2];
         glUniform1i(layer, driver.model + 1);
         // Average four contact shades, then apply the health-dependent Q12 adjustment.

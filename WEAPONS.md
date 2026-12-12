@@ -146,13 +146,13 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 
 | Car | Current behavior | Next comparison |
 | --- | --- | --- |
-| Auger | Front capture, 15 damage per tick, speed modulation, rotation, release and spin-down | Target rotation is visual. Compare contact physics and listen to spin-down |
+| Auger | CAR face test, moving pivot, rotating hitbox, 15 damage per tick, release and spin-down | Independent contacts, release motion and hardware listening |
 | Axel | Textured shock ring follows the launch orientation and inherits forward motion in integer steps. Growth, single hit, lift and owner immunity tested | Ground alignment and clipping |
 | Club Kid | Ground placement, rotating TER model, pull, pitch ramp and final shock wave | Suspended cars, impulse distribution and sound balance |
 | Firestarter | 32 flame emissions, forward speed, ignition and growing paired sprites | Contact bounds and timing on slopes |
 | Flower Power | Spinning flower and 340 damage tested | Tracking against moving targets |
 | Mr. Grimm | Unguided skull and 1000 damage tested | Console burst scale |
-| Hammerhead | Forward and reverse launch, closing travel, physical contact and once per target tested | Eight-contact impulse distribution |
+| Hammerhead | Forward and reverse Q12 launch, sloped closing travel, physical contact and once per target tested | Eight-contact impulse distribution |
 | Minion | Raised Freeze and three missiles. Sloped and rear launch positions tested | Spread and tracking |
 | Outlaw | Multiple ribbons, wall penetration, range cutoff, repeated damage and initial lift tested | Loop balance and visual alignment |
 | Roadkill | Tumbling projectile, pitch, direct contact and blast ring tested | Compare ring falloff on slopes |
@@ -162,6 +162,14 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Warthog | Three mounts with red, white and blue trails. Volley and age damage tested | Spread and individual steering |
 | Darkside | Freeze plus forward stream. Center mount and combined status tested | Spacing on slopes |
 | Primeval | Three projectiles from unmodified mounts | Separation and target tracking |
+
+### Contact specials
+
+`drill_contact.c` tests which face a ray from the center of the unscaled CAR bounds reaches first. Ties favor the Z face. Once Auger catches a car, `vehicle_drill.c` places its center at the high-detail part 4 pivot and rotates its previous orientation about Auger’s forward axis. `src/game/battle/fixed.cpp` follows the half-angle quaternion products and rebuilds the basis from the forward column. The PC checks all eight scaled contact paths against the map. It moves the entire chassis to clear the road, and interpolates back to the suspension orientation after release. The console has independent contact motion.
+
+`tests/contact.cpp` checks an asymmetric capture, a shot hitting a rotated corner, the target’s moving gun mount, release on owner death, road clearance and a fall surface. `--check` places Club Kid in front of Auger in Hollywood and drives through a turn. The full 60-tick hold deals 900 damage. The test checks the horizontal pivot on every full tick and wheel support after release. Side views covered capture, turning and separation.
+
+Hammerhead uses the signed forward column for the initial contact impulse and both travel tests in `lunge_hit.c`. The first test requires forward travel along the lunge direction. The second requires closing on the other vehicle along that axis. A successful lunge deals 600 damage once per opponent. Ram damage is separate. Tests cover both directions, a faster target and an uphill approach. A Hollywood side view showed the lunge and subsequent separation.
 
 ### Hollywood impact checks
 

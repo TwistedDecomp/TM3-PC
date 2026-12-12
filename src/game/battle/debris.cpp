@@ -7,8 +7,7 @@ namespace tm3 {
 void Combat::explode(const Scene& scene, const Driver& d) {
     const auto& car = scene.models[d.model];
     vec3 impact = d.fatalImpact.value_or(d.position);
-    auto right = glm::normalize(glm::cross(d.forward(), d.up));
-    glm::mat3 basis(right, d.up, glm::cross(right, d.up));
+    auto basis = d.bodyBasis();
     // Keep the visual random stream independent of opponent decisions.
     auto roll = [&]() {
         debrisSeed = debrisSeed * 0x41c64e6du + 0x3039u;
@@ -18,7 +17,7 @@ void Combat::explode(const Scene& scene, const Driver& d) {
         if (!part.count || (part.kind >= 4 && (car.name == "SWEET" || car.name == "OUTLAW") &&
                             part.kind != d.parts.selection()))
             continue;
-        vec3 position = d.position + basis * part.origin;
+        vec3 position = d.bodyOrigin() + basis * part.origin;
         vec3 direction = position - impact;
         direction.y = 4 * std::abs(direction.y);
         if (glm::length(direction) < .01f)

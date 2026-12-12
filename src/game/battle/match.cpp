@@ -111,6 +111,7 @@ void Match::step(Scene& s, Controls input) {
             d.velocity = {};
             d.frontMotion = {};
             d.up = {0, 1, 0};
+            d.drillPose.reset();
             d.speed = d.steering = 0;
             d.suspension = {};
             d.fallen = false;

@@ -36,6 +36,7 @@ int main() {
         testRain();
         testStandard();
         testSpecials();
+        testContactSpecials();
         testStreams();
         testMatch();
         testInventory();

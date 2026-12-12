@@ -85,8 +85,25 @@ bool Driver::takeDamage(int amount, int source) {
 
 vec3 Driver::forward() const { return {std::sin(yaw), 0, -std::cos(yaw)}; }
 
+vec3 Driver::bodyOrigin() const {
+    if (!drillPose)
+        return position;
+    // Keep the upright suspension origin separate from the rotated CAR
+    // origin. Both share the same center during capture and recovery.
+    auto half = drillPose->halfHeight;
+    auto center = consoleVector(position + up * float(half));
+    return worldVector(center + scaleQ12(drillPose->rotation.down, half));
+}
+
+glm::mat3 Driver::bodyBasis() const {
+    if (drillPose)
+        return drillPose->rotation.worldBasis();
+    auto side = glm::normalize(glm::cross(forward(), up));
+    return {side, up, -glm::cross(up, side)};
+}
+
 vec3 Driver::aimAxis(bool rear) const {
-    auto axis = glm::cross(up, glm::normalize(glm::cross(forward(), up)));
+    auto axis = -bodyBasis()[2];
     return rear ? -axis : axis;
 }
 
@@ -140,6 +157,16 @@ void Driver::step(const Scene& s, Controls controls, bool jumpPaid) {
     float target = angle * (2 * std::numbers::pi_v<float> / 4096);
     steering += std::clamp(target - steering, -0.085f, 0.085f);
     float acceleration = transmission.step(car, controls, speed);
+    if (drillPose && drillPose->held) {
+        // updateVehicleDrill places all eight contacts on the next full
+        // tick. Upright wheel probes would drive the car off the drill.
+        jumpHeld = controls.jump;
+        specialEnergy = std::min(energyLimit, specialEnergy + 1);
+        suspension = {};
+        travel = {};
+        frontMotion = {};
+        return;
+    }
     VehicleFrame startFrame(*this);
     auto heading = forward();
     if (suspension.grounded) {

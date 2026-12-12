@@ -52,4 +52,33 @@ glm::ivec3 normalizeQ12(glm::ivec3 v) {
         v[i] = (int16_t(v[i]) * scale) >> parts.exponent;
     return v;
 }
+
+void RotationQ12::orthonormalize() {
+    auto cross = [](glm::ivec3 a, glm::ivec3 b) {
+        return glm::ivec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) >> 12;
+    };
+    forward = normalizeQ12(forward);
+    auto normal = cross(forward, right);
+    if (normal == glm::ivec3{})
+        normal = cross(forward, forward.x ? glm::ivec3(0, 0, -4096) : glm::ivec3(4096, 0, 0));
+    down = normalizeQ12(normal);
+    right = cross(down, forward);
+}
+
+void RotationQ12::turnAbout(glm::ivec3 axis, int angle) {
+    // quaternionFromAxisAngle truncates the half angle. quaternionToMatrix
+    // rounds each double product before the additions and subtractions.
+    auto cs = cosSinQ12(angle / 2);
+    auto q = (axis * cs.y + 2048) >> 12;
+    auto product = [](int a, int b) { return roundQ12(2 * a * b); };
+    int xx = product(q.x, q.x), yy = product(q.y, q.y), zz = product(q.z, q.z);
+    int xy = product(q.x, q.y), xz = product(q.x, q.z), yz = product(q.y, q.z);
+    int wx = product(cs.x, q.x), wy = product(cs.x, q.y), wz = product(cs.x, q.z);
+    RotationQ12 turn{{4096 - yy - zz, xy + wz, xz - wy},
+                     {xy - wz, 4096 - xx - zz, yz + wx},
+                     {xz + wy, yz - wx, 4096 - xx - yy}};
+    forward = turn.rotate(forward);
+    right = turn.rotate(right);
+    orthonormalize();
+}
 } // namespace tm3

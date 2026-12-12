@@ -65,17 +65,10 @@ vec3 bulletStep(vec3 velocity) {
 void ProjectileFrame::face(glm::ivec3 direction) {
     // updateEffectFacing and orthonormalizeRotationColumns(2, 0). Retain
     // the previous side on an axis crossing unless it becomes parallel.
-    auto cross = [](glm::ivec3 a, glm::ivec3 b) {
-        return glm::ivec3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) >> 12;
-    };
     if (direction.x && direction.z)
         right = {direction.z, 0, -direction.x};
-    forward = normalizeQ12(direction);
-    auto normal = cross(forward, right);
-    if (normal == glm::ivec3{})
-        normal = cross(forward, forward.x ? glm::ivec3(0, 0, -4096) : glm::ivec3(4096, 0, 0));
-    down = normalizeQ12(normal);
-    right = cross(down, forward);
+    forward = direction;
+    orthonormalize();
 }
 
 void Trail::sample(vec3 p, const ProjectileFrame& frame) {

@@ -7,7 +7,7 @@
 namespace tm3 {
 int selectTarget(const Scene& s, std::span<const Driver> drivers, size_t owner, bool rear) {
     const auto& shooter = drivers[owner];
-    const glm::ivec3 origin(consoleVector(shooter.position));
+    const glm::ivec3 origin(consoleVector(shooter.bodyOrigin()));
     const glm::ivec3 center(consoleVector(shooter.pivot(s)));
     const glm::ivec3 axis(consoleVector(shooter.aimAxis(rear) * 4096.f));
     constexpr int minimum = std::numeric_limits<int>::min();

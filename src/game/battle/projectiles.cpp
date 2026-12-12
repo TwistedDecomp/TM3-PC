@@ -39,10 +39,10 @@ const Projectile& projectile(int variant) {
 void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant, int target, bool rear,
             Mount mount, float height) {
     auto& car = scene.models[d.model];
-    auto start = mountPosition(car, d, mount) + d.up * height;
+    auto start = mountPosition(car, d, mount) + d.bodyBasis()[1] * height;
     auto forward = d.aimAxis(rear);
     auto& def = projectile(variant);
-    auto offset = scaleQ12(consoleVector(d.up * 4096.f), def.rise);
+    auto offset = scaleQ12(consoleVector(d.bodyBasis()[1] * 4096.f), def.rise);
     auto direction = normalizeQ12(consoleVector(forward * 4096.f) + offset);
     auto axis = worldVector(direction) / 4096.f;
     auto tint = def.tint / 255.f;

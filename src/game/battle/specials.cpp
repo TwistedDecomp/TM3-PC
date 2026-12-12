@@ -16,8 +16,8 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
         start(Effect::Ring, 15);
         auto& ring = combat.specials.back();
         ring.position.y += 20;
-        ring.normal = d.up;
-        ring.right = glm::normalize(glm::cross(d.forward(), d.up));
+        ring.normal = d.bodyBasis()[1];
+        ring.right = d.bodyBasis()[0];
         auto axis = consoleVector(d.aimAxis() * 4096.f);
         int speed = projectedSpeed(d, axis);
         ring.step = worldVector(scaleQ12(scaleQ12(axis, speed), 136));
@@ -34,8 +34,8 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
     if (name == "HAMMER") {
         start(Effect::Lunge, 60);
         combat.specials.back().reverse = rear;
-        auto heading = glm::normalize(glm::cross(d.up, glm::cross(d.forward(), d.up)));
-        d.pendingImpulse += heading * (rear ? -4096.f : 4096.f);
+        auto heading = consoleVector(d.aimAxis(rear) * 4096.f);
+        d.pendingImpulse += worldVector(heading);
     }
     if (name == "THUMPER")
         start(Effect::Wave, 15);
@@ -50,20 +50,26 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
 }
 
 void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
-    advanceContactAttacks(drivers, combat.specials);
+    advanceContactAttacks(s, drivers, combat.specials);
     for (auto& d : drivers) {
         auto& p = d.parts;
         if (!p.drillVoice)
             continue;
-        bool active = p.drillSpeed > 0 ||
-                      std::any_of(combat.specials.begin(), combat.specials.end(), [&](auto& e) {
-                          return e.kind == Effect::Drill && e.owner == int(d.model);
-                      });
-        int pitch = active && d.vitals.alive() ? 0x600 + ((p.drillSpeed * 3072 + 2048) >> 12) : 0;
-        if (!pitch || !(p.frames & 1))
-            combat.sounds.push_back({carSoundBase + int(d.model), pitch, d.position, p.drillVoice});
+        bool drilling = std::any_of(combat.specials.begin(), combat.specials.end(), [&](auto& e) {
+            return e.kind == Effect::Drill && e.owner == int(d.model);
+        });
+        if ((p.frames & 1) && d.vitals.alive())
+            continue;
+        int pitch =
+            (drilling || p.drillSpeed) && d.vitals.alive() ? 0x600 + roundQ12(p.drillSpeed * 3072) : 0;
+        combat.sounds.push_back({carSoundBase + int(d.model), pitch, d.pivot(s), p.drillVoice});
         if (!pitch)
             p.drillVoice = 0;
+        else if (!drilling) {
+            // updateVehicleDrill sets the pitch before subtracting eight.
+            p.drillSpeed = std::max(0, p.drillSpeed - 8);
+            p.drillAngle = (p.drillAngle + p.drillSpeed) & 4095;
+        }
     }
     for (auto& effect : combat.specials) {
         if (effect.kind == Effect::Ring || effect.kind == Effect::Blast) {

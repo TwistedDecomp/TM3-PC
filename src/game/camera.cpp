@@ -47,11 +47,12 @@ void Camera::update(const Scene& scene, const Driver& car, bool lookBack) {
     lastPivot = pivot;
     reversed = lookBack;
     if (view == View::InCar) {
-        up = car.up;
-        forward = glm::normalize(heading - up * glm::dot(heading, up));
+        up = car.bodyBasis()[1];
+        forward = glm::normalize(car.aimAxis());
         if (lookBack)
             forward = -forward;
-        eye = clearGround(scene, pivot - forward * 96.f, 64.f + 16.f * (1.f - up.y));
+        eye = clearGround(scene, car.bodyOrigin() + up * 96.f - forward * 96.f,
+                          64.f + 16.f * (1.f - up.y));
         return;
     }
     auto index = static_cast<int>(view);

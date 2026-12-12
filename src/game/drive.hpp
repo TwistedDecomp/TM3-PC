@@ -1,4 +1,5 @@
 #pragma once
+#include "game/battle/fixed.hpp"
 #include "game/inventory.hpp"
 #include "game/suspension.hpp"
 #include "game/transmission.hpp"
@@ -15,11 +16,17 @@ struct Driver {
     struct Animation {
         unsigned frames = 0, drillVoice = 0;
         int drillSpeed = 0, drillAngle = 0;
-        bool held = false;
-        vec3 axis{0, 0, -1};
-        float roll = 0;
         int selection() const { return 4 + ((frames / 6) % 2); }
     } parts;
+    struct DrillPose {
+        RotationQ12 rotation;
+        int halfHeight;
+        size_t owner;
+        bool held = true;
+    };
+    std::optional<DrillPose> drillPose;
+    vec3 bodyOrigin() const;
+    glm::mat3 bodyBasis() const;
     Suspension suspension;
     static constexpr int energyLimit = 4096;
     int specialEnergy = energyLimit;

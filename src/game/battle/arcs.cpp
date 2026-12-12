@@ -50,8 +50,7 @@ void path(Combat& combat, const ArcNode& node, Ribbon& link, const Scene& scene,
 void startArc(Combat& combat, const Scene& scene, const Driver& d, int slot) {
     if (slot == Special) {
         auto& node = combat.arcs.emplace_back(ArcNode{int(d.model), d.pivot(scene), 2048, 1536, 10});
-        auto right = glm::normalize(glm::cross(d.forward(), d.up));
-        node.basis = {right, d.up, glm::cross(right, d.up)};
+        node.basis = d.bodyBasis();
         node.voice = combat.nextVoice++;
         combat.sounds.push_back({carSoundBase + int(d.model), 0x616, node.position, node.voice});
         return;

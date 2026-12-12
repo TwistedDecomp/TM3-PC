@@ -133,7 +133,7 @@ EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const 
             flame(fire.position, fire.width, fire.width * 1.5f, fire.age);
         for (auto& d : match.drivers)
             if (d.vitals.alive() && d.burning)
-                flame(d.position + d.up * 64.f, 120, 120, combat.tick);
+                flame(d.bodyOrigin() + d.bodyBasis()[1] * 64.f, 120, 120, combat.tick);
     }
     for (auto& light : s.billboards) {
         float phase = (combat.tick * light.phaseStep % 8192) * .00076699f;

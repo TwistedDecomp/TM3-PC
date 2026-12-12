@@ -45,7 +45,7 @@ void testSpecials() {
     expect(contact() && combat.specials.front().captured == 1, "front face captures target");
     advance(2);
     expect(target.vitals.health == 4081 && owner.parts.drillSpeed == 478 &&
-               owner.parts.drillAngle == 478 && target.parts.roll > 0,
+               owner.parts.drillAngle == 478 && target.drillPose && target.drillPose->held,
            "drill slows and rotates target");
     target.position.z = -1025;
     advance(2);
@@ -55,7 +55,9 @@ void testSpecials() {
     advance(116);
     expect(combat.specials.empty(), "drill ends after 60 ticks");
     advance(2);
-    expect(owner.parts.drillSpeed == 674 && owner.parts.drillVoice == drill, "drill spin down");
+    expect(owner.parts.drillSpeed == 674 && owner.parts.drillVoice == drill &&
+               combat.sounds.front().pitch == 2048,
+           "drill pitch precedes spin down");
     for (int i = 0; i < 172; ++i) {
         advance(1);
         if (!owner.parts.drillVoice) {
@@ -66,7 +68,7 @@ void testSpecials() {
     }
     expect(!owner.parts.drillVoice, "drill loop stopped");
     advance(2);
-    expect(!owner.parts.drillSpeed && !target.parts.roll, "drill stops and target settles");
+    expect(!owner.parts.drillSpeed && !target.drillPose, "drill stops and target settles");
     for (bool rear : {false, true}) {
         start("HAMMER", rear);
         float sign = rear ? 1.f : -1.f;

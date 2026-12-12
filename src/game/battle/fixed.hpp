@@ -18,4 +18,17 @@ int vectorLength(glm::ivec3);
 
 // Return a Q12 direction using the original 16-bit GTE input registers.
 glm::ivec3 normalizeQ12(glm::ivec3);
+
+// Columns are in console coordinates. Keep the unshifted products for
+// contact velocities, and shift once per component for positions.
+struct RotationQ12 {
+    glm::ivec3 right{4096, 0, 0}, down{0, 4096, 0}, forward{0, 0, 4096};
+    glm::ivec3 rotateQ12(glm::ivec3 p) const { return right * p.x + down * p.y + forward * p.z; }
+    glm::ivec3 rotate(glm::ivec3 p) const { return rotateQ12(p) >> 12; }
+    glm::mat3 worldBasis() const {
+        return glm::mat3(worldVector(right), -worldVector(down), -worldVector(forward)) / 4096.f;
+    }
+    void orthonormalize();
+    void turnAbout(glm::ivec3 axis, int angle);
+};
 } // namespace tm3
