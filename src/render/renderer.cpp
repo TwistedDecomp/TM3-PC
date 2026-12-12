@@ -1,4 +1,5 @@
-#include "renderer.hpp"
+#include "render/renderer.hpp"
+#include <SDL3/SDL.h>
 #include <algorithm>
 #include <epoxy/gl.h>
 #include <glm/gtc/matrix_transform.hpp>

@@ -95,10 +95,10 @@ The native code follows [TM3Decomp revision cc15ff0](https://github.com/TwistedD
 
 | PC source | Corresponding TM3Decomp sources |
 | --- | --- |
-| `src/disc.cpp` | `docs/rev1_build_inputs.sha256`, `src/disc_file_read.c` |
-| `src/assets.cpp` | `src/map_rebase.c`, `include/tile_map.h`, `src/prepare_world_image_pack.c`, `src/vehicle_model.c` |
-| `src/renderer.cpp` | `src/draw_visible_terrain_tiles.c`, `src/vehicle_draw.c`, `src/map_shade.c` |
-| `src/drive.cpp`, `src/input.cpp` | `src/vehicle_spawn.c`, `src/intersect_segment_with_face.c`, `src/vehicle_drive_update.c`, `src/vehicle_input_update.c` |
-| `src/music.cpp` | `src/main.c`, `src/cd_audio.c` |
+| `src/assets/disc.cpp` | `docs/rev1_build_inputs.sha256`, `src/disc_file_read.c` |
+| `src/assets/car.cpp`, `src/assets/terrain.cpp` | `src/map_rebase.c`, `include/tile_map.h`, `src/prepare_world_image_pack.c`, `src/vehicle_model.c` |
+| `src/render/renderer.cpp` | `src/draw_visible_terrain_tiles.c`, `src/vehicle_draw.c`, `src/map_shade.c` |
+| `src/game/drive.cpp`, `src/input/input.cpp` | `src/vehicle_spawn.c`, `src/intersect_segment_with_face.c`, `src/vehicle_drive_update.c`, `src/vehicle_input_update.c` |
+| `src/audio/music.cpp` | `src/main.c`, `src/cd_audio.c` |
 
 The console sources rely on 32-bit pointers, PsyQ and MIPS instructions. The PC implementation decodes file offsets explicitly, builds GPU meshes, and uses a fixed simulation step. OpenGL is the first graphics backend.

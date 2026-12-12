@@ -1,5 +1,5 @@
 #pragma once
-#include "disc.hpp"
+#include "assets/disc.hpp"
 #include <SDL3/SDL.h>
 #include <memory>
 

@@ -8,10 +8,19 @@ find_package(glm REQUIRED CONFIG)
 find_package(OpenSSL REQUIRED COMPONENTS Crypto)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(EPOXY REQUIRED IMPORTED_TARGET epoxy)
-add_library(tm3core src/disc.cpp src/assets.cpp src/drive.cpp src/input.cpp src/music.cpp)
+add_library(tm3core
+  src/assets/disc.cpp
+  src/assets/scene.cpp
+  src/assets/car.cpp
+  src/assets/terrain.cpp
+  src/audio/music.cpp
+  src/game/collision.cpp
+  src/game/drive.cpp
+  src/input/input.cpp
+)
 target_include_directories(tm3core PUBLIC src)
 target_link_libraries(tm3core PUBLIC glm::glm SDL3::SDL3 PRIVATE OpenSSL::Crypto)
-add_executable(tm3 src/main.cpp src/renderer.cpp)
+add_executable(tm3 src/app/main.cpp src/app/run.cpp src/render/renderer.cpp)
 target_link_libraries(tm3 PRIVATE tm3core PkgConfig::EPOXY)
 if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   target_compile_options(tm3core PRIVATE -Wall -Wextra -Wpedantic)

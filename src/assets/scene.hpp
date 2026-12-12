@@ -1,5 +1,5 @@
 #pragma once
-#include "disc.hpp"
+#include "assets/disc.hpp"
 #include <array>
 #include <glm/glm.hpp>
 

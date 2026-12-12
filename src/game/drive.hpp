@@ -1,14 +1,7 @@
 #pragma once
-#include "assets.hpp"
-#include "input.hpp"
-
+#include "game/collision.hpp"
+#include "game/controls.hpp"
 namespace tm3 {
-struct Hit {
-    float fraction = 1;
-    vec3 normal{};
-    bool found = false;
-};
-Hit trace(const Scene&, vec3 from, vec3 to);
 struct Driver {
     vec3 position{}, up{0, 1, 0};
     float yaw = 0, speed = 0, spin = 0, steering = 0, fall = 0;
