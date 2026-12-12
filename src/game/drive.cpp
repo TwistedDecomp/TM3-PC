@@ -1,5 +1,6 @@
 #include "game/drive.hpp"
 #include "game/battle/fixed.hpp"
+#include "game/battle/vehicle_frame.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -139,6 +140,7 @@ void Driver::step(const Scene& s, Controls controls, bool jumpPaid) {
     float target = angle * (2 * std::numbers::pi_v<float> / 4096);
     steering += std::clamp(target - steering, -0.085f, 0.085f);
     float acceleration = transmission.step(car, controls, speed);
+    VehicleFrame startFrame(*this);
     auto heading = forward();
     if (suspension.grounded) {
         auto lateral = glm::cross(heading, vertical);
@@ -203,17 +205,36 @@ void Driver::step(const Scene& s, Controls controls, bool jumpPaid) {
         auto top = position + vertical * height;
         auto roof = trace(s, beforeSprings, top, Trace::Barrier);
         if (roof.found && roof.normal.y < 0) {
-            position.y = glm::mix(beforeSprings.y, top.y, roof.fraction) - height;
-            velocity.y = std::min(0.f, velocity.y);
-            vec3 downhill{support.x, 0, support.z};
-            if (glm::length(downhill) > .001f) {
-                downhill = glm::normalize(downhill);
-                position -= downhill * std::min(0.f, glm::dot(position - previous, downhill));
-                velocity -= downhill * std::min(0.f, glm::dot(velocity, downhill));
+            auto contact = glm::mix(beforeSprings, top, roof.fraction);
+            vec3 side{roof.normal.x, 0, roof.normal.z};
+            float lateral = glm::dot(side, side);
+            if (suspension.grounded && lateral > .5f) {
+                // A steep overhang can wedge the car against the road.
+                // Resolve along the wall's horizontal normal so the next
+                // wheel probes still start above the supporting surface.
+                float depth = glm::dot(contact - top, roof.normal);
+                position += side * ((depth + .01f) / lateral);
+                velocity -= side * (std::min(0.f, glm::dot(velocity, side)) / lateral);
+            } else {
+                position.y = contact.y - height;
+                velocity.y = std::min(0.f, velocity.y);
+                vec3 downhill{support.x, 0, support.z};
+                if (glm::length(downhill) > .001f) {
+                    downhill = glm::normalize(downhill);
+                    position -= downhill * std::min(0.f, glm::dot(position - previous, downhill));
+                    velocity -= downhill * std::min(0.f, glm::dot(velocity, downhill));
+                }
             }
         }
     }
     travel = position - previous;
+    // The PC chassis currently drives all four body contacts. Difference
+    // their offsets before truncating to whole map units so a slow turn
+    // still changes the speed at the two corners.
+    VehicleFrame endFrame(*this);
+    auto points = upperContacts(s.models[model], false);
+    for (size_t i = 0; i < points.size(); ++i)
+        frontMotion[i] = (endFrame.rotateQ12(points[i]) - startFrame.rotateQ12(points[i])) * 60;
     speed = glm::dot(velocity, forward());
     if (frozen)
         spin.fill(0);

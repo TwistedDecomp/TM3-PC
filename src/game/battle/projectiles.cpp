@@ -51,7 +51,9 @@ void launch(Combat& combat, const Scene& scene, Driver& d, int slot, int variant
     int duration = def.lifetime ? 2 * (def.lifetime + 1) : std::numeric_limits<int>::max();
     if (variant == 7 || variant == 16)
         target = -1;
-    int speed = std::max(1, def.speed + dotQ12(consoleVector(d.velocity), direction));
+    // The GTE consumes the low signed half of the launch speed, including
+    // zero or negative relative speed when firing behind a fast vehicle.
+    int speed = int16_t(def.speed + projectedSpeed(d, direction));
     auto velocity = worldVector(scaleQ12(direction, speed));
     auto& shot =
         combat.shots.emplace_back(Shot{start, velocity, tint, int(d.model), target, slot, 0, duration,

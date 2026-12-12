@@ -21,6 +21,8 @@ void testMalformed() {
 int main() {
     try {
         testDrive();
+        testLauncher();
+        testNavigation();
         testAim();
         testCombat();
         testCommands();

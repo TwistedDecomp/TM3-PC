@@ -5,13 +5,6 @@
 #include <numbers>
 
 namespace tm3 {
-int regionAt(const Navigation& nav, float height) {
-    for (size_t i = 0; i < nav.regions.size(); ++i)
-        if (height > nav.regions[i].bottom && height <= nav.regions[i].top)
-            return int(i);
-    return 0;
-}
-
 int Pursuit::roll() {
     random = random * 0x41c64e6du + 0x3039u;
     return (random >> 16) & 32767;
@@ -44,8 +37,13 @@ bool visibleContact(const Scene& s, const Driver& car, const Driver& other) {
     if (other.model && other.vitals.health * 4096 / other.vitals.maximum < 1229)
         return false;
     constexpr vec3 lift{0, 80, 0};
-    return distance2D(other.position - car.position) < s.models[car.model].vehicle.targetRadius &&
-           !trace(s, car.position + lift, other.position + lift).found;
+    if (distance2D(other.position - car.position) >= s.models[car.model].vehicle.targetRadius)
+        return false;
+    if (s.navigation.regions.empty())
+        return !trace(s, car.position + lift, other.position + lift).found;
+    auto& region = s.navigation.regions[regionAt(s.navigation, car.position.y)];
+    return !navigationBlocked(region, {car.position.x, car.position.z},
+                              {other.position.x, other.position.z});
 }
 
 bool Pursuit::decisionFrame(const Driver& car, const Combat& combat) const {

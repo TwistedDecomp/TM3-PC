@@ -7,7 +7,7 @@ struct StreamSegment {
     int owner;
     vec3 position, step, forward, up;
     int frame, age = 0;
-    vec3 midpoint() const { return position - step * .5f; }
+    vec3 midpoint() const { return glm::trunc(position - step * .5f); }
     int width() const { return kind == Effect::Flame ? 80 + 8 * age : 100 + 32 * age; }
 };
 struct Combat;

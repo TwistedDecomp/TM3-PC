@@ -33,7 +33,7 @@ void testStreams() {
     start("THUMPER");
     step(1);
     auto first = combat.streams.at(0);
-    expect(first.step == vec3(0, 0, -133) && first.position == vec3(0, 60, -233) && first.frame == 1 &&
+    expect(first.step == vec3(0, 0, -132) && first.position == vec3(0, 60, -232) && first.frame == 1 &&
                first.width() == 132 && !cars[0].burning,
            "wave center mount, step and texture");
     expect(cars[1].vitals.health == 4080 && cars[1].velocity.z < 0, "wave contact damage");
@@ -52,8 +52,9 @@ void testStreams() {
     cars[0].velocity = {600, 0, -600};
     step(1);
     first = combat.streams.front();
-    expect(first.step == vec3(0, 0, -100) && first.position.x == 0 && first.position.z >= -207 &&
-               first.position.z <= -192 && first.width() == 88 && first.frame == 13,
+    expect(first.step == vec3(0, 0, -99) && first.midpoint().z == std::trunc(first.position.z + 49.5f) &&
+               first.position.x == 0 && first.position.z >= -206 && first.position.z <= -191 &&
+               first.width() == 88 && first.frame == 13,
            "flame longitudinal jitter and inherited motion");
     expect(cars[1].vitals.health == 4092 && cars[1].burning == 240 && cars[1].turboDelay == -1,
            "initial flame hit");

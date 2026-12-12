@@ -42,7 +42,7 @@ void Pursuit::reactToDamage(const Scene& s, Driver& car, std::span<const Driver>
             continue;
         setOpponent(0);
         timedRoam = false;
-        route = std::move(path);
+        beginRoute(s, car, std::move(path));
         search = 0;
         break;
     }
@@ -126,7 +126,7 @@ void Pursuit::plan(const Scene& scene, const Driver& car, std::span<const Driver
         if (!detour.empty()) {
             setOpponent(-1);
             timedRoam = true;
-            route = std::move(detour);
+            beginRoute(scene, car, std::move(detour));
             search = 0;
         }
         return;
@@ -140,7 +140,7 @@ void Pursuit::plan(const Scene& scene, const Driver& car, std::span<const Driver
             search = 0;
             return;
         }
-        route = roam(nav, nearestNode(scene, car.position), 15);
+        beginRoute(scene, car, roam(nav, nearestNode(scene, car.position), 15));
         if (!route.empty())
             setOpponent(-1);
     }

@@ -25,6 +25,15 @@ void separate(const Scene& scene, Driver& car, vec3 motion) {
     // barrier hit too, since an endpoint on the plane can round through it.
     auto pivot = car.position + vec3(0, 80, 0);
     auto barrier = trace(scene, pivot, pivot + motion, Trace::Barrier);
+    // A bank can overhang the road. Keep the roof on the same side of
+    // its face as the upper sweep used by moveBody on the following step.
+    float height = scene.models[car.model].extent.y;
+    if (height > 80) {
+        auto top = car.position + vec3(0, height, 0);
+        auto roof = trace(scene, top, top + motion, Trace::Barrier);
+        if (roof.found && roof.fraction <= barrier.fraction)
+            barrier = roof;
+    }
     if (hit.found && hit.normal.y < .5f && hit.fraction <= barrier.fraction)
         barrier = hit;
     if (barrier.found) {

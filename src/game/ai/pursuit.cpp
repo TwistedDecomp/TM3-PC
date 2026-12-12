@@ -9,27 +9,6 @@ namespace tm3 {
 namespace {
 glm::vec2 horizontal(vec3 v) { return {v.x, v.z}; }
 } // namespace
-int nearestNode(const Scene& s, vec3 position) {
-    int region = regionAt(s.navigation, position.y);
-    int best = -1;
-    float score = 8192;
-    for (size_t i = 0; i < s.navigation.nodes.size(); ++i) {
-        auto& node = s.navigation.nodes[i];
-        if (!node.enabled || node.region != region)
-            continue;
-        float distance = glm::distance(horizontal(position), node.position);
-        if (distance >= score)
-            continue;
-        auto a = position + vec3(0, 80, 0);
-        auto b = vec3(node.position.x, a.y, node.position.y);
-        if (trace(s, a, b, Trace::Barrier).found)
-            continue;
-        best = i;
-        score = distance;
-    }
-    return best;
-}
-
 // Same directed edge costs as navigation_target_search. A min heap replaces
 // the intrusive sorted queue in the packed console node records.
 std::vector<int> findRoute(const Navigation& nav, int from, int to) {
@@ -85,7 +64,7 @@ Controls Pursuit::update(const Scene& s, Driver& car, std::span<const Driver> dr
             // A fresh search from the nearest node can send a driver back
             // to a waypoint it just passed. Preserve the untraveled suffix.
             if (route.empty() || route.back() != end)
-                route = findRoute(s.navigation, nearestNode(s, car.position), end);
+                beginRoute(s, car, findRoute(s.navigation, nearestNode(s, car.position), end));
             search = 2 * settings.pathInterval;
         }
         while (!route.empty()) {

@@ -2,6 +2,7 @@
 #include "game/battle/combat.hpp"
 #include "game/battle/fixed.hpp"
 #include "game/battle/flight.hpp"
+#include "game/battle/vehicle_frame.hpp"
 #include <algorithm>
 
 namespace tm3 {
@@ -12,20 +13,22 @@ int Combat::randomEffect() {
 constexpr int lifetime = 15;
 void emitSegment(Combat& combat, const Scene& s, const SpecialEffect& emitter, const Driver& owner) {
     bool flame = emitter.kind == Effect::Flame;
-    auto right = glm::normalize(glm::cross(owner.forward(), owner.up));
-    auto axis = glm::cross(owner.up, right);
-    auto origin = mountPosition(s.models[owner.model], owner, Mount::Center);
+    VehicleFrame transform(owner);
+    auto mount = consoleVector(s.models[owner.model].mounts[size_t(Mount::Center)]);
     int frame;
     if (flame) {
         // initializeFlameEmitter samples the transform once before its first update.
         if (emitter.age == 2)
             combat.randomEffect();
-        origin += axis * float((combat.randomEffect() & 15) - 8);
+        mount.z += (combat.randomEffect() & 15) - 8;
         frame = std::max(0, int(s.effects[0].size()) - 1);
     } else
         frame = emitter.age / 2 % std::max(1, int(s.effectSprites[2].size()));
-    float speed = (flame ? 2400.f : 4000.f) + std::round(glm::dot(owner.velocity, axis));
-    auto step = flightStep(glm::round(axis * speed)) * 2.f;
+    auto origin = worldVector(transform.world(mount));
+    int speed = (flame ? 2400 : 4000) + projectedSpeed(owner, transform.forward);
+    auto velocity = scaleQ12(transform.forward, speed);
+    auto step = worldVector(scaleQ12(velocity, 136));
+    auto axis = worldVector(transform.forward) / 4096.f;
     combat.streams.push_back({emitter.kind, emitter.owner, origin, step, axis, owner.up, frame});
 }
 

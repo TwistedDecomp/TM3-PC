@@ -20,6 +20,7 @@ add_library(tm3core
   src/audio/effects.cpp
   src/audio/music.cpp
   src/game/ai/pursuit.cpp
+  src/game/ai/navigation.cpp
   src/game/ai/targets.cpp
   src/game/ai/actions.cpp
   src/game/battle/aim.cpp
@@ -80,6 +81,8 @@ if(BUILD_TESTING)
     tests/tests.cpp
     tests/audio.cpp
     tests/aim.cpp
+    tests/launcher.cpp
+    tests/navigation.cpp
     tests/combat.cpp
     tests/commands.cpp
     tests/actions.cpp

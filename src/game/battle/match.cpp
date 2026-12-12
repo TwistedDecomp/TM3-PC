@@ -109,6 +109,7 @@ void Match::step(Scene& s, Controls input) {
             d.travel = {};
             d.yaw = std::atan2(portal.forward.x, -portal.forward.z);
             d.velocity = {};
+            d.frontMotion = {};
             d.up = {0, 1, 0};
             d.speed = d.steering = 0;
             d.suspension = {};

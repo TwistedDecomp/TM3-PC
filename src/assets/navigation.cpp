@@ -19,8 +19,21 @@ Navigation loadNavigation(const Bytes& bytes) {
     size_t cursor = base + 28 + regions * 40;
     for (size_t i = 0; i < regions; ++i) {
         auto p = base + 28 + i * 40;
-        nav.regions.push_back({-float(f.i16(p + 16)), -float(f.i16(p + 18))});
-        cursor += f.u16(p + 22) * 4 + f.u16(p + 24) * 8;
+        auto& region =
+            nav.regions.emplace_back(Region{-float(f.i16(p + 16)), -float(f.i16(p + 18)), {}});
+        size_t points = f.u16(p + 22), slots = f.u16(p + 24);
+        auto point = [&](size_t index) {
+            require(index < points, "Invalid navigation slot endpoint");
+            auto offset = cursor + index * 4;
+            return glm::ivec2(f.i16(offset), -f.i16(offset + 2));
+        };
+        size_t start = cursor + points * 4;
+        require(start + slots * 8 <= end, "Invalid navigation slot table");
+        for (size_t j = 0; j < slots; ++j) {
+            auto slot = start + j * 8;
+            region.slots.push_back({point(f.u16(slot + 4)), point(f.u16(slot + 6)), f.u8(slot) != 0});
+        }
+        cursor = start + slots * 8;
     }
     size_t link = cursor + nodes * 28, limit = link + edges * 4;
     require(limit <= end, "Invalid navigation sections");

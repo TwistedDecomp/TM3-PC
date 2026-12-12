@@ -10,7 +10,7 @@ Use `--preview` for solo driving. The other ten world files currently run in sol
 
 The automatic transmission uses each car's four forward gear ratios and changes engine pitch as you drive. The dashboard shows speed, turbo, health, reserve lives, selected ammo and special energy. Turbo starts at 99 and lasts about seven seconds at full use. Drive through a spinning turbo pickup to refill it. Health and ammunition pickups use the amounts and respawn factors from the level.
 
-Hold Ctrl for machine guns and press F for the selected slot. Hold B to aim a selected projectile behind you. The name above the radar switches to the rear target. Guided shots keep their launch target when you turn or release B. Each car starts with two special attacks, two Fire missiles and one Napalm. Special ammo recharges automatically. Switching weapons carries over the remaining cooldown.
+Hold Ctrl for machine guns and press F for the selected slot. Hold B to aim a selected projectile behind you. The name above the radar switches to the rear target. Shots inherit your motion at launch. In a turn, the outside machine gun fires a faster shot than the inside gun. Guided shots keep their launch target when you turn or release B. Each car starts with two special attacks, two Fire missiles and one Napalm. Special ammo recharges automatically. Switching weapons carries over the remaining cooldown.
 
 Ricochet can bounce between walls and come back at you. You are safe from your own shot for just over half a second.
 

@@ -10,6 +10,8 @@ struct Driver {
     vec3 position{}, up{0, 1, 0};
     float yaw = 0, speed = 0, steering = 0;
     vec3 velocity{}, pendingImpulse{}, travel{};
+    // Rotational component of contacts 7 (left) and 6 (right), in console Q12.
+    std::array<glm::ivec3, 2> frontMotion{};
     struct Animation {
         unsigned frames = 0, drillVoice = 0;
         int drillSpeed = 0, drillAngle = 0;

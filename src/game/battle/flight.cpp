@@ -6,6 +6,19 @@
 #include <algorithm>
 #include <cmath>
 namespace tm3 {
+int projectedSpeed(const Driver& d, glm::ivec3 axis, Mount contact) {
+    // vehicle_frame.c takes one gun contact. Other projectiles average
+    // contacts 7 and 6 first, then round dotVec32By16 and the Q12 speed.
+    auto base = consoleVector(d.velocity * 4096.f);
+    auto left = base + d.frontMotion[0];
+    auto right = base + d.frontMotion[1];
+    auto v = contact == Mount::Left ? left : contact == Mount::Right ? right : (left + right) / 2;
+    int64_t sum = 0;
+    for (int i = 0; i < 3; ++i)
+        sum += int64_t(v[i]) * axis[i];
+    return roundQ12(int((sum + 2048) >> 12));
+}
+
 vec3 mountPosition(const CarModel& car, const Driver& driver, Mount mount) {
     auto p = consoleVector(car.mounts[size_t(mount)]);
     return worldVector(VehicleFrame(driver).world(p));

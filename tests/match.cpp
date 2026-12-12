@@ -117,6 +117,32 @@ void testMatch() {
     low.step(corner, {});
     expect(low.position.z > 0 && low.position.x > low.position.z * .25f,
            "chassis center cannot pass through a corner straddled by both bumpers");
+    {
+        Scene tunnel;
+        tunnel.models.front().extent = {60, 110, 100};
+        tunnel.collision.push_back(
+            {glm::normalize(vec3(0, -1, -1)),
+             {{{100, -20, 200}, {-100, -20, 200}, {-100, 150, 30}, {100, 150, 30}}},
+             4});
+        Driver bumper, pinned;
+        bumper.position = {0, -10, -40};
+        pinned.position = {0, -10, 75};
+        expect(resolveImpact(tunnel, bumper, pinned, false) && pinned.position.z < 80,
+               "ram keeps a tall car under an overhanging bank");
+        tunnel.collision.front() = {
+            glm::normalize(vec3(0, -1, -2)),
+            {{{100, -140, 200}, {-100, -140, 200}, {-100, 200, 30}, {100, 200, 30}}},
+            4};
+        tunnel.collision.push_back(
+            {{0, 1, 0}, {{{-500, 0, 500}, {500, 0, 500}, {500, 0, -500}, {-500, 0, -500}}}, 4});
+        for (int tick = 0; tick < 120; ++tick) {
+            pinned.velocity.z = 800;
+            pinned.step(tunnel, {});
+            expect(pinned.position.y >= -12.01f && pinned.suspension.grounded &&
+                       pinned.position.y + 110 + 2 * pinned.position.z <= 260.01f,
+                   "sustained pressure cannot wedge a car through the road");
+        }
+    }
     // Slowly sliding along an oblique wall at large world coordinates
     // rounds X and Z differently. Exercise a full second of that drift.
     Scene slope;

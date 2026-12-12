@@ -19,7 +19,7 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
         ring.normal = d.up;
         ring.right = glm::normalize(glm::cross(d.forward(), d.up));
         auto axis = consoleVector(d.aimAxis() * 4096.f);
-        int speed = dotQ12(consoleVector(d.velocity), axis);
+        int speed = projectedSpeed(d, axis);
         ring.step = worldVector(scaleQ12(scaleQ12(axis, speed), 136));
         ring.growth = 200;
         ring.affectsOwner = false;

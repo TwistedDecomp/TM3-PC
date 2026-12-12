@@ -48,8 +48,9 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         d.gunDelay = 0;
     else if (!d.gunDelay) {
         auto heading = consoleVector(d.aimAxis() * 4096.f);
-        auto p = mountPosition(model, d, d.rightSide ? Mount::Right : Mount::Left);
-        int speed = 6144 + dotQ12(consoleVector(d.velocity), heading);
+        auto side = d.rightSide ? Mount::Right : Mount::Left;
+        auto p = mountPosition(model, d, side);
+        int speed = 6144 + projectedSpeed(d, heading, side);
         auto velocity = worldVector(scaleQ12(heading, speed));
         shots.push_back({p, velocity, {1, 1, 0}, int(index), -1, -1, 0, 360, 10, 0, 0, -1});
         sounds.push_back({8, 0x6f4, p});

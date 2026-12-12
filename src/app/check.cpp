@@ -285,7 +285,9 @@ void checkRetaliation(Scene& s) {
 }
 void checkHollywood(Scene& s) {
     Match match(s);
-    if (s.navigation.nodes.size() != 72 || match.opponents() != 2)
+    const auto& regions = s.navigation.regions;
+    if (s.navigation.nodes.size() != 72 || regions.size() != 2 || regions[0].slots.size() != 77 ||
+        regions[1].slots.size() != 30 || match.opponents() != 2)
         throw std::runtime_error("Incomplete Hollywood roster or graph");
     if (s.models[0].mounts[2] != vec3(4, 75, -140) || s.effects[3].empty() || !s.effectSizes[0].x ||
         !s.effectSizes[6].x || s.effectSprites[2].size() != 3 || s.effectSprites[4].empty() ||

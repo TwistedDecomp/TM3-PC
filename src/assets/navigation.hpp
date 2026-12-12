@@ -11,8 +11,13 @@ struct Node {
     bool enabled;
     std::vector<Edge> edges;
 };
+struct NavigationSlot {
+    glm::ivec2 first, last;
+    bool enabled;
+};
 struct Region {
     float bottom, top;
+    std::vector<NavigationSlot> slots;
 };
 struct Navigation {
     int pursuerLimit = 1;

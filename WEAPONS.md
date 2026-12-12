@@ -9,14 +9,14 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Item | Ammo | Implementation and checks | Open differences |
 | --- | --- | --- | --- |
 | Machine guns | Unlimited | Alternating CAR mounts, four-tick cadence, line gradient, 10 vehicle and 20 scenery damage. Unit, sign, rendered and match checks | Line width and sound mixing |
-| Fire | 2 / 10 | 300 direct damage, Q12 steering, yellow trail and recoil | Moving launcher velocity |
+| Fire | 2 / 10 | 300 direct damage, Q12 steering, yellow trail and recoil | Compare launches during suspension travel |
 | Homing | 0 / 10 | 400 direct damage, Q12 steering, target loss and purple trail | Close turns |
 | Power | 0 / 5 | 800 direct damage, unguided, terrain occlusion and automatic cycling | Contact impulse |
 | Freeze | 0 / 10 | 200 direct damage, three seconds frozen, brake and crossed sprites | Ice blending and sound |
 | Napalm | 1 / 10 | 600 direct damage and contact burn. Ground hits leave three fires and a fast ring | Placement on uneven terrain |
 | Remote | 0 / 5 | Rear contacts, manual and proximity triggers, owner damage and 40 scenery rays tested | Distant contacts and slopes on console |
 | Ricochet | 0 / 3 | 400 damage, lift, midpoint contact, multiple faces and owner grace period | Compare oblique bounces and spin against captures |
-| Speed | 0 / 30 | 80 direct damage, short cooldown, Q12 steering and short trail | Moving launcher velocity |
+| Speed | 0 / 30 | 80 direct damage, short cooldown, Q12 steering and short trail | Compare launches during suspension travel |
 | Rain | 0 / 10 | Climb, fan, landings and tapered shadow checked below | Compare terrain clipping and ignition on slopes |
 | Mortar | 0 / 10 | 500 direct damage, delayed lateral tracking, high arc and slow ring | Compare lift with console footage |
 | Radar | 0 / 10 | Tokyo dish tracking, beam and impact tested | Compare angle rounding and tint |
@@ -42,13 +42,19 @@ The rendered center and the 80-unit contact sphere sit 64 units above the segmen
 
 `vehicle_aim_target.c` measures range between vehicle centers. Alignment uses the direction from the shooter's transform origin to the other car's center. Height affects normalization. Only the horizontal axes enter the dot product. Rear fire reverses the aim axis. `tests/aim.cpp` covers pitch, body height, tied scores, rear fallback, invisibility, destroyed cars and the Freeze command. A rendered Hollywood check with Club Kid ahead and Thumper behind confirmed that the HUD and Homing shot selected the same car in each direction.
 
+### Moving launches
+
+`vehicle_frame.c` uses contact 7 for the left gun and 6 for the right. Missiles, Axel’s ring, Thumper’s waves and the flame emitters use the average before projecting onto the launch axis. `tests/launcher.cpp` checks adjusted CAR corners, alternating shots, forward and rear fire, fractional velocity, turning and respawn. `tests/streams.cpp` checks integer flight displacements and midpoint truncation. Flame jitter is applied to the local mount before rotating it.
+
+The port derives the rotational component from the change in orientation of each upper front corner. Independent contact velocities are still pending. A Hollywood right turn with Warthog gave forward contributions of 1400 on the left and 1207 on the right, with an average projection of 1304 at the sampled frame. The visual check also covered Firestarter and Thumper firing into a turn.
+
 ### Computer opponents
 
 `tests/actions.cpp` checks the four-phase decision schedule, machine-gun hold, secondary cooldown, target loss, jump priority and invisibility. A controlled match keeps one opponent facing the player to check that jumps occur and visibility returns after six seconds. `tests/streams.cpp` checks the delayed turbo response to repeated flame hits.
 
 Remote uses the deployment location and region. After 75 decisions, the computer can trigger it without a nearby victim once clear of the blast. Rain and Sweet Tooth’s head check their current positions. Action probabilities use the normal difficulty CAR and TER tables. The PC uses independent random streams.
 
-The eligible sector determines the attack and its direction. Forward and rear shots keep the current pursuit target. Without a pursuit target the CPU can lock onto the player through the normal selector. `tests/actions.cpp` checks the pursuit limit, death, timed detours, visibility, handoff and fallback selection. A rendered Hollywood run showed Club Kid chasing Warthog and Thumper chasing Club Kid. Thumper took over pursuit of Warthog during Club Kid’s detour. Navigation visibility remains approximate.
+The eligible sector determines the attack and its direction. Forward and rear shots keep the current pursuit target. Without a pursuit target the CPU can lock onto the player through the normal selector. `tests/actions.cpp` checks the pursuit limit, death, timed detours, visibility, handoff and fallback selection. A rendered Hollywood run showed Club Kid chasing Warthog and Thumper chasing Club Kid. Thumper took over pursuit of Warthog during Club Kid’s detour. The port now checks the level’s one-sided navigation segments before selecting a target and when starting a route. `tests/navigation.cpp` covers segment winding, endpoints, disabled segments and the 8192-unit route probe limit. The map’s dynamic changes to navigation segments are still pending.
 
 A roaming opponent or one pursuing another CPU can switch to the player when cumulative player damage exceeds 1,800, or 1,000 for Primeval. The original checks a strict threshold, a free pursuit slot and a path to the player’s node. An occupied slot keeps the accumulated damage for the next hit. A failed path search or a new pursuit assignment resets it. Burn ticks and animated flame contact carry no source. Thumper’s traveling waves do.
 

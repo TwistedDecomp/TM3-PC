@@ -6,14 +6,9 @@ namespace tm3 {
 namespace {
 // toggleRemoteBomb and the Eye marker share transformed corners 4 and 5.
 vec3 rearContactCenter(const Driver& driver, const CarModel& car) {
-    auto bounds = car.collisionBox();
-    const auto& settings = car.vehicle;
-    auto adjust = [](int extent, int adjustment) { return roundQ12(extent * (4096 + adjustment) / 2); };
-    int y = roundQ12(-int(bounds.high.y) * settings.lowerBoundScale);
-    int z = adjust(-int(bounds.high.z), settings.lengthAdjustment);
+    auto points = upperContacts(car, true);
     VehicleFrame frame(driver);
-    auto corner = [&](int x) { return frame.world({adjust(x, settings.widthAdjustment), y, z}); };
-    return worldVector((corner(int(bounds.low.x)) + corner(int(bounds.high.x))) / 2);
+    return worldVector((frame.world(points[0]) + frame.world(points[1])) / 2);
 }
 } // namespace
 

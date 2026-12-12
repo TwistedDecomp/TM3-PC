@@ -4,6 +4,7 @@
 namespace tm3 {
 struct Shot;
 enum class Mount { Left, Right, Center };
+int projectedSpeed(const Driver&, glm::ivec3 axis, Mount contact = Mount::Center);
 vec3 mountPosition(const CarModel&, const Driver&, Mount);
 void applyPendingImpulse(const CarModel&, Driver&);
 void contactImpulse(const CarModel&, Driver&, vec3 impulse);

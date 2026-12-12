@@ -8,6 +8,7 @@ struct Combat;
 int nearestNode(const Scene&, vec3);
 bool visibleContact(const Scene&, const Driver&, const Driver&);
 int regionAt(const Navigation&, float height);
+bool navigationBlocked(const Region&, glm::vec2 from, glm::vec2 to);
 struct Pursuit {
     std::vector<int> route;
     int search = 0, stalled = 0, reverse = 0, turbo = 0, lastTrigger = -1;
@@ -19,6 +20,7 @@ struct Pursuit {
     int opponent = -1, pathDelay = -1;
     int playerDamage = 0;
     void setOpponent(int index);
+    void beginRoute(const Scene&, const Driver&, std::vector<int> path);
     void reactToDamage(const Scene&, Driver&, std::span<const Driver>, std::span<const Pursuit>);
     void plan(const Scene&, const Driver&, std::span<const Driver>, std::span<const Pursuit>);
     std::vector<int> roam(const Navigation&, int start, int length);
