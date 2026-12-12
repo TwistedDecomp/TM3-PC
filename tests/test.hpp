@@ -5,6 +5,7 @@ inline void expect(bool ok, const char* why) {
         throw std::runtime_error(why);
 }
 void testDrive();
+void testInventory();
 void testSuspension();
 void testCamera();
 void testTurbo();

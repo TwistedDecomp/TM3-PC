@@ -1,4 +1,5 @@
 #include "render/hud.hpp"
+#include <algorithm>
 #include <cmath>
 #include <string>
 
@@ -24,20 +25,62 @@ void number(Mesh& mesh, Sprite font, glm::vec2 at, int value, bool small, vec3 t
         at.x += size.x;
     }
 }
+void label(Mesh& mesh, Sprite font, glm::vec2 at, std::string_view text) {
+    at.x -= 3 * text.size();
+    for (char c : text) {
+        int i = c - 32;
+        auto uv = font.uv + glm::vec2(i % 8, i / 8) * 6.f;
+        sprite(mesh, at, {uv, {6, 6}, font.texture}, vec3(1));
+        at.x += 6;
+    }
+}
+
+void bar(Mesh& mesh, glm::vec2 at, glm::vec2 size, vec3 color) {
+    sprite(mesh, at, {{}, size, ~0u}, color);
+}
+
+void icon(Mesh& mesh, const Scene& scene, int index, glm::vec2 center, float angle) {
+    // Orthographic HUD projection of the same Gouraud model used in the arena.
+    auto range = scene.pickupRanges[index];
+    float radius = 1;
+    for (size_t i = range.first; i < range.first + range.count; ++i)
+        radius = std::max(radius, glm::length(scene.pickupModels[i].position));
+    for (size_t i = range.first; i < range.first + range.count; ++i) {
+        Vertex v = scene.pickupModels[i];
+        auto p = v.position;
+        auto x = p.x * std::cos(angle) + p.z * std::sin(angle);
+        v.position = vec3(center + glm::vec2(x, -p.y) * (14.f / radius), 0);
+        mesh.push_back(v);
+    }
+}
 } // namespace
-// Position the original status panel in a 240-line viewport. The health
-// strip stays full until damage simulation is ported.
-void buildHud(Mesh& mesh, const Scene& s, const Driver& d) {
+
+void buildHud(Mesh& mesh, const Scene& s, const Driver& d, glm::vec2 viewport) {
     mesh.clear();
-    sprite(mesh, {10, 199}, s.hudPanel, vec3(1));
+    const float w = viewport.x, h = viewport.y;
+    sprite(mesh, {10, h - 41}, s.hudPanel, vec3(1));
     auto speed = int(std::abs(d.speed) / 32);
     auto color = d.transmission.gear == 0 ? vec3(160, 80, 0) : vec3(28, 112, 128);
-    number(mesh, s.hudDigits, {53, 204}, speed, false, color / 128.f);
-    number(mesh, s.hudSmall, {72, 218}, 99 * d.transmission.energy / Transmission::capacity, true,
+    number(mesh, s.hudDigits, {53, h - 36}, speed, false, color / 128.f);
+    number(mesh, s.hudSmall, {72, h - 22}, 99 * d.transmission.energy / Transmission::capacity, true,
            vec3(1));
-    sprite(mesh, {13, 219}, {{}, {48, 6}, ~0u}, vec3(0, 1, 0));
+    for (int i = 0; i < d.vitals.reserves; ++i)
+        bar(mesh, {14.f + i * 6, h - 30}, {5, 5}, vec3(.75f, .75f, 0));
+    bar(mesh, {13, h - 21}, {48 * d.vitals.health / d.vitals.maximum, 6}, vec3(0, 1, 0));
     const vec3 colors[] = {{1, 1, 0}, {0, 1, 0}, {.5f, .5f, 0}, {0, 1, 0}, {0, .5f, 0}, {.5f, .5f, 0}};
     for (int i = 0; i < 6; i++)
         mesh[mesh.size() - 6 + i].color = colors[i];
+    sprite(mesh, {w - 70, h - 56}, s.hudRight, vec3(1));
+    float energy = 25 * d.specialEnergy / Driver::energyLimit;
+    bar(mesh, {w - 17, h - 28 - energy}, {4, energy}, vec3(.68f, .68f, 1));
+    int slot = d.inventory.selected;
+    int ammo = d.inventory.ammo[slot];
+    if (ammo) {
+        number(mesh, s.hudSmall, {w - 61, h - 35}, ammo, true, vec3(1));
+        icon(mesh, s, definitions[slot].model, {w - 35, h - 39}, d.iconAngle);
+    }
+    label(mesh, s.hudSmall, {w - 39, h - 22}, ammo ? definitions[slot].name : "EMPTY");
+    if (!d.vitals.alive())
+        label(mesh, s.hudSmall, viewport * .5f, d.vitals.respawn ? "RESPAWNING" : "NO LIVES LEFT");
 }
 } // namespace tm3

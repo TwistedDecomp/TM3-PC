@@ -2,7 +2,17 @@
 #include "game/controls.hpp"
 #include <SDL3/SDL.h>
 namespace tm3 {
-enum class Action { None, Quit, Fullscreen, Respawn, Camera, PreviousWorld, NextWorld, NextCar };
+enum class Action {
+    None,
+    Quit,
+    Fullscreen,
+    Respawn,
+    Camera,
+    CycleItem,
+    PreviousWorld,
+    NextWorld,
+    NextCar
+};
 
 class Pad {
     SDL_Gamepad* pad = nullptr;

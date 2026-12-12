@@ -59,6 +59,7 @@ vec3 Driver::forward() const { return {std::sin(yaw), 0, -std::cos(yaw)}; }
 
 void Driver::reset(const Scene& s, size_t slot) {
     *this = Driver{};
+    vitals = Vitals{s.vehicle.playerHealth};
     spawn = slot % s.spawns.size();
     auto start = s.spawns[spawn];
     yaw = std::atan2(start.direction.x, -start.direction.z);
@@ -74,6 +75,7 @@ void Driver::reset(const Scene& s, size_t slot) {
 }
 
 void Driver::step(const Scene& s, Controls controls) {
+    iconAngle = std::remainder(iconAngle + 2 * dt, 2 * std::numbers::pi_v<float>);
     const auto& car = s.vehicle;
     int angle = (controls.steer * 0x998000 + 0x20000) >> 18;
     float target = angle * (2 * std::numbers::pi_v<float> / 4096);

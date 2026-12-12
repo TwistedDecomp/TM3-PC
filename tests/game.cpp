@@ -88,7 +88,7 @@ void testTurbo() {
 
     Scene s;
     s.extent = {60, 120, 140};
-    s.turboSpawns = {{{100, 100, 0}, 1}, {{500, 50, 0}, -1}};
+    s.pickupSpawns = {{{100, 100, 0}, 1}, {{500, 50, 0}, -1}};
     Pickups pickups(s);
     Driver d;
     d.transmission.energy = 0;

@@ -56,12 +56,20 @@ void checkDriving(const Scene& s) {
         speed += Driver::dt * drive.step(s.vehicle, {0, 15}, speed);
     if (drive.gear != 5 || !std::isfinite(speed) || speed <= 0)
         throw std::runtime_error("Forward shift check failed");
-    for (auto& spawn : s.turboSpawns) {
+    for (auto& spawn : s.pickupSpawns) {
+        if (spawn.entry >= 0)
+            continue;
+        if (!s.pickupRanges.at(spawn.kind).count)
+            throw std::runtime_error("Missing pickup model");
         Pickups pickups(s);
+        d.reset(s, 0);
+        d.vitals.health = 1;
         d.position = spawn.position;
         d.transmission.energy = 0;
-        if (!pickups.step(s, d) || d.transmission.energy != Transmission::capacity)
-            throw std::runtime_error("Turbo refill failed");
+        if (!pickups.step(s, d) ||
+            (spawn.kind == 14 && d.transmission.energy != Transmission::capacity) ||
+            (spawn.health() && d.vitals.health == 1))
+            throw std::runtime_error("Pickup collection failed");
     }
 }
 } // namespace
@@ -97,8 +105,8 @@ void check(Disc& disc) {
         if (i == 0)
             checkHollywood(s);
         std::cout << worlds[i % worlds.size()] << " " << s.terrain.size() / 3 << " terrain triangles, "
-                  << s.spawns.size() << " spawns, " << s.turboSpawns.size() << " turbo pickups, "
-                  << cars[i] << " " << s.car.size() / 3 << " car triangles\n";
+                  << s.spawns.size() << " spawns, " << s.pickupSpawns.size() << " pickups, " << cars[i]
+                  << " " << s.car.size() / 3 << " car triangles\n";
     }
 }
 } // namespace tm3

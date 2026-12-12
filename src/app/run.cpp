@@ -101,6 +101,9 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
                 world = (world + 1) % worlds.size();
                 load();
                 break;
+            case Action::CycleItem:
+                driver.inventory.cycle(1);
+                break;
             case Action::NextCar:
                 car = (car + 1) % cars.size();
                 load();
@@ -125,9 +128,16 @@ void run(Disc& disc, size_t world, size_t car, RunOptions options) {
         auto controls = pad.read(SDL_GetKeyboardState(nullptr));
         elapsed += delta;
         while (elapsed >= Driver::dt) {
-            driver.step(scene, controls);
-            if (driver.fallen)
-                driver.reset(scene, driver.spawn);
+            if (driver.vitals.alive()) {
+                driver.step(scene, controls);
+                if (driver.fallen)
+                    driver.vitals.damage(driver.vitals.health);
+            } else if (driver.vitals.ready()) {
+                int lives = driver.vitals.reserves;
+                driver.reset(scene, driver.spawn + 1);
+                driver.vitals.reserves = lives;
+                camera.reset();
+            }
             if (pickups.step(scene, driver))
                 effects.collect();
             camera.update(scene, driver, controls.lookBack);

@@ -136,12 +136,13 @@ Renderer::~Renderer() {
 void Renderer::upload(const Scene& scene) {
     glTexImage2D(GL_TEXTURE_2D, 0, GL_R16UI, 1024, 512, 0, GL_RED_INTEGER, GL_UNSIGNED_SHORT,
                  scene.vram.data());
-    glBufferData(GL_ARRAY_BUFFER,
-                 (scene.sky.size() + scene.terrain.size() + scene.car.size() + scene.turboModel.size()) *
-                     sizeof(Vertex),
-                 nullptr, GL_STATIC_DRAW);
+    glBufferData(
+        GL_ARRAY_BUFFER,
+        (scene.sky.size() + scene.terrain.size() + scene.car.size() + scene.pickupModels.size()) *
+            sizeof(Vertex),
+        nullptr, GL_STATIC_DRAW);
     size_t offset = 0;
-    for (auto mesh : {&scene.sky, &scene.terrain, &scene.car, &scene.turboModel}) {
+    for (auto mesh : {&scene.sky, &scene.terrain, &scene.car, &scene.pickupModels}) {
         size_t n = mesh->size() * sizeof(Vertex);
         if (n)
             glBufferSubData(GL_ARRAY_BUFFER, offset, n, mesh->data());
@@ -174,26 +175,29 @@ void Renderer::draw(const Scene& s, const Driver& driver, const Camera& camera, 
     glDisable(GL_DEPTH_TEST);
     drawRange(projection * glm::mat4(glm::mat3(view)), 0, s.sky.size());
     glEnable(GL_DEPTH_TEST);
-    glUniform1i(ground, camera.view != View::InCar);
+    glUniform1i(ground, camera.view != View::InCar && driver.vitals.alive());
     drawRange(vp, s.sky.size(), s.terrain.size());
     glUniform1i(ground, 0);
     for (const auto& pickup : pickups.items()) {
         if (pickup.remaining)
             continue;
         auto world = glm::rotate(glm::translate(glm::mat4(1), pickup.position), pickup.angle, vertical);
-        drawRange(vp * world, s.sky.size() + s.terrain.size() + s.car.size(), s.turboModel.size());
+        auto range = s.pickupRanges[pickup.kind];
+        drawRange(vp * world, s.sky.size() + s.terrain.size() + s.car.size() + range.first, range.count);
     }
-    if (camera.view != View::InCar) {
-        // drawVehicle averages four contact shades, then applies the initial Q12 adjustment.
+    if (camera.view != View::InCar && driver.vitals.alive()) {
+        // Average four contact shades, then apply the health-dependent Q12 adjustment.
         int sum = 0;
         for (int x : {-1, 1})
             for (int z : {-1, 1})
                 sum += s.shadeAt(driver.position + right * (x * s.extent.x * 0.75f) +
                                  heading * (z * s.extent.z * 0.7f));
         int base = (sum * 255 / 60 + 1) / 2;
-        int shade = std::clamp(base + ((3072 * base + 2048) >> 12), 32, 140);
+        int progress = driver.vitals.health * 4096 / driver.vitals.maximum;
+        int adjustment = 2 * (std::clamp(progress, 1024, 3072) - 1024);
+        int shade = std::clamp(base + ((adjustment * base + 2048) >> 12), 32, 140);
         glUniform1f(light, shade / 128.f);
-        for (auto& part : s.parts) {
+        for (auto& part : driver.vitals.damaged() ? s.damagedParts : s.parts) {
             auto local = glm::translate(model, part.pivot);
             if (part.kind >= 0 && part.kind < 4) {
                 local = glm::translate(local, vertical * driver.suspension.offset[part.kind]);
@@ -204,13 +208,13 @@ void Renderer::draw(const Scene& s, const Driver& driver, const Camera& camera, 
             drawRange(vp * local, s.sky.size() + s.terrain.size() + part.first, part.count);
         }
     }
-    buildHud(hud, s, driver);
+    float scale = std::min(width / 320.f, height / 240.f);
+    buildHud(hud, s, driver, glm::vec2(width, height) / scale);
     glUniform1f(light, 1);
     glDisable(GL_DEPTH_TEST);
     glBindVertexArray(hudVao);
     glBindBuffer(GL_ARRAY_BUFFER, hudVbo);
     glBufferData(GL_ARRAY_BUFFER, hud.size() * sizeof(Vertex), hud.data(), GL_STREAM_DRAW);
-    float scale = std::min(width / 320.f, height / 240.f);
     drawRange(glm::ortho(0.f, width / scale, height / scale, 0.f), 0, hud.size());
     glBindVertexArray(vao);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);

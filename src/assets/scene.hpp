@@ -34,9 +34,16 @@ struct Part {
     vec3 pivot;
     int kind;
 };
-struct TurboSpawn {
+struct MeshRange {
+    size_t first = 0, count = 0;
+};
+struct PickupSpawn {
     vec3 position;
     int respawnTicks;
+    uint8_t kind = 14;
+    int amount = 1;
+    int entry = -1;
+    bool health() const { return kind == 0 || kind == 15; }
 };
 struct Sprite {
     glm::vec2 uv, size;
@@ -44,9 +51,10 @@ struct Sprite {
 };
 struct Scene {
     std::vector<uint16_t> vram = std::vector<uint16_t>(1024 * 512);
-    Mesh terrain, sky, car, turboModel;
-    Sprite hudPanel{}, hudDigits{}, hudSmall{};
-    std::vector<TurboSpawn> turboSpawns;
+    Mesh terrain, sky, car, pickupModels;
+    std::array<MeshRange, 17> pickupRanges{};
+    Sprite hudPanel{}, hudRight{}, hudRadar{}, hudDigits{}, hudSmall{};
+    std::vector<PickupSpawn> pickupSpawns;
     // 64x64 cells of 4x4 packed light samples.
     std::array<uint16_t, 256 * 64> lighting{};
     int shadeAt(vec3 position) const;
@@ -54,7 +62,7 @@ struct Scene {
     vec3 horizon{50, 54, 55};
     std::vector<Face> collision;
     std::vector<Spawn> spawns;
-    std::vector<Part> parts;
+    std::vector<Part> parts, damagedParts;
     DriveSettings vehicle;
 };
 Scene loadScene(Disc& disc, size_t world, size_t car);

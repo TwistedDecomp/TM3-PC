@@ -20,6 +20,8 @@ add_library(tm3core
   src/game/camera.cpp
   src/game/collision.cpp
   src/game/drive.cpp
+  src/game/inventory.cpp
+  src/game/vitals.cpp
   src/game/pickups.cpp
   src/game/suspension.cpp
   src/game/transmission.cpp
@@ -35,7 +37,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 include(CTest)
 if(BUILD_TESTING)
-  add_executable(tm3_tests tests/tests.cpp tests/audio.cpp tests/game.cpp tests/input.cpp tests/suspension.cpp)
+  add_executable(tm3_tests tests/tests.cpp tests/audio.cpp tests/game.cpp tests/input.cpp tests/inventory.cpp tests/suspension.cpp)
   target_link_libraries(tm3_tests PRIVATE tm3core)
   add_test(NAME unit COMMAND tm3_tests)
   add_test(NAME media COMMAND tm3 --check)

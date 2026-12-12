@@ -34,9 +34,10 @@ Action Pad::action(const SDL_Event& event) const {
         {SDL_SCANCODE_F11, SDL_GAMEPAD_BUTTON_INVALID, Action::Fullscreen},
         {SDL_SCANCODE_R, SDL_GAMEPAD_BUTTON_START, Action::Respawn},
         {SDL_SCANCODE_V, SDL_GAMEPAD_BUTTON_DPAD_UP, Action::Camera},
+        {SDL_SCANCODE_TAB, SDL_GAMEPAD_BUTTON_NORTH, Action::CycleItem},
         {SDL_SCANCODE_Q, SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, Action::PreviousWorld},
         {SDL_SCANCODE_E, SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, Action::NextWorld},
-        {SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_NORTH, Action::NextCar},
+        {SDL_SCANCODE_C, SDL_GAMEPAD_BUTTON_INVALID, Action::NextCar},
     };
     bool key = event.type == SDL_EVENT_KEY_DOWN && !event.key.repeat;
     bool button = event.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && active(event.gbutton.which);

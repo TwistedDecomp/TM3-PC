@@ -1,6 +1,8 @@
 #pragma once
+#include "game/inventory.hpp"
 #include "game/suspension.hpp"
 #include "game/transmission.hpp"
+#include "game/vitals.hpp"
 namespace tm3 {
 struct Driver {
     vec3 position{}, up{0, 1, 0};
@@ -11,6 +13,9 @@ struct Driver {
     int specialEnergy = energyLimit;
     bool jumpHeld = false, fallen = false;
     Transmission transmission;
+    Inventory inventory;
+    float iconAngle = 0;
+    Vitals vitals;
     std::array<float, 4> spin{};
     size_t spawn = 0;
     vec3 forward() const;

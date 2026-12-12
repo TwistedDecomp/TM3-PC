@@ -107,7 +107,9 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
     };
     s.hudDigits = sprite(1);
     s.hudSmall = sprite(4);
+    s.hudRight = sprite(6);
     s.hudPanel = sprite(7);
+    s.hudRadar = sprite(8);
     for (int i = 0; i < 4096; i++) {
         unsigned tile = f.u16(base + 2 * i);
         if (tile == 0xffff)

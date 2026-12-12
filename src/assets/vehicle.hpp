@@ -13,6 +13,8 @@ struct DriveSettings {
     std::array<float, 4> radii{22, 22, 22, 22};
     EngineSound sound;
     int bodyMass = 128, wheelMass = 256;
+    int playerHealth = 4096, computerHealth = 4096;
+    int impactDealt = 2048, impactReceived = 2048;
     float halfTrack = 48, halfLength = 84;
 };
 } // namespace tm3
