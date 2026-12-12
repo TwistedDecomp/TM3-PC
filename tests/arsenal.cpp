@@ -1,5 +1,6 @@
 #include "app/window.hpp"
 #include "audio/effects.hpp"
+#include "game/battle/flight.hpp"
 #include "pilot.hpp"
 #include "render/renderer.hpp"
 #include "test.hpp"
@@ -9,6 +10,45 @@
 
 using namespace tm3;
 namespace {
+// Exercise the actual center mount and suspension in each CAR file. The
+// Hollywood spawn imparts motion on the launch frame, unlike the static
+// unit fixture. Measure rise from the mount before recoil moves the body.
+void rainLaunch(Disc& disc, size_t car, Renderer* renderer) {
+    auto scene = loadScene(disc, 0, car, false);
+    if (renderer)
+        renderer->upload(scene);
+    Match match(scene);
+    auto& driver = match.drivers.front();
+    driver.inventory.selected = Rain;
+    driver.inventory.ammo[Rain] = 2;
+    auto& shots = match.combat.shots;
+    Camera camera;
+    float origin = 0;
+    std::cout << scene.models.front().name << " solo Rain" << std::flush;
+    for (int frame = 0; frame <= 72; ++frame) {
+        match.step(scene, {.secondary = frame == 0 || frame == 20});
+        if (!frame)
+            origin = mountPosition(scene.models.front(), driver, Mount::Center).y;
+        if (frame == 1 || frame == 19)
+            expect(shots.size() == 1 && shots.front().target == -1 &&
+                       shots.front().position.y - origin == (frame == 1 ? 73 : 390) &&
+                       driver.inventory.ammo[Rain] == 2,
+                   "Rain failed to climb from the center mount");
+        if (frame == 20)
+            expect(shots.size() == 6 && driver.inventory.ammo[Rain] == 1,
+                   "Rain second press must split one round");
+        if (renderer) {
+            camera.update(scene, driver, false);
+            if (frame == 1 || frame == 19 || frame == 23 || frame == 51 || frame == 72) {
+                renderer->draw(scene, match, camera, 960, 540);
+                renderer->checkFrame(960, 540);
+            }
+        }
+    }
+    expect(shots.empty() && match.combat.fires.size() == 6, "Rain failed to land all six fires");
+    std::cout << " landed six fires\n";
+}
+
 // The unmodified inventory replay is in replay.cpp. Stock one round of a
 // missing standard item here so every slot gets a dedicated match.
 void round(Disc& disc, size_t car, int slot, Renderer* renderer) {
@@ -107,6 +147,8 @@ int main(int argc, char** argv) {
             window.emplace(true);
             renderer.emplace();
         }
+        for (size_t i = 0; i < cars.size(); ++i)
+            rainLaunch(disc, i, renderer ? &*renderer : nullptr);
         for (int i = -1; i <= Mortar; ++i)
             round(disc, 0, i, renderer ? &*renderer : nullptr);
         for (size_t i = 0; i < cars.size(); ++i)

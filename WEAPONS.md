@@ -140,7 +140,9 @@ Unit tests check the two trail rates, vertical offsets, impact sounds, wreck and
 
 For a level stationary car, the first 30 Hz step adds 73 units of height and 186 units of forward travel. After ten ticks the missile has climbed 392 units and traveled 1947 units forward. These are calculated reference values. A console capture is still pending.
 
-`tests/rain.cpp` checks the first and tenth console steps, steering, held fire, manual split, all six launch velocities, full-step contact, scenery damage, landings, ignition, damage, extinguishing, cleanup, direct hits, timeout and rear launch. Hollywood inspection used Warthog, a second press after 20 PC steps, and chase and side views to check climb, trail, split, falling effects and fire.
+`tests/rain.cpp` checks the first and tenth console steps, steering, held fire, manual split, all six launch velocities, full-step contact, scenery damage, landings, ignition, damage, extinguishing, cleanup, direct hits, timeout and rear launch. Side views in Hollywood showed all 16 vehicles launching Rain and leaving six fires. The chase view also showed the trail, split and falling effects.
+
+`tm3_arsenal` repeats the solo launch for each car at Hollywood spawn zero, measuring from the center mount on the launch frame. With the suspension active, the current PC build gains 73 units after one tick and 390 after ten. The test presses fire again after 20 PC steps and checks that one round produces six drops and six fires. These measurements guard against a low launch across the roster. The stationary calculation above isolates the projectile from vehicle motion.
 
 `tests/projectile_render.cpp` checks the projected corners from `projectile_shadow.c` and the shadow draw range. Rain’s shadow tapers from 100 to 8 units over a length of 180. Sweet Tooth’s head casts a 128-unit square. Both were inspected from above in Hollywood. The depth buffer can clip the bottom of a burst against the ground.
 
