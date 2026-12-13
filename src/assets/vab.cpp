@@ -20,6 +20,13 @@ Sample decodeSample(const Bytes& bank, unsigned index) {
     constexpr int predictors[][2] = {{0, 0}, {60, 0}, {115, -52}, {98, -55}, {122, -60}};
     int last = 0, previous = 0;
     Sample sample;
+    // uploadVabSamples indexes tones by sample, even beyond the active
+    // programs in the two base banks. Small synthetic banks may end sooner.
+    size_t note = 32 + 128 * 16 + index * 512 + 4;
+    if (note < bank.size()) {
+        auto center = f.u8(note);
+        sample.pitch = center == 48 ? 0x3d5 : center == 60 ? 0x7aa : 0x51c;
+    }
     for (size_t p = start; p < start + length; p += 16) {
         int filter = f.u8(p) >> 4, shift = f.u8(p) & 15, flags = f.u8(p + 1);
         require(filter < 5 && shift <= 12, "Invalid ADPCM block");

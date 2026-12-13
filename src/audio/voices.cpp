@@ -57,6 +57,8 @@ void EffectMixer::trigger(const Bytes& bank, SoundEvent event, unsigned tick) {
         return;
     if (!clips.contains(event.sample))
         clips.emplace(event.sample, decodeSample(bank, event.sample));
+    if (event.pitch == SoundEvent::defaultPitch)
+        event.pitch = clips.at(event.sample).pitch;
     if (event.kind == SoundKind::Engine && !clips.at(event.sample).loop)
         throw std::runtime_error("Missing engine loop");
     if (event.kind == SoundKind::Burst)

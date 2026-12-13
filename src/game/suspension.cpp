@@ -21,7 +21,7 @@ void Suspension::solve(const Scene& scene, const DriveSettings& car, vec3 headin
     float error = 0, peak = 0;
     grounded = 0;
     supported.fill(false);
-    spriteSurface.fill(-1);
+    spriteMaterial.fill(-1);
     grip = slidingGrip = drag = 0;
     fatal = false;
     for (int i = 0; i < 4; i++) {
@@ -46,8 +46,8 @@ void Suspension::solve(const Scene& scene, const DriveSettings& car, vec3 headin
         ++grounded;
         sum += hit.normal;
         auto kind = hit.surface;
-        if (hit.material < scene.wheelSprites.size() && scene.wheelSprites[hit.material])
-            spriteSurface[i] = kind;
+        if (hit.material < scene.wheelSprites.size() && !scene.wheelSprites[hit.material].frames.empty())
+            spriteMaterial[i] = hit.material;
         fatal |= kind == 7;
         grip += (i < 2 ? front[kind] : rear[kind]) / (4 * 4096.f);
         slidingGrip += sliding[kind] / (4 * 4096.f);

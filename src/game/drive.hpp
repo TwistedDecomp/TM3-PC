@@ -5,6 +5,7 @@
 #include "game/suspension.hpp"
 #include "game/transmission.hpp"
 #include "game/vitals.hpp"
+#include <algorithm>
 #include <optional>
 #include <vector>
 namespace tm3 {
@@ -33,7 +34,9 @@ struct Driver {
     vec3 bodyOrigin() const;
     glm::mat3 bodyBasis() const;
     Suspension suspension;
-    bool waterSplash();
+    float wheelTravel(int part) const {
+        return std::clamp(suspension.offset[part] + response.wheelTravel(part), -12.f, 12.f);
+    }
     static constexpr int energyLimit = 4096;
     int specialEnergy = energyLimit;
     bool jumpHeld = false, fallen = false;

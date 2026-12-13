@@ -22,6 +22,12 @@ void testSound() {
         bank[start + i * 16 + 1] = i == 1 ? 7 : 1;
         bank[start + i * 16 + 2] = 0xf1;
     }
+    // The VAB loader addresses the first tone of program i for sample i.
+    bank[32 + 128 * 16 + 4] = 48;
+    expect(decodeSample(bank, 0).pitch == 0x3d5, "low VAB default pitch");
+    bank[32 + 128 * 16 + 4] = 60;
+    expect(decodeSample(bank, 0).pitch == 0x7aa && decodeSample(bank, 1).pitch == 0x51c,
+           "VAB center notes and fallback pitch");
     auto sample = decodeSample(bank, 1);
     expect(sample.loop == 0 && sample.pcm.size() == 28, "loop flag");
     expect(sample.pcm[0] == 4096 && sample.pcm[1] == -4096 && sample.pcm[2] == 0, "ADPCM nibble order");
@@ -59,6 +65,11 @@ void testSound() {
     expect(output[0].left == 0, "restart drops old voices");
 
     constexpr float center = .125f * 6143 / 16384;
+    emit({1, SoundEvent::defaultPitch, {}});
+    mixer.mix(output);
+    expect(std::abs(output[1].left - center * (1 - 2 * 0x51c / 4096.f)) < 1e-6f,
+           "positional sound uses its bank pitch");
+    mixer.reset();
     emit({1, 4096, {}, 7});
     mixer.mix(std::span(output).first(1));
     expect(output[0].left == center, "tracked voice starts");

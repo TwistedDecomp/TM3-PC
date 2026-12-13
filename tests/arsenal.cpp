@@ -71,10 +71,18 @@ void rainLaunch(Disc& disc, size_t car, Renderer* renderer) {
     match.step(scene, {.turbo = true});
     expect(!driver.burnTicks && !driver.burnVoice, "turbo failed to extinguish Rain");
     checkFrame();
+    for (int i = 0; i < 3; ++i)
+        match.step(scene, {.turbo = true});
+    expect(
+        std::any_of(match.combat.particles.begin(), match.combat.particles.end(),
+                    [](const Particle& p) { return p.visible() && p.sequence == 2 && p.size == 100; }),
+        "turbo failed to emit smoke after escaping Rain");
+    checkFrame();
     if (!car) {
         // Start far enough from the island to put all four wheels in water.
         auto water = std::find_if(scene.collision.begin(), scene.collision.end(), [&](auto& face) {
-            return face.surface == 3 && face.normal.y > .75f && scene.wheelSprites.at(face.material);
+            return face.surface == 3 && face.normal.y > .75f &&
+                   !scene.wheelSprites.at(face.material).frames.empty();
         });
         expect(water != scene.collision.end(), "Hollywood water material");
         auto& v = water->vertices;
@@ -88,6 +96,13 @@ void rainLaunch(Disc& disc, size_t car, Renderer* renderer) {
         match.step(scene, {});
         expect(!driver.burnTicks && !driver.burnVoice && driver.vitals.health == driver.vitals.maximum,
                "Hollywood water failed to extinguish a moving car");
+        expect(match.combat.sprays.size() == 4 &&
+                   std::count_if(match.combat.sounds.begin(), match.combat.sounds.end(),
+                                 [](const SoundEvent& e) { return e.sample == 28; }) == 4,
+               "Hollywood water must produce four wheel sprites and sounds");
+        match.step(scene, {});
+        match.step(scene, {});
+        expect(match.combat.sprays.front().visible, "first water sprite update");
         checkFrame();
     }
     std::cout << " landed six fires, burned and extinguished\n";

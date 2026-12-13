@@ -54,6 +54,12 @@ struct Debris {
     float spin, radius;
     int traceDelay, age = 0;
 };
+struct WheelSpray {
+    vec3 position;
+    int material, shade, width, height, growth, frame, ticks;
+    bool flip, visible = false;
+    bool advance(const WheelSprite&);
+};
 struct FirePatch {
     vec3 position;
     unsigned age = 0; // completed 30 Hz sprite updates
@@ -99,6 +105,7 @@ struct Combat {
     bool arcFlash = false;
     uint32_t effectSeed = 1;
     int randomEffect();
+    int randomParticle();
     void startFire(vec3, int width = 128);
     void ignite(Driver&);
     std::vector<int> destroyed;
@@ -106,6 +113,8 @@ struct Combat {
     unsigned tick = 0;
     std::vector<SoundEvent> sounds;
     std::vector<FirePatch> fires;
+    std::vector<WheelSpray> sprays;
+    bool sprayWheels(const Scene&, Driver&);
     std::vector<Particle> particles;
     void spawnParticle(const Scene&, vec3 position, int size, int sequence, vec3 velocity = {0, 256, 0},
                        int fps = 12);

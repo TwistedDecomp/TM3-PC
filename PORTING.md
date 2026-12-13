@@ -80,7 +80,9 @@ Effect quads use all four UV pairs from the TER file. The order matters for the 
 
 `src/render/effects.cpp` groups bursts, ground and vehicle flames, fire streams and projectile heads for the depth adjustment in `billboard_quad_draw.c`. In `InitGeom` the four-vertex depth scale is 256. For a camera-facing quad this gives one ordering bucket per four units of view depth. The OpenGL vertex shader omits buckets below nine and shifts the rest 96 buckets toward the camera, clamping at the near plane. Screen size stays fixed. Opaque geometry still uses the PC depth buffer, so ties and intersections can differ from the PlayStation ordering table.
 
-`src/game/battle/fire.cpp` checks the preceding tick’s fire contacts before the first half of a vehicle step. The second half updates damage and advances the sprites. Each car tracks the remaining lifetime separately from the animation age. A fresh contact can extend the burn without interrupting damage. The vehicle pivot anchors the flame, particles and looping sound. The TER loader reads the wheel sprite flag at material offset 18. A fast, supported wheel can extinguish fire on surface kind 3. Wheel speed combines chassis velocity with spring motion. Rotational velocity at each wheel and the splash artwork still need work. Computer drivers keep their turbo energy, as in `vehicle_drive_update.c`.
+`src/game/battle/fire.cpp` checks the preceding tick’s fire contacts before the first half of a vehicle step. The second half updates damage and advances the sprites. Each car tracks the remaining lifetime separately from the animation age. A fresh contact can extend the burn without interrupting damage. The vehicle pivot anchors the flame, particles and looping sound. A successful turbo boost extinguishes fire with a size 200 smoke burst. After the energy drain, `vehicle_frame.c` also emits a silent size 100 burst each tick with energy remaining. Computer drivers keep their turbo energy.
+
+`src/game/battle/spray.cpp` uses the TER material’s wheel sprite sequence and sound range. The loader reads the frame table after the 25 gameplay texture placements. Each supported wheel with a model part can trigger spray at its transformed base. Only surface kind 3 puts out fire. The wheel speed estimate combines chassis velocity with spring motion and still lacks full rotational velocity. OpenGL draws upright opaque quads with map lighting, a horizontal flip and a 24-bucket depth bias. Positional spray sounds use the default pitch from `vab_sample_upload.c`.
 
 The renderer projects four corners onto the map for Rain and Sweet Tooth’s head. These shadows use a separate half-opacity pass before additive effects. Ground height truncates the Q12 intersection in console coordinates. The renderer raises the corners by two units to avoid depth conflicts and skips shadows with an unsupported corner.
 
@@ -100,7 +102,7 @@ The contact specials in `src/game/battle/contact.cpp` use vehicle overlap and tr
 
 The `arsenal` test exercises all ten standard items, machine guns and all 16 specials in full Hollywood rounds. The separate input replay covers the default Warthog lineup.
 
-Steering, recoil, mount offsets, area damage, emitter motion, lingering effects and regeneration timing still need comparison with retail. Rings, beams, flames, turbo and freeze visuals combine original textures with approximate geometry.
+Steering, recoil, mount offsets, area damage, emitter motion, lingering effects and regeneration timing still need comparison with retail. Rings, beams, flames and freeze visuals combine original textures with approximate geometry.
 
 ## Hidden pickups
 

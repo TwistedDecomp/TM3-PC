@@ -18,7 +18,7 @@ Recoil and impacts move the car body and wheels independently. When the body pit
 
 For Remote, Rain and Sweet Tooth’s special, release and press fire again while the panel reads DETONATE. Rain climbs and levels out. Watch its shadow and split it over an opponent to spread six fires across the ground. Remote drops behind your vehicle and can also detonate on contact with another car. Move clear of the blast before triggering it.
 
-A burning car can set nearby cars on fire. Use turbo or drive through water at speed to put out the flames. Staying on a burning patch costs 150 health per second. Firestarter and Darkside keep projecting flames as you steer. A rear attack with Darkside sends Freeze backward while the flames keep going forward. Thumper’s sound waves can hit several cars in a row.
+A burning car can set nearby cars on fire. Use turbo or drive through water at speed to put out the flames. Turbo leaves a smoke trail. Fast wheel contacts kick up spray with the arena’s own textures and sounds. Staying on a burning patch costs 150 health per second. Firestarter and Darkside keep projecting flames as you steer. A rear attack with Darkside sends Freeze backward while the flames keep going forward. Thumper’s sound waves can hit several cars in a row.
 
 Axel’s shock wave starts just above the body and keeps its launch angle. Fire while driving forward to send the wave ahead of you. Axel is immune to his own wave.
 

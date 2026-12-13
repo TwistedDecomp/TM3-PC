@@ -8,7 +8,7 @@ struct Suspension {
     vec3 normal{0, 1, 0};
     int grounded = 0;
     std::array<bool, 4> supported{};
-    std::array<int, 4> spriteSurface{-1, -1, -1, -1};
+    std::array<int, 4> spriteMaterial{-1, -1, -1, -1};
     std::array<int, 4> spriteCooldown{};
     float grip = 0, slidingGrip = 0, drag = 0;
     bool fatal = false;

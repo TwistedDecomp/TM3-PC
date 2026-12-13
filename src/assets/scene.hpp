@@ -84,6 +84,10 @@ struct QuadTexture {
     std::array<glm::vec2, 4> uv{};
     uint32_t texture = ~0u;
 };
+struct WheelSprite {
+    int surface = 0, delay = 0, firstSound = 0, soundCount = 0;
+    std::vector<QuadTexture> frames;
+};
 struct ObjectFrame {
     int threshold = 0;
     bool fragments = false;
@@ -151,7 +155,7 @@ struct Scene {
     CollisionGrid grid;
     std::bitset<64 * 64> missingTiles;
     uint8_t boundarySurface = 7;
-    std::vector<bool> wheelSprites; // MapEffectEntry::spriteEnabled by TER material
+    std::vector<WheelSprite> wheelSprites; // indexed by TER material
     std::vector<Breakable> objects;
     std::vector<Portal> portals;
     std::vector<Billboard> billboards;

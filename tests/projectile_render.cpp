@@ -211,7 +211,7 @@ void testProjectileRender() {
     combat.specials.push_back({Effect::Blast, -1, {}, 40});
     combat.specials.back().radius = 2048;
     mesh.clear();
-    drawSpecials(mesh, s, match, camera);
+    drawSpecials(mesh, s, match);
     expect(mesh.size() == 32 * 6 && mesh[1].position == vec3(2009, 0, 399) &&
                mesh[2].position == vec3(512, 32, 0) && mesh[31 * 6 + 1].position == mesh[0].position,
            "ring rounds negative sine before reversing Z and closes all 32 segments");
@@ -230,7 +230,7 @@ void testProjectileRender() {
     driver.response = {};
     wave.radius = 200;
     mesh.clear();
-    drawSpecials(mesh, s, match, camera);
+    drawSpecials(mesh, s, match);
     expect(mesh.at(0).position == vec3(6, 221, 4) && mesh[2].position == vec3(-34, 21, 4),
            "Axel holds the original bank angle and peak after the car levels");
     combat.specials.clear();
@@ -239,7 +239,7 @@ void testProjectileRender() {
     s.effectSprites[7].push_back({{{{91, 71}, {91, 9}, {29, 71}, {29, 9}}}, 27});
     combat.beams.push_back({{0, 0, 0}, {0, 0, -1995}, {}, {-256, 0, 0}, {256, 0, 0}, 0, 1});
     mesh.clear();
-    drawSpecials(mesh, s, match, camera);
+    drawSpecials(mesh, s, match);
     expect(mesh.at(0).uv == glm::vec2(91, 71) && mesh[1].uv == glm::vec2(91, 9) &&
                mesh[2].uv == glm::vec2(29, 71) && mesh[5].uv == glm::vec2(29, 9) &&
                mesh[6].uv == mesh[0].uv && mesh[11].uv == mesh[5].uv,

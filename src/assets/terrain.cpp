@@ -136,8 +136,28 @@ void loadTerrain(Scene& s, const Bytes& bytes) {
     // traceMapSegment uses the last material for a missing end tile.
     s.boundarySurface = f.u8(stream - 32);
     s.wheelSprites.resize(f.u16(h + 14));
-    for (size_t i = 0; i < s.wheelSprites.size(); ++i)
-        s.wheelSprites[i] = f.u8(materials + 32 * i + 18) != 0;
+    // prepareTerrain puts MapSpriteFrame records after the 25 gameplay
+    // texture placements. MapEffectEntry selects a sequence per material.
+    for (size_t i = 0; i < s.wheelSprites.size(); ++i) {
+        auto p = materials + 32 * i;
+        if (!f.u8(p + 18))
+            continue;
+        auto& spray = s.wheelSprites[i];
+        spray.surface = f.u8(p);
+        int first = int8_t(f.u8(p + 20)), count = int8_t(f.u8(p + 21));
+        spray.delay = f.u8(p + 22);
+        spray.firstSound = int8_t(f.u8(p + 23));
+        spray.soundCount = int8_t(f.u8(p + 24));
+        require(first >= 0 && count > 0 && end + 8 * (25 + first + count) <= f.u32(8),
+                "Invalid wheel sprite sequence");
+        require(spray.soundCount <= 0 || spray.firstSound >= 0, "Invalid wheel sprite sound");
+        for (int j = 0; j < count; ++j) {
+            auto frame = end + 8 * (25 + first + j);
+            auto a = f.uv(frame), b = f.uv(frame + 4);
+            auto texture = f.u16(frame + 6) | (uint32_t(f.u16(frame + 2)) << 16);
+            spray.frames.push_back({{a, {b.x, a.y}, {a.x, b.y}, b}, texture});
+        }
+    }
     // MapFrame packet lists refer to offsets within the terrain stream.
     // The enabled flag in the terrain stream describes the initial frame
     // only. Keep later packets and collision faces for damage transitions.

@@ -263,9 +263,7 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
                 continue;
             auto local = glm::translate(model, part.pivot);
             if (part.kind >= 0 && part.kind < 4) {
-                float travel =
-                    driver.suspension.offset[part.kind] + driver.response.wheelTravel(part.kind);
-                local = glm::translate(local, vertical * std::clamp(travel, -12.f, 12.f));
+                local = glm::translate(local, vertical * driver.wheelTravel(part.kind));
                 if (part.kind < 2)
                     local = glm::rotate(local, -driver.steering, vertical);
                 local = glm::rotate(local, driver.spin[part.kind], vec3(1, 0, 0));

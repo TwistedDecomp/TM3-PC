@@ -35,18 +35,21 @@ void Combat::spawnParticle(const Scene& s, vec3 p, int size, int sequence, vec3 
     particles.push_back({p, worldVector(step) * .5f, size, sequence, duration});
 }
 
+// Keep cosmetic draws from changing weapons and CPU turbo delays while
+// the PC simulates a different number of entities per tick.
+int Combat::randomParticle() {
+    particleSeed = particleSeed * 0x41c64e6du + 0x3039u;
+    return int(particleSeed >> 16 & 32767);
+}
+
 void Combat::scatterParticle(const Scene& s, vec3 origin, int size) {
     // spawnScatteredRisingParticle uses two draws and a signed integer offset.
     if (!size || s.effects[5].empty())
         return;
-    auto roll = [&]() {
-        particleSeed = particleSeed * 0x41c64e6du + 0x3039u;
-        return int(particleSeed >> 16 & 32767);
-    };
     int speed = std::max(128, size * 4);
     int spread = std::max(32, size / 2);
-    int rise = speed - roll() % (speed / 2);
-    int offset = roll() % spread - spread / 2;
+    int rise = speed - randomParticle() % (speed / 2);
+    int offset = randomParticle() % spread - spread / 2;
     spawnParticle(s, origin + vec3(offset, -(offset / 4), -offset), size, 5, {0, rise, 0}, 30);
 }
 

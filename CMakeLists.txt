@@ -41,6 +41,7 @@ add_library(tm3core
   src/game/battle/ricochet.cpp
   src/game/battle/rings.cpp
   src/game/battle/fire.cpp
+  src/game/battle/spray.cpp
   src/game/battle/feedback.cpp
   src/game/battle/particles.cpp
   src/game/battle/specials.cpp

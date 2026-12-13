@@ -11,6 +11,28 @@ void quad(Mesh& mesh, vec3 center, vec3 x, vec3 y, vec3 tint, const QuadTexture&
         mesh.push_back({center + (k & 1 ? x : -x) + (k & 2 ? -y : y), tex.uv[k], tint, tex.texture});
 }
 
+// drawMapSprite keeps the base on the ground and turns only the horizontal
+// axis toward the camera. Its opaque packet is biased by 24 depth buckets.
+void drawSpray(Mesh& mesh, const Scene& s, const WheelSpray& spray, const Camera& camera, vec3 right) {
+    if (!spray.visible)
+        return;
+    float depth = glm::dot(spray.position - camera.eye, camera.forward);
+    if (depth <= 0)
+        return;
+    float biased = std::max(9.f, 4.f * (std::floor(depth / 4) - 24));
+    auto axis = normalizeQ12(consoleVector(vec3(right.x, 0, right.z) * 4096.f));
+    auto edge = worldVector(scaleQ12(axis, spray.width / 32));
+    vec3 top(0, spray.height / 16, 0);
+    const auto& frame = s.wheelSprites[spray.material].frames[spray.frame];
+    for (int k : {0, 1, 2, 1, 3, 2}) {
+        auto p = spray.position + (k & 1 ? edge : -edge);
+        if (!(k & 2))
+            p += top;
+        p = camera.eye + (p - camera.eye) * (biased / depth);
+        mesh.push_back({p, frame.uv[k ^ int(spray.flip)], vec3(spray.shade / 128.f), frame.texture});
+    }
+}
+
 // vehicle_draw.c submits a forward-facing flash in the vehicle's bucket.
 // The car then draws first. A flash pointing away goes behind the car,
 // where normal depth testing against the body handles the occlusion.
@@ -122,11 +144,13 @@ EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const 
         for (auto offset : {vec3(-16, 16, 0), vec3(16, 16, 0), vec3(-16, -16, 0)})
             mesh.push_back({p.position + glm::mat3(rotation) * offset, {}, vec3(36 / 255.f, 0, 0), ~0u});
     }
+    for (const auto& spray : combat.sprays)
+        drawSpray(mesh, s, spray, camera, right);
     size_t opaque = mesh.size();
     for (const auto& shot : combat.shots)
         drawProjectileShadow(mesh, s, shot);
     size_t shadowEnd = mesh.size();
-    drawSpecials(mesh, s, match, camera);
+    drawSpecials(mesh, s, match);
     // drawTumblingProjectileModel never draws the sampled ribbon.
     for (auto* group : {&combat.shots, &combat.fading})
         for (const auto& shot : *group)
