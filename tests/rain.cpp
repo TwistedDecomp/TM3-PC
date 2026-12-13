@@ -139,7 +139,7 @@ void testRain() {
            "turbo releases the vehicle fire sound");
     expect(!player.burnTicks && match.combat.particles.at(0).sequence == 2 &&
                match.combat.particles[0].size == 200 &&
-               match.combat.particles[0].position == player.position,
+               match.combat.particles[0].position == glm::round(player.bodyOrigin()),
            "turbo extinguishes fire with smoke at the vehicle origin");
     match.restart(s);
     expect(match.combat.fires.empty(), "restart clears fire");

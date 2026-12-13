@@ -70,8 +70,7 @@ void drawProjectileFlame(Mesh& mesh, const Scene& scene, const Shot& shot, vec3 
             int side = i % 2 ? 70 : -70;
             glm::ivec3 offset(plane ? 0 : side, plane ? -side : 0, i < 2 ? -400 : 0);
             auto p = shot.position + worldVector(shot.frame.rotate(offset));
-            glm::vec2 uv(i % 2, i / 2);
-            mesh.push_back({p, sprite.uv + uv * sprite.size - .5f, tint, sprite.texture});
+            mesh.push_back({p, sprite.uv[i], tint, sprite.texture});
         }
     }
 }

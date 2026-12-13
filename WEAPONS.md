@@ -17,10 +17,10 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 | Remote | 0 / 5 | Rear contacts, manual and proximity triggers, owner damage, tile boundaries and 40 scenery rays tested | Distant contacts and slopes on console |
 | Ricochet | 0 / 3 | 400 damage, lift, midpoint contact, multiple faces and owner grace period | Compare oblique bounces and spin against captures |
 | Speed | 0 / 30 | 80 direct damage, short cooldown, Q12 steering and short trail | Compare launches during suspension travel |
-| Rain | 0 / 10 | Climb, fan, slope impacts, sustained burning and tapered shadow checked below | Compare flame blending and timing in console footage |
+| Rain | 0 / 10 | Climb, fan, slope impacts, burst animation, sustained burning and tapered shadow checked below | Compare flame blending and timing in console footage |
 | Mortar | 0 / 10 | 500 direct damage, delayed lateral tracking, high arc and slow ring | Compare lift with console footage |
-| Radar | 0 / 10 | Q12 dish tracking, launch, contact and tile exit tested | Compare tint with retail |
-| Eye | 0 / 10 | Egypt marker, signed beam steps, ignition, shock wave and tile exit tested | Ground placement on slopes |
+| Radar | 0 / 10 | Q12 dish tracking, launch, rotated beam texture, contact and tile exit tested | Compare tint with retail |
+| Eye | 0 / 10 | Egypt marker, signed beam steps, rotated texture, ignition, shock wave and tile exit tested | Ground placement on slopes |
 | Spaceship | 0 / 10 | Six Hangar 18 nodes, damage, lift and height gate tested | Lighting and contact impulse |
 | Lightning | 0 / 10 | Map nodes, height gate and activation tested | Screen tint and contact impulse |
 
@@ -140,6 +140,10 @@ Hollywood inspection covered Power, Freeze, Warthog, Minion, Primeval, Roadkill 
 
 `src/game/battle/particles.cpp` follows `burst_particle.c`, `scattered_effect_spawn.c`, `vehicle_explode.c` and `model_debris.c`. Sprite sets 1, 3 and 5 place the center half a sprite above the origin. The normal 12 fps request gives two console ticks per frame by integer division. Scattered sparks request 30 fps. Sweet Tooth’s trail uses the same sprite set at the slower rate. Napalm, Mortar and Roadkill scatter sparks using the TER width, including one per tick for the 30 ticks after impact. `tests/flight.cpp` isolates this countdown from ground fires and checks the last spark and cleanup. Turbo extinguishes a burning car with a silent smoke puff.
 
+A new burst first appears after one movement tick. `update_burst_particle.c` checks its timer before incrementing it, so the normal sequence shows frame zero on updates one and two, then frame one on updates three and four. Position wraps at signed 16 bits. The billboard uses integer half sizes and a modulation value of 255 for the bright explosion layers or 64 for smoke and sparks, with 128 as neutral. `tests/bursts.cpp` checks the first and final frames, odd sizes, wraparound and both rates.
+
+A local Linux harness compiled TM3Decomp’s burst initializer, update, drawing callback and entity list traversal as C. Across 6,720 synthetic bursts spanning all six sets, 661,920 updates matched for frame timing and removal. The 655,200 visible updates matched for position, frame, size and tint. The harness captured billboard arguments with sound disabled. It did not compare pixels. The rendered arsenal test separately reads back OpenGL pixels to check the near cutoff and whether a wall hides a burst. Hollywood inspection covered Rain impacts, Remote bursts, Napalm and the ground fires left behind.
+
 Unit tests check the two trail rates, vertical offsets, impact sounds, wreck and debris bursts, smoke cleanup and extinguishing. Hollywood frame inspection covered Sweet Tooth, Rain, Napalm and a vehicle breakup. Particle random draws are independent of the driver simulation. Additive blending, sound mixing and random pitch still need comparison against console output.
 
 ### Projectile sprites
@@ -240,6 +244,8 @@ Tokyo’s mode 1 grid entity aims at the nearest vehicle other than the first Ra
 `tests/beams.cpp` checks the dish, marker, ammo, contact, terrain stop, destruction, timer and sound cleanup. The leading segment burns vehicles and deals 800 direct damage. The trail behind it is visual. A surface hit starts a fire and shock wave unless a non-destructible face uses material kind 7. The test also checks a diagonal shot, both rotated edges, signed coordinate wrap, the global launch sample and the quieter sound that follows the beam.
 
 `grid_entity_update.c`, `map_target_strip.c` and `map_strip_init.c` rebuild the Q12 rotation columns before launch. Each 30 Hz advance uses a second signed shift in `map_strip_update.c`. The strip is drawn in halves with shared integer seams, checked by `tests/projectile_render.cpp`. On leaving the tile grid or vertical range without hitting a face, the beam encounters the map’s last material. This is surface 7 in all 11 Rev 1 world files.
+
+The TER texture for each beam segment runs along V and across decreasing U. Reconstructing it from two opposite corners left gaps in the beam. `tests/projectile_render.cpp` now checks all four corners on both halves of a split beam. OpenGL inspection showed continuous strips for Radar in Tokyo and Eye in Egypt.
 
 The solo `--check` fixtures use spawn zero and the disc pickups. Radar stops after 20 ticks and Eye after 25, each leaving one ground fire. Offscreen inspection covered a Tokyo test opponent, the Egypt marker, both beams and the impact effects. Sound levels and screen tint need comparison with retail.
 

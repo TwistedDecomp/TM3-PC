@@ -23,6 +23,7 @@ int main() {
         testDrive();
         testLauncher();
         testFlight();
+        testBursts();
         testMapTrace();
         testResponse();
         testNavigation();

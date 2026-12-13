@@ -11,7 +11,7 @@ void strip(Mesh& mesh, vec3 a, vec3 b, vec3 halfWidth, vec3 color) {
         mesh.push_back({v, {}, color, ~0u});
 }
 // drawSubdividedStrip splits both edges at integer midpoints, far half first.
-void drawBeam(Mesh& mesh, const Sprite& sprite, vec3 a, vec3 b, vec3 c, vec3 d) {
+void drawBeam(Mesh& mesh, const QuadTexture& sprite, vec3 a, vec3 b, vec3 c, vec3 d) {
     if (vectorLength(consoleVector(b - a)) / 2 > 512) {
         auto left = glm::trunc((a + b) * .5f);
         auto right = glm::trunc((c + d) * .5f);
@@ -21,8 +21,7 @@ void drawBeam(Mesh& mesh, const Sprite& sprite, vec3 a, vec3 b, vec3 c, vec3 d) 
     }
     vec3 points[]{a, b, c, d};
     for (int k : {0, 1, 2, 2, 1, 3}) {
-        auto uv = sprite.uv + sprite.size * glm::vec2(k & 1, k >> 1) - .5f;
-        mesh.push_back({points[k], uv, vec3(88 / 128.f), sprite.texture});
+        mesh.push_back({points[k], sprite.uv[k], vec3(88 / 128.f), sprite.texture});
     }
 }
 // drawRingEffect joins 32 outer points to a raised inner edge. Axel's
@@ -31,7 +30,7 @@ void drawRing(Mesh& mesh, const Scene& s, const SpecialEffect& e) {
     if (!e.radius)
         return;
     auto tone = glm::max(vec3(0), e.color - glm::floor(e.color / (e.duration * .5f)) * float(e.age / 2));
-    Sprite sprite{{}, {1, 1}, ~0u};
+    QuadTexture sprite;
     if (e.texture >= 0 && !s.effectSprites[e.texture].empty())
         sprite = s.effectSprites[e.texture].front();
     tone /= sprite.texture == ~0u ? 255.f : 128.f;
@@ -47,8 +46,7 @@ void drawRing(Mesh& mesh, const Scene& s, const SpecialEffect& e) {
         vec3 points[]{e.position + edge(i, e.radius), e.position + edge(i + 1, e.radius),
                       center + edge(i, inner), center + edge(i + 1, inner)};
         for (int k : {0, 1, 2, 2, 1, 3}) {
-            auto uv = sprite.uv + sprite.size * glm::vec2(k & 1, k >> 1) - .5f;
-            mesh.push_back({points[k], uv, tone, sprite.texture});
+            mesh.push_back({points[k], sprite.uv[k], tone, sprite.texture});
         }
     }
 }
@@ -84,8 +82,7 @@ void drawSpecials(Mesh& mesh, const Scene& s, const Match& match, const Camera& 
                     auto a = link.points[i - 1], b = link.points[i];
                     vec3 points[]{a, i == 1 ? a : a + link.edge, b, b + link.edge};
                     for (int k : {0, 1, 2, 2, 1, 3}) {
-                        auto uv = tex.uv + tex.size * glm::vec2(k & 1, k >> 1) - .5f;
-                        mesh.push_back({points[k], uv, vec3(1), tex.texture});
+                        mesh.push_back({points[k], tex.uv[k], vec3(1), tex.texture});
                     }
                 }
     }

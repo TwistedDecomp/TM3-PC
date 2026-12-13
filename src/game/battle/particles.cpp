@@ -3,11 +3,26 @@
 #include <algorithm>
 
 namespace tm3 {
+namespace {
+vec3 burstPosition(vec3 p) {
+    auto v = consoleVector(p);
+    return worldVector({int16_t(v.x), int16_t(v.y), int16_t(v.z)});
+}
+} // namespace
+
+bool Particle::advance() {
+    position += step;
+    if (!(++age & 1))
+        position = burstPosition(position);
+    return age < firstUpdate + duration;
+}
+
 void Combat::spawnParticle(const Scene& s, vec3 p, int size, int sequence, vec3 velocity, int fps) {
     // initializeBurstParticle anchors odd-numbered sets at the bottom.
     // The trail and scattered sparks share set 5 but use different frame rates.
     // burstAttachments pairs each explosion layer with its own sample.
     // The sound uses the spawn origin, before the odd-set height adjustment.
+    p = burstPosition(p);
     if (sequence == 0 || sequence == 1)
         sounds.push_back({0, 1000, p, 0, 256, SoundKind::Burst});
     int ticksPerFrame = 30 / std::clamp(fps, 1, 30);
@@ -15,7 +30,7 @@ void Combat::spawnParticle(const Scene& s, vec3 p, int size, int sequence, vec3 
     if (!duration)
         return;
     if (sequence & 1)
-        p.y += size / 2;
+        p = burstPosition(p + vec3(0, size / 2, 0));
     auto step = (consoleVector(velocity) * 136 + 2048) >> 12;
     particles.push_back({p, worldVector(step) * .5f, size, sequence, duration});
 }

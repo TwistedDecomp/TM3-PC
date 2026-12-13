@@ -15,7 +15,7 @@ class Renderer {
 
   private:
     Mesh dynamicMesh;
-    int layer = -1;
+    int layer = -1, billboardProjection = -1;
     std::vector<size_t> starts;
     unsigned dynamicVao = 0, dynamicVbo = 0;
     unsigned program = 0, vao = 0, vbo = 0, texture = 0;

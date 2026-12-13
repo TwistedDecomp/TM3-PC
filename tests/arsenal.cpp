@@ -9,6 +9,7 @@
 #include <optional>
 
 using namespace tm3;
+void testBillboardDepth(Renderer&);
 namespace {
 // Exercise the actual center mount and suspension in each CAR file. The
 // Hollywood spawn imparts motion on the launch frame, unlike the static
@@ -189,6 +190,7 @@ int main(int argc, char** argv) {
             expect(SDL_Init(SDL_INIT_VIDEO), "SDL video");
             window.emplace(true);
             renderer.emplace();
+            testBillboardDepth(*renderer);
         }
         for (size_t i = 0; i < cars.size(); ++i)
             rainLaunch(disc, i, renderer ? &*renderer : nullptr);

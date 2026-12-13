@@ -32,9 +32,7 @@ void loadPlacements(Scene& s, File f, size_t p, size_t end, size_t count) {
             size_t tex = textureOffset(f.u32(p + 52));
             auto a = f.point(p + 12);
             glm::vec2 span{glm::distance(a, f.point(p + 20)), glm::distance(a, f.point(p + 28))};
-            auto uv = f.uv(tex);
-            Sprite sprite{uv, f.uv(tex + 10) - uv + glm::vec2(1),
-                          f.u16(tex + 6) | (uint32_t(f.u16(tex + 2)) << 16)};
+            auto sprite = quadTexture(f, tex);
             s.billboards.push_back(
                 {f.point(p + 4), span, f.u8(p + 46) == 1 ? f.u8(p + 47) : 0, f.i16(p + 44), sprite});
         } else if (type == 23 && size >= 28 && f.u8(p + 26) == 1) {

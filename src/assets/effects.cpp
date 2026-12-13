@@ -15,8 +15,7 @@ void loadEffects(Scene& s, const Bytes& bytes) {
         for (size_t j = 0; j < n; ++j) {
             size_t p = frames + 628 + f.u32(set + 8 + 4 * j);
             require(p + 12 <= models, "Invalid effect texture");
-            s.effects[i].push_back({f.uv(p), f.uv(p + 10) - f.uv(p) + glm::vec2(1),
-                                    f.u16(p + 6) | (uint32_t(f.u16(p + 2)) << 16)});
+            s.effects[i].push_back(quadTexture(f, p));
         }
     }
     size_t faces = models + 924, points = faces + 12ull * f.u32(models + 904);
@@ -33,8 +32,7 @@ void loadEffects(Scene& s, const Bytes& bytes) {
         for (size_t j = 0; j < count; ++j) {
             size_t t = textures + f.u32(set + 8 + 4 * j);
             require(t + 12 <= bytes.size(), "Invalid model texture");
-            s.effectSprites[i].push_back({f.uv(t), f.uv(t + 10) - f.uv(t) + glm::vec2(1),
-                                          f.u16(t + 6) | (uint32_t(f.u16(t + 2)) << 16)});
+            s.effectSprites[i].push_back(quadTexture(f, t));
         }
     }
     for (size_t i = 0; i < s.effectModels.size(); ++i) {

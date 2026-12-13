@@ -55,7 +55,7 @@ void testLifetime() {
     s.models.front().extent = {60, 160, 100};
     s.collision.push_back(
         {{0, 1, 0}, {{{-500, 0, 500}, {500, 0, 500}, {500, 0, -500}, {-500, 0, -500}}}, 4});
-    s.effects[3] = {{{}, {32, 64}, 31}, {{}, {32, 64}, 32}};
+    s.effects[3] = {{{}, 31}, {{}, 32}};
     s.effects[5].resize(1);
     Match m(s);
     auto& combat = m.combat;
@@ -67,6 +67,8 @@ void testLifetime() {
         m.step(s, {});
         m.step(s, {});
         for (auto& part : combat.particles) {
+            if (part.age)
+                continue; // Count spawns, excluding the preceding tick's visible spark.
             attached += part.size == 120;
             ground += part.size == 128;
         }

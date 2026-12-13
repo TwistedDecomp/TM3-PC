@@ -18,6 +18,7 @@ layout(location=2) in vec3 shade;
 layout(location=3) in uint material;
 uniform mat4 transform;
 uniform mat4 groundToCar;
+uniform vec2 billboardProjection;
 uniform float carLight;
 uniform bool ground;
 uniform int layer;
@@ -29,6 +30,16 @@ out vec3 color;
 flat out uint key;
 void main() {
     gl_Position=transform*vec4(position,1);
+    if (billboardProjection.x > 0.0) {
+        // InitGeom sets ZSF4 to 256, so a camera-facing quad occupies
+        // bucket floor(depth / 4). drawBillboardQuad skips buckets 0..8
+        // and subtracts 96 from the rest. Change depth only, preserving size.
+        float depth=gl_Position.w;
+        float bucket=floor(depth*0.25);
+        float biased=max(1.0, 4.0*(bucket-96.0));
+        float ndc=billboardProjection.x + billboardProjection.y/biased;
+        gl_Position.z=depth*(bucket<9.0 ? -2.0 : max(-1.0, ndc));
+    }
     uv=localUV;
     color=(layer>0 ? vec3(1) : shade)*carLight;
     ice=frozen ? shade*min(carLight,127.0/128.0) : vec3(0);
@@ -123,6 +134,7 @@ Renderer::Renderer() {
     }
     glUseProgram(program);
     layer = glGetUniformLocation(program, "layer");
+    billboardProjection = glGetUniformLocation(program, "billboardProjection");
     transform = glGetUniformLocation(program, "transform");
     groundMatrix = glGetUniformLocation(program, "groundToCar");
     ground = glGetUniformLocation(program, "ground");
@@ -304,7 +316,7 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
         glBufferData(GL_ARRAY_BUFFER, dynamicMesh.size() * sizeof(Vertex), dynamicMesh.data(),
                      GL_STREAM_DRAW);
     };
-    auto [opaque, shadowEnd] = buildEffects(dynamicMesh, s, match, camera);
+    auto [opaque, shadowEnd, billboardStart] = buildEffects(dynamicMesh, s, match, camera);
     if (!dynamicMesh.empty()) {
         uploadDynamic();
         drawRange(vp, 0, opaque);
@@ -316,10 +328,13 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
             glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE_MINUS_CONSTANT_ALPHA);
             drawRange(vp, opaque, shadowEnd - opaque);
         }
-        // Explosion palettes include opaque black. The PSX adds these
-        // texels to the scene, so they should contribute no light.
         glBlendFunc(GL_ONE, GL_ONE);
-        drawRange(vp, shadowEnd, dynamicMesh.size() - shadowEnd);
+        drawRange(vp, shadowEnd, billboardStart - shadowEnd);
+        if (billboardStart < dynamicMesh.size()) {
+            glUniform2f(billboardProjection, -projection[2][2], projection[3][2]);
+            drawRange(vp, billboardStart, dynamicMesh.size() - billboardStart);
+            glUniform2f(billboardProjection, 0, 0);
+        }
         glDepthMask(GL_TRUE);
         glDisable(GL_BLEND);
     }

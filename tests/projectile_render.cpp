@@ -42,7 +42,7 @@ void testProjectileRender() {
            "seven pairs of quads reach seven integer color steps");
     shot = {};
 
-    s.effects[3] = {{{}, {32, 64}, 31}, {{}, {32, 64}, 32}};
+    s.effects[3] = {{{}, 31}, {{}, 32}};
     shot.variant = -5;
     shot.frame.faceDrop({512, -1367, 0});
     expect(shot.frame.right == glm::ivec3(0, 0, -4107) &&
@@ -153,10 +153,15 @@ void testProjectileRender() {
            "Axel holds the original bank angle and peak after the car levels");
     combat.specials.clear();
 
-    s.effectSprites[7].push_back({{0, 0}, {32, 32}, 27});
+    // The beam runs along the texture's V axis and across decreasing U.
+    s.effectSprites[7].push_back({{{{91, 71}, {91, 9}, {29, 71}, {29, 9}}}, 27});
     combat.beams.push_back({{0, 0, 0}, {0, 0, -1995}, {}, {-256, 0, 0}, {256, 0, 0}, 0, 1});
     mesh.clear();
     drawSpecials(mesh, s, match, camera);
+    expect(mesh.at(0).uv == glm::vec2(91, 71) && mesh[1].uv == glm::vec2(91, 9) &&
+               mesh[2].uv == glm::vec2(29, 71) && mesh[5].uv == glm::vec2(29, 9) &&
+               mesh[6].uv == mesh[0].uv && mesh[11].uv == mesh[5].uv,
+           "beam subdivisions each repeat all four rotated texture corners");
     expect(mesh.size() == 12 && mesh[0].position == vec3(-256, 0, -997) &&
                mesh[5].position == vec3(256, 0, -1995) && mesh[6].position == vec3(-256, 0, 0) &&
                mesh[11].position == vec3(256, 0, -997) && mesh[11].texture == 27,

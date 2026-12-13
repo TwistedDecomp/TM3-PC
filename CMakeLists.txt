@@ -87,6 +87,7 @@ if(BUILD_TESTING)
     tests/aim.cpp
     tests/launcher.cpp
     tests/flight.cpp
+    tests/bursts.cpp
     tests/map_trace.cpp
     tests/response.cpp
     tests/navigation.cpp
@@ -117,8 +118,8 @@ if(BUILD_TESTING)
   add_executable(tm3_replay tests/replay.cpp)
   target_link_libraries(tm3_replay PRIVATE tm3render)
   add_test(NAME hollywood COMMAND tm3_replay)
-  add_executable(tm3_arsenal tests/arsenal.cpp)
-  target_link_libraries(tm3_arsenal PRIVATE tm3render)
+  add_executable(tm3_arsenal tests/arsenal.cpp tests/billboard_depth.cpp)
+  target_link_libraries(tm3_arsenal PRIVATE tm3render PkgConfig::EPOXY)
   add_test(NAME arsenal COMMAND tm3_arsenal)
   set_tests_properties(media hollywood arsenal PROPERTIES SKIP_RETURN_CODE 2 WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}")
 endif()

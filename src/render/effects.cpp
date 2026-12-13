@@ -8,13 +8,59 @@
 namespace tm3 {
 namespace {
 vec3 unit(vec3 v, vec3 fallback) { return glm::dot(v, v) > .01f ? glm::normalize(v) : fallback; }
-void quad(Mesh& mesh, vec3 center, vec3 x, vec3 y, vec3 tint, Sprite tex = {{}, {1, 1}, ~0u}) {
-    constexpr glm::vec2 corners[] = {{0, 0}, {1, 0}, {0, 1}, {1, 0}, {1, 1}, {0, 1}};
-    for (auto corner : corners)
-        mesh.push_back({center + x * (2 * corner.x - 1) + y * (1 - 2 * corner.y),
-                        tex.uv + corner * tex.size - .5f, tint, tex.texture});
+void quad(Mesh& mesh, vec3 center, vec3 x, vec3 y, vec3 tint, const QuadTexture& tex) {
+    for (int k : {0, 1, 2, 1, 3, 2})
+        mesh.push_back({center + (k & 1 ? x : -x) + (k & 2 ? -y : y), tex.uv[k], tint, tex.texture});
+}
+
+bool flameShot(const Shot& shot) { return shot.variant == -5 || shot.variant == 3 || shot.variant == 4; }
+
+vec3 flameTint(const Shot& shot) { return shot.variant == 3 ? vec3(0, 0, 1.25f) : vec3(1); }
+
+// drawBillboardQuad supplies a common depth bias for this batch.
+void drawBillboards(Mesh& mesh, const Scene& s, const Match& match, vec3 right, vec3 up) {
+    const auto& combat = match.combat;
+    for (auto& part : combat.particles) {
+        auto& seq = s.effects[part.sequence];
+        if (seq.empty() || !part.visible())
+            continue;
+        // prepareBillboard truncates both half extents. burstColors uses
+        // 0x80 as neutral modulation, with 0xff for bright bursts.
+        float half = part.size / 2;
+        auto tint = vec3((part.sequence == 2 || part.sequence == 5 ? 64 : 255) / 128.f);
+        quad(mesh, part.position, right * half, up * half, tint, seq[part.frame(seq.size())]);
+    }
+    if (!s.effects[0].empty())
+        for (auto& part : combat.streams) {
+            if (part.kind != Effect::Flame)
+                continue;
+            auto half = part.width() * .5f;
+            for (auto at : {part.midpoint(), part.position})
+                quad(mesh, at, right * half, up * half, vec3(.5f), s.effects[0][part.frame]);
+        }
+    if (!s.effectSprites[0].empty()) {
+        auto half = glm::ivec2(s.effectSizes[0]) / 2;
+        for (const auto& shot : combat.shots)
+            if (flameShot(shot))
+                quad(mesh, shot.position, right * float(half.x), up * float(half.y), flameTint(shot),
+                     s.effectSprites[0].front());
+    }
+    auto& flames = s.effects[3];
+    if (!flames.empty()) {
+        auto flame = [&](vec3 at, float width, float height, unsigned age) {
+            quad(mesh, at + vec3(0, height * .5f, 0), right * (width * .5f), up * (height * .5f),
+                 vec3(.375f), flames[(age - 1) / 2 % flames.size()]);
+        };
+        for (auto& fire : combat.fires)
+            if (fire.age)
+                flame(fire.position, fire.width, fire.width * 1.5f, fire.age);
+        for (auto& d : match.drivers)
+            if (d.vitals.alive() && d.burnTicks && d.burnAge)
+                flame(d.pivot(s), 120, 120, d.burnAge);
+    }
 }
 } // namespace
+
 EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const Camera& camera) {
     const auto& combat = match.combat;
     mesh.clear();
@@ -80,15 +126,6 @@ EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const 
         auto half = s.effectSizes[6] * .125f;
         quad(mesh, muzzle, right * half.x, up * half.y, vec3(.5f), s.effectSprites[6].front());
     }
-    for (auto& part : combat.particles) {
-        auto& seq = s.effects[part.sequence];
-        if (seq.empty())
-            continue;
-        auto frame = seq[seq.size() * part.age / part.duration];
-        float size = part.size * .5f;
-        auto tint = vec3(part.sequence == 2 || part.sequence == 5 ? .5f : 1.f);
-        quad(mesh, part.position, right * size, up * size, tint, frame);
-    }
     if (!s.effects[4].empty()) {
         for (auto& node : combat.arcs) {
             float a = (node.age / 2) * glm::radians(-22.5f);
@@ -96,43 +133,6 @@ EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const 
             quad(mesh, node.position, x * 80.f, y * 80.f, vec3(1),
                  s.effects[4][node.age / 6 % s.effects[4].size()]);
         }
-    }
-    for (auto& part : combat.streams) {
-        bool flame = part.kind == Effect::Flame;
-        auto& seq = flame ? s.effects[0] : s.effectSprites[2];
-        if (seq.empty())
-            continue;
-        auto frame = seq[part.frame];
-        auto half = part.width() * .5f;
-        if (flame) {
-            for (auto at : {part.position, part.midpoint()})
-                quad(mesh, at, right * half, up * half, vec3(.5f), frame);
-        } else {
-            auto side = glm::cross(part.forward, part.up);
-            auto tint = vec3((64 - 4 * part.age) / 128.f);
-            quad(mesh, part.midpoint(), side * half, part.up * 20.f, tint, frame);
-        }
-    }
-    auto& flames = s.effects[3];
-    if (!flames.empty()) {
-        for (auto& shot : combat.shots) {
-            if (shot.variant != -5 && shot.variant != 3 && shot.variant != 4)
-                continue;
-            auto tint = shot.variant == 3 ? vec3(0, 0, 1.25f) : vec3(1);
-            if (!s.effectSprites[0].empty())
-                quad(mesh, shot.position, right * (s.effectSizes[0].x * .5f),
-                     up * (s.effectSizes[0].y * .5f), tint, s.effectSprites[0].front());
-            drawProjectileFlame(mesh, s, shot, tint);
-        }
-        auto flame = [&](vec3 at, float width, float height, unsigned age) {
-            quad(mesh, at + vec3(0, height * .5f, 0), right * (width * .5f), up * (height * .5f),
-                 vec3(.375f), flames[(age ? (age - 1) / 2 : 0) % flames.size()]);
-        };
-        for (auto& fire : combat.fires)
-            flame(fire.position, fire.width, fire.width * 1.5f, fire.age);
-        for (auto& d : match.drivers)
-            if (d.vitals.alive() && d.burnTicks)
-                flame(d.pivot(s), 120, 120, d.burnAge);
     }
     for (auto& light : s.billboards) {
         float phase = (combat.tick * light.phaseStep % 8192) * .00076699f;
@@ -142,6 +142,20 @@ EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const 
         quad(mesh, light.position, x * (light.size.x * .5f), y * (light.size.y * .5f), vec3(intensity),
              light.sprite);
     }
-    return {opaque, shadowEnd};
+    for (auto& part : combat.streams) {
+        if (part.kind == Effect::Flame || s.effectSprites[2].empty())
+            continue;
+        auto side = glm::cross(part.forward, part.up);
+        auto tint = vec3((64 - 4 * part.age) / 128.f);
+        quad(mesh, part.midpoint(), side * (part.width() * .5f), part.up * 20.f, tint,
+             s.effectSprites[2][part.frame]);
+    }
+    for (const auto& shot : combat.shots)
+        if (flameShot(shot))
+            drawProjectileFlame(mesh, s, shot, flameTint(shot));
+
+    size_t billboardStart = mesh.size();
+    drawBillboards(mesh, s, match, right, up);
+    return {opaque, shadowEnd, billboardStart};
 }
 } // namespace tm3

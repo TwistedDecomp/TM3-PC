@@ -17,10 +17,7 @@ void Combat::beginFrame() {
             return false;
         });
     }
-    std::erase_if(particles, [](Particle& part) {
-        part.position += part.step;
-        return ++part.age >= part.duration;
-    });
+    std::erase_if(particles, [](Particle& part) { return !part.advance(); });
     destroyed.clear();
     std::erase_if(fragments, [](Fragment& f) { return ++f.age >= 150; });
 }

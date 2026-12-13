@@ -56,15 +56,19 @@ void testCountdown(Scene& scene) {
         combat.impact(scene, shot, nullptr, {});
         combat.shots.clear();
         combat.fires.clear(); // Isolate the countdown from Napalm's ground fire.
-        for (int frame = 1; frame <= 62; ++frame) {
+        for (int frame = 1; frame <= 64; ++frame) {
             combat.beginFrame();
             combat.update(scene, {});
             expect(combat.fading.empty() == (frame >= 60), "trail countdown ends on tick 30");
-            bool spark = variant != 0 && frame >= 2 && frame < 62;
-            expect(combat.particles.size() == size_t(spark), "one lateral spark per countdown tick");
-            if (spark) {
+            bool emitted = variant != 0 && frame >= 2 && frame < 62;
+            bool visible = variant != 0 && frame >= 4 && frame < 64;
+            expect(combat.particles.size() == size_t(emitted + visible),
+                   "one new and one visible spark during countdown");
+            if (emitted)
+                expect(combat.particles.back().age == frame % 2, "spark emission every tick");
+            if (visible) {
                 const auto& part = combat.particles.front();
-                expect(part.sequence == 5 && part.age == frame % 2 &&
+                expect(part.sequence == 5 && part.age == 2 + frame % 2 && part.visible() &&
                            part.position.x - 200 == -500 - part.position.z,
                        "countdown sparks rise at the fixed impact point");
             }

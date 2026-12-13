@@ -61,6 +61,12 @@ struct FirePatch {
 struct Particle {
     vec3 position, step;
     int size, sequence, duration, age = 0;
+    // updateEntityList first registers a new burst after its first update.
+    // updateBurstParticle changes frames before incrementing its timer.
+    static constexpr int firstUpdate = 2;
+    bool visible() const { return age >= firstUpdate; }
+    size_t frame(size_t count) const { return (age - firstUpdate) * count / duration; }
+    bool advance();
 };
 struct TriangleParticle {
     vec3 position;

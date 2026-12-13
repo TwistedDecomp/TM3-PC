@@ -121,7 +121,7 @@ void Combat::updateFire(const Scene& s, std::span<Driver> drivers) {
         auto center = d.pivot(s);
         if ((splash || d.transmission.boosting) && d.vitals.alive()) {
             d.burnTicks = 0;
-            spawnParticle(s, d.position, 200, 2);
+            spawnParticle(s, d.bodyOrigin(), 200, 2);
         }
         // vehicle_frame.c applies damage once per tick. Refreshing the
         // sprite extends its lifetime without resetting damage or animation.

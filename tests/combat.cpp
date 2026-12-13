@@ -129,7 +129,7 @@ void testCombat() {
     expect(combat.debris.empty() && combat.particles.size() == before + 2, "debris hits terrain");
     expect(combat.sounds.back().sample == 0 && combat.particles.back().sequence == 2,
            "debris explosion and smoke");
-    for (int i = 0; i < 55; ++i)
+    for (int i = 0; i < 57; ++i)
         combat.beginFrame();
     expect(combat.particles.size() == 2 && combat.particles.front().sequence == 0,
            "smoke finishes before the longer explosion sequence");

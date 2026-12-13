@@ -78,6 +78,12 @@ struct Sprite {
     glm::vec2 uv, size;
     uint32_t texture;
 };
+// TER quads store UVs in vertex order. A rotated texture cannot be
+// reconstructed from its first and last corners.
+struct QuadTexture {
+    std::array<glm::vec2, 4> uv{};
+    uint32_t texture = ~0u;
+};
 struct ObjectFrame {
     int threshold = 0;
     bool fragments = false;
@@ -102,7 +108,7 @@ struct Billboard {
     vec3 position;
     glm::vec2 size;
     int phaseStep, blend;
-    Sprite sprite;
+    QuadTexture sprite;
 };
 struct ModelBounds {
     vec3 low{}, high{};
@@ -131,9 +137,9 @@ struct Scene {
     std::vector<uint16_t> vram = std::vector<uint16_t>(1024 * 512);
     Mesh terrain, sky, pickupModels;
     std::array<Mesh, 9> effectModels;
-    std::array<std::vector<Sprite>, 6> effects;
+    std::array<std::vector<QuadTexture>, 6> effects;
     std::array<MeshRange, 17> pickupRanges{};
-    std::array<std::vector<Sprite>, 8> effectSprites;
+    std::array<std::vector<QuadTexture>, 8> effectSprites;
     std::array<glm::vec2, 8> effectSizes{};
     Sprite hudPanel{}, hudRight{}, hudRadar{}, hudDigits{}, hudSmall{};
     std::vector<PickupSpawn> pickupSpawns;
