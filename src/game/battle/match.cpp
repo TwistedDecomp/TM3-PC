@@ -43,18 +43,22 @@ void Match::step(Scene& s, Controls input) {
     combat.advanceDebris(s);
     if (outcome != Outcome::Playing)
         return;
-    if (combat.tick & 1)
-        combat.checkFireContacts(s, drivers);
+    // Save the live set before consuming last tick's collision grid. A
+    // fatal stream contact still gets one wreck and a full respawn delay.
+    unsigned living = 0;
+    for (size_t i = 0; i < drivers.size(); ++i)
+        if (drivers[i].vitals.alive())
+            living |= 1u << i;
+    combat.beforeVehicles(s, drivers);
     auto& player = drivers.front();
     pickups.advance();
     int active = opponents() + player.vitals.alive();
-    unsigned living = 0;
     for (size_t i = 0; i < drivers.size(); ++i) {
         auto& d = drivers[i];
         if (!d.vitals.alive()) {
             if (!i)
                 commands = {};
-            if (d.vitals.ready()) {
+            if (!(living & (1u << i)) && d.vitals.ready()) {
                 int lives = d.vitals.reserves;
                 auto slot = drivers.size() > 1 ? safestSpawn(s) : (d.spawn + 1);
                 d.reset(s, slot, i);
@@ -63,7 +67,6 @@ void Match::step(Scene& s, Controls input) {
             }
             continue;
         }
-        living |= 1u << i;
         Controls controls = input;
         Command action = Command::None;
         if (i)

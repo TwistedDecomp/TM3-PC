@@ -22,18 +22,33 @@ void testBillboardDepth(Renderer& renderer) {
     Match match(scene);
     Camera camera;
     camera.view = View::InCar;
-    auto visible = [&](int depth) {
-        auto& combat = match.combat;
-        combat.particles.clear();
-        combat.spawnParticle(scene, {0, 0, -depth}, 256, 0, {});
-        combat.beginFrame();
-        combat.beginFrame();
+    auto red = [&] {
         renderer.draw(scene, match, camera, 320, 240);
         uint8_t pixel[4];
         glReadPixels(160, 120, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel);
         expect(glGetError() == GL_NO_ERROR && pixel[2] > 240, "blue wall under additive sprite");
-        return pixel[0] > 240;
+        return pixel[0];
+    };
+    auto& combat = match.combat;
+    auto visible = [&](int depth) {
+        combat.particles.clear();
+        combat.spawnParticle(scene, {0, 0, -depth}, 256, 0, {});
+        combat.beginFrame();
+        combat.beginFrame();
+        return red() > 240;
     };
     expect(!visible(35) && visible(36), "first billboard bucket is nine");
     expect(visible(1380) && !visible(1388), "billboard bias is 96 buckets of four units");
+    combat.particles.clear();
+    scene.effectSprites[2] = scene.effects[0];
+    auto& wave = combat.streams.emplace_back(StreamSegment{Effect::Wave, 0});
+    wave.age = 1;
+    auto waveVisible = [&](int depth) {
+        wave.center.z = depth;
+        return red() > 90;
+    };
+    expect(!waveVisible(35) && waveVisible(36), "first wave bucket is nine");
+    expect(waveVisible(1252) && !waveVisible(1260), "wave bias is 64 buckets of four units");
+    wave.age = 16;
+    expect(!waveVisible(800), "last wave movement has zero tint");
 }

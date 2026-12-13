@@ -21,6 +21,13 @@ void Combat::beginFrame() {
     destroyed.clear();
     std::erase_if(fragments, [](Fragment& f) { return ++f.age >= 150; });
 }
+void Combat::beforeVehicles(Scene& s, std::span<Driver> drivers) {
+    if (tick & 1) {
+        checkFireContacts(s, drivers);
+        updateStreams(*this, s, drivers);
+    }
+}
+
 void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Controls input) {
     auto& d = drivers[index];
     auto& model = s.models[d.model];
@@ -173,8 +180,6 @@ void Combat::update(Scene& s, std::span<Driver> drivers) {
     advanceArcs(*this, s, drivers);
     advanceBeams(*this, s, drivers);
     updateVortices(*this, s, drivers);
-    if (!(tick & 1))
-        updateStreams(*this, s, drivers);
     for (auto& shot : shots) {
         auto& p = shot.position;
         if (shot.age >= shot.duration)

@@ -63,6 +63,26 @@ bool flameShot(const Shot& shot) { return shot.variant == -5 || shot.variant == 
 
 vec3 flameTint(const Shot& shot) { return shot.variant == 3 ? vec3(0, 0, 1.25f) : vec3(1); }
 
+// drawTravelingQuad uses the saved matrix and a 64-bucket bias. Shift
+// the quad along its viewing rays without changing its projected size.
+void drawWave(Mesh& mesh, const Scene& s, const StreamSegment& part, const Camera& camera) {
+    if (part.flame() || !part.registered(s) || s.effectSprites[2].empty())
+        return;
+    float depth = glm::dot(worldVector(part.center) - camera.eye, camera.forward);
+    int bucket = int(depth / 4);
+    if (bucket < 9)
+        return;
+    float scale = std::max(9, 4 * (bucket - 64)) / depth;
+    auto tint = vec3((64 - 4 * part.age) / 128.f);
+    const auto& tex = s.effectSprites[2][part.frame];
+    int x = part.width() / 2;
+    for (int k : {0, 1, 2, 1, 3, 2}) {
+        auto local = part.basis.rotate({k & 1 ? x : -x, k & 2 ? 20 : -20, 0});
+        auto point = worldVector(part.center + local);
+        mesh.push_back({camera.eye + (point - camera.eye) * scale, tex.uv[k], tint, tex.texture});
+    }
+}
+
 // drawBillboardQuad supplies a common depth bias for this batch.
 void drawBillboards(Mesh& mesh, const Scene& s, const Match& match, vec3 right, vec3 up) {
     const auto& combat = match.combat;
@@ -78,10 +98,10 @@ void drawBillboards(Mesh& mesh, const Scene& s, const Match& match, vec3 right, 
     }
     if (!s.effects[0].empty())
         for (auto& part : combat.streams) {
-            if (part.kind != Effect::Flame)
+            if (!part.flame() || !part.registered(s))
                 continue;
             auto half = part.width() * .5f;
-            for (auto at : {part.midpoint(), part.position})
+            for (auto at : {worldVector(part.center), worldVector(part.position)})
                 quad(mesh, at, right * half, up * half, vec3(.5f), s.effects[0][part.frame]);
         }
     if (!s.effectSprites[0].empty()) {
@@ -174,14 +194,8 @@ EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const 
         quad(mesh, light.position, x * (light.size.x * .5f), y * (light.size.y * .5f), vec3(intensity),
              light.sprite);
     }
-    for (auto& part : combat.streams) {
-        if (part.kind == Effect::Flame || s.effectSprites[2].empty())
-            continue;
-        auto side = glm::cross(part.forward, part.up);
-        auto tint = vec3((64 - 4 * part.age) / 128.f);
-        quad(mesh, part.midpoint(), side * (part.width() * .5f), part.up * 20.f, tint,
-             s.effectSprites[2][part.frame]);
-    }
+    for (auto& part : combat.streams)
+        drawWave(mesh, s, part, camera);
     for (const auto& shot : combat.shots)
         if (flameShot(shot))
             drawProjectileFlame(mesh, s, shot, flameTint(shot));

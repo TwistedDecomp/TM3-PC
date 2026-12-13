@@ -30,8 +30,7 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
         ring.color = vec3(128);
     }
     if (name == "FIRE" || name == "DARKSIDE")
-        // updateFlameEmitter emits before testing oldAge > lifetime.
-        start(Effect::Flame, 30 + 2);
+        startStream(combat, car, d, Effect::Flame);
     if (name == "HAMMER") {
         start(Effect::Lunge, 60);
         combat.specials.back().reverse = rear;
@@ -39,7 +38,7 @@ void beginSpecial(Combat& combat, const CarModel& car, Driver& d, int owner, boo
         d.pendingImpulse += worldVector(heading);
     }
     if (name == "THUMPER")
-        start(Effect::Wave, 15);
+        startStream(combat, car, d, Effect::Wave);
     int pitch = name == "AXEL"                         ? 0x3ac
                 : name == "AUGER"                      ? 0x600
                 : name == "RDKILL"                     ? 0x3e8
@@ -84,8 +83,6 @@ void updateSpecials(Combat& combat, const Scene& s, std::span<Driver> drivers) {
         }
         effect.position = owner.position;
         ++effect.age;
-        if (!(effect.age & 1) && (effect.kind == Effect::Flame || effect.kind == Effect::Wave))
-            emitSegment(combat, s, effect, owner);
     }
     std::erase_if(combat.specials, [](const SpecialEffect& effect) {
         bool ring = effect.kind == Effect::Blast || effect.kind == Effect::Ring;

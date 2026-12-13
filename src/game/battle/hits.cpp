@@ -23,7 +23,7 @@ void Combat::impact(const Scene& s, Shot& shot, Driver* victim, const Hit& hit) 
     auto& def = projectile(kind);
     if (kind == 3 && victim)
         victim->frozen = 180;
-    if (kind == 4 && victim)
+    if (kind == 4 && victim && !victim->transmission.boosting)
         ignite(*victim);
     if (kind == 4 && !victim) {
         // spawnRadialBurst emits before updating its offset, so the first

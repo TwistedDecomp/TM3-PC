@@ -197,7 +197,7 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Auger | CAR face test, moving pivot, rotating hitbox, 15 damage per tick, release and spin-down | Independent contacts, release motion and hardware listening |
 | Axel | Shock wave keeps the body offset, bank and forward speed at launch. Mesh, growth, single hit, lift and owner immunity tested | Ground alignment and clipping |
 | Club Kid | Ground placement, rotating TER model, pull, pitch ramp and final shock wave | Suspended cars, impulse distribution and sound balance |
-| Firestarter | 32 flame emissions, forward speed, ignition and growing paired sprites | Contact bounds and timing on slopes |
+| Firestarter | 32 flames, delayed registration, repeated ignition and paired sprites tested | Simultaneous contacts and random sequence |
 | Flower Power | Spinning flower, 340 damage and moving target guidance tested | Compare turns near impact |
 | Mr. Grimm | Unguided skull and 1000 damage tested | Console burst scale |
 | Hammerhead | Forward and reverse Q12 launch, sloped closing travel, physical contact and once per target tested | Compare launch distance and suspension travel |
@@ -206,9 +206,9 @@ The initial disc test activates each of the 16 entries in `vehicle_special_handl
 | Roadkill | Tumbling projectile, pitch, direct contact and blast ring tested | Compare ring falloff on slopes |
 | Spectre | Direct hit beyond wall tested | Tracking and impact effect |
 | Sweet Tooth | Alternating CAR parts, manual burst, wall traversal, delayed contact and expiry tested | Compare launch pose and blending on console |
-| Thumper | 15 expanding waves, three textures, repeated contact and push | Console blending and clipping |
+| Thumper | 15 waves, launch roll, grid contacts, Q12 push and depth bias tested | Clipping and blend precision at grazing angles |
 | Warthog | Three mounts with red, white and blue trails. Volley and age damage tested | Spread and individual steering |
-| Darkside | Freeze plus forward stream. Center mount and combined status tested | Spacing on slopes |
+| Darkside | Freeze plus forward stream. Sloped launch, timing and both statuses tested | Spacing during moving turns |
 | Primeval | Three unmodified mounts, tumbling and rear tracking tested | Compare volley separation during turns |
 
 ### Ramming and contact specials
@@ -267,9 +267,13 @@ The solo `--check` fixtures use spawn zero and the disc pickups. Radar stops aft
 
 ### Streams and waves
 
-`tests/streams.cpp` checks flame jitter along the forward axis, frame order, speed inherited from the car, burn refresh, CPU turbo delay and scenery hits. The 30-tick flame emitter spawns before comparing its old age to 30, so the final emission is at tick 32. Each traveling segment survives 16 movement ticks before removal. Thumper's quads start at 100 by 40, widen by 32 per tick, fade and can hit multiple cars. Repeated hits during overlap are intentional. The game uses its own random sequence for effect variation. These tests do not synchronize the complete console random stream.
+Firestarter and Darkside sample the center mount at activation and jitter the local forward position on each emission. The emitter spawns before comparing its old age with 30, so it emits 32 flames. If the car leaves the roster, one last flame uses the cached transform. Thumper emits 15 waves and stops immediately when the owner disappears. The PC uses vehicle death as the signal for roster removal.
 
-Hollywood checks used the player's car facing an opponent. Firestarter, Darkside and Thumper were inspected during emission, contact and fade. Axel's ring and Thumper's waves use the separate TER model texture table.
+`scratchpad_entity_update.c` checks the previous collision grid first. A new segment waits one tick to move, test terrain and register its midpoint. It can hit cars on the following tick. Each segment can register 16 times. A flame deals four direct damage with no credited attacker and refreshes the burn before the current turbo input. A wave deals 16 damage and applies the saved forward column scaled by 128. Both can hit multiple cars and repeat during overlap. The contact radius is the larger of half the step length and the initial extent, 80 for flames or 100 for waves.
+
+`tests/streams.cpp` checks emission, movement, collision timing, owner loss, slope changes, strict tangency, scenery, turbo, CPU reaction and fatal contact. The flame draws at the midpoint and endpoint. Thumper’s 100 by 40 quad widens by 32 and loses four tint units per tick. Its last registered position still deals damage at zero tint. `tests/billboard_depth.cpp` checks the OpenGL near cutoff and the 64-bucket wave bias against a wall. The Hollywood arsenal test fires all three specials at a moving opponent. Local frame inspection covered emission, contact, Darkside’s Freeze and fade.
+
+Native Linux checks compiled TM3Decomp’s emitter, transform, animation and entity list routines with supplied vehicle poses, fixed-point math helpers and an unobstructed map. Across 87,500 ticks, 629,663 segment states matched for position, midpoint, age, width, texture frame, contact radius and tint. A separate comparison ran the original collision grid and both contact callbacks against 300,000 single-target cases. All results matched, including 69,807 hits. It captured the damage, burn request and impulse before vehicle physics. Simultaneous emitter ordering, full-match random state and console blending remain open.
 
 ### Recoil and knockback
 

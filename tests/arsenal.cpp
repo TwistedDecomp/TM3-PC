@@ -108,6 +108,52 @@ void rainLaunch(Disc& disc, size_t car, Renderer* renderer) {
     std::cout << " landed six fires, burned and extinguished\n";
 }
 
+// Drive the actual match loop so a trigger cannot advance its new emitter
+// during the same vehicle update. Let the opponent move and return fire.
+void streamAttack(Disc& disc, size_t car, Renderer* renderer) {
+    auto scene = loadScene(disc, 0, car, true);
+    scene.models.resize(2);
+    if (renderer)
+        renderer->upload(scene);
+    Match match(scene);
+    auto& owner = match.drivers.front();
+    auto& target = match.drivers.back();
+    owner.inventory.selected = Special;
+    target.position = owner.position + owner.forward() * 806.f;
+    target.position.y = groundHeight(scene, target.position + vec3(0, 350, 0));
+    target.yaw = owner.yaw + glm::radians(180.f);
+    const auto& name = scene.models.front().name;
+    bool wave = name == "THUMPER";
+    int count = 0;
+    Camera camera;
+    for (int frame = 0; frame <= 98; ++frame) {
+        match.step(scene, {.secondary = frame == 0});
+        const auto& parts = match.combat.streams;
+        if (!(frame & 1)) {
+            for (auto& part : parts)
+                if (!part.owner && !part.age)
+                    ++count;
+        }
+        if (frame < 2)
+            expect(!count, "same-tick stream emission");
+        if (frame == 2)
+            expect(count == 1 && !parts.front().registered(scene), "first segment starts unregistered");
+        if (frame == 4)
+            expect(count == 2 && parts.front().registered(scene), "first segment enters the grid");
+        if (frame == 24)
+            expect(target.vitals.health < target.vitals.maximum && bool(target.burnTicks) == !wave &&
+                       bool(target.frozen) == (name == "DARKSIDE"),
+                   "moving target missed stream damage or status");
+        if (renderer && (frame == 4 || frame == 12 || frame == 24 || frame == 48 || frame == 72)) {
+            camera.update(scene, owner, false);
+            renderer->draw(scene, match, camera, 960, 540);
+            renderer->checkFrame(960, 540);
+        }
+    }
+    expect(count == (wave ? 15 : 32) && match.combat.streams.empty() && match.combat.emitters.empty(),
+           "stream count or cleanup");
+}
+
 // The unmodified inventory replay is in replay.cpp. Stock one round of a
 // missing standard item here so every slot gets a dedicated match.
 void round(Disc& disc, size_t car, int slot, Renderer* renderer) {
@@ -209,6 +255,10 @@ int main(int argc, char** argv) {
         }
         for (size_t i = 0; i < cars.size(); ++i)
             rainLaunch(disc, i, renderer ? &*renderer : nullptr);
+        for (size_t i = 0; i < cars.size(); ++i)
+            if (std::string_view(cars[i]) == "FIRE" || std::string_view(cars[i]) == "DARKSIDE" ||
+                std::string_view(cars[i]) == "THUMPER")
+                streamAttack(disc, i, renderer ? &*renderer : nullptr);
         for (int i = -1; i <= Mortar; ++i)
             round(disc, 0, i, renderer ? &*renderer : nullptr);
         for (size_t i = 0; i < cars.size(); ++i)

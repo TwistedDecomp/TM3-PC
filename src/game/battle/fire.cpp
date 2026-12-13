@@ -42,7 +42,9 @@ void Combat::startFire(vec3 point, int width) {
 }
 
 void Combat::ignite(Driver& d) {
-    if (!d.vitals.alive() || d.transmission.boosting)
+    // Grid contacts precede the current drive input. A boost from the
+    // previous tick cannot suppress a new burn after the button is released.
+    if (!d.vitals.alive())
         return;
     if (!d.burnTicks) {
         d.burnAge = 0;

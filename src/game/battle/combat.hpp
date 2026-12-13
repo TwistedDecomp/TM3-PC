@@ -93,6 +93,7 @@ struct Combat {
     void advanceHead(const Scene&, Shot&, std::span<Driver>);
     void impact(const Scene&, Shot&, Driver*, const Hit&);
     std::vector<SpecialEffect> specials;
+    std::vector<StreamEmitter> emitters;
     std::vector<StreamSegment> streams;
     std::vector<ArcNode> arcs;
     std::vector<MapBeam> beams;
@@ -124,6 +125,7 @@ struct Combat {
     void updateFire(const Scene&, std::span<Driver>);
     void updateDrop(Scene&, Shot&);
     void beginFrame();
+    void beforeVehicles(Scene&, std::span<Driver>);
     void fire(const Scene&, std::span<Driver>, size_t, Controls);
     void freeze(const Scene&, std::span<Driver>, size_t);
     void fireSelected(const Scene&, std::span<Driver>, size_t, bool rear, int target);

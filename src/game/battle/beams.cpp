@@ -99,7 +99,8 @@ void advanceBeams(Combat& combat, Scene& s, std::span<Driver> cars) {
             for (auto& d : cars) {
                 if (!d.vitals.alive() || !d.touches(s, midpoint, radius))
                     continue;
-                combat.ignite(d);
+                if (!d.transmission.boosting)
+                    combat.ignite(d);
                 d.takeDamage(800, beam.owner);
             }
         }

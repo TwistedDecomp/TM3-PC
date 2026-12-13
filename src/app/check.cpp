@@ -461,12 +461,13 @@ void check(Disc& disc) {
         constexpr uint8_t expected[]{35, 22, 23, 24, 25, 26, 27, 28, 29, 30, 37, 31, 32, 33, 34, 36};
         if (driver.rumbleRequests.empty() || driver.rumbleRequests.back() != expected[i])
             throw std::runtime_error("Incorrect special rumble for " + s.models.front().name);
-        if ((combat.shots.empty() && combat.specials.empty() && combat.arcs.empty() &&
-             combat.vortices.empty()) ||
+        if ((combat.shots.empty() && combat.specials.empty() && combat.emitters.empty() &&
+             combat.arcs.empty() && combat.vortices.empty()) ||
             combat.sounds.empty())
             throw std::runtime_error("Missing special attack");
         for (int tick = 0; tick < 180; ++tick) {
             combat.beginFrame();
+            combat.beforeVehicles(s, solo);
             combat.update(s, solo);
             for (auto& shot : combat.shots)
                 if (!std::isfinite(glm::length(shot.position)))

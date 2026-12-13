@@ -31,6 +31,7 @@ void testSpecials() {
     auto advance = [&](int frames) {
         while (frames--) {
             combat.beginFrame();
+            combat.beforeVehicles(s, cars);
             combat.update(s, cars);
         }
     };

@@ -1,16 +1,24 @@
 #pragma once
 #include "game/battle/specials.hpp"
+
 namespace tm3 {
-// A single animated flame or traveling wave retains its launch transform.
+// The drawing matrix and direction belong to the segment, even when the
+// emitter changes direction on the next tick. Positions use console axes.
 struct StreamSegment {
     Effect kind;
     int owner;
-    vec3 position, step, forward, up;
-    int frame, age = 0;
-    vec3 midpoint() const { return glm::trunc(position - step * .5f); }
-    int width() const { return kind == Effect::Flame ? 80 + 8 * age : 100 + 32 * age; }
+    glm::ivec3 position{}, step{}, center{};
+    RotationQ12 basis{};
+    int frame = 0, age = 0;
+    bool flame() const { return kind == Effect::Flame; }
+    int damage() const { return flame() ? 4 : 16; }
+    int width() const { return flame() ? 80 + 8 * age : 100 + 32 * age; }
+    bool registered(const Scene& s) const { return age > 0 && !outsideMap(s, worldVector(center)); }
 };
-struct Combat;
-void emitSegment(Combat&, const Scene&, const SpecialEffect&, const Driver&);
+struct StreamEmitter {
+    StreamSegment launch;
+    int count = 0;
+};
+void startStream(Combat&, const CarModel&, const Driver&, Effect);
 void updateStreams(Combat&, Scene&, std::span<Driver>);
 } // namespace tm3
