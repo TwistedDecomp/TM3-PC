@@ -102,7 +102,12 @@ void sweepContacts(const Scene& scene, Driver& target, const VehicleFrame& previ
                     return;
                 }
                 float depth = glm::dot(start - end, hit.normal) * (1.f - hit.fraction);
-                target.position += hit.normal * depth;
+                // A road contact lifts the chassis without sliding the
+                // drill pivot downhill. Walls still constrain lateral travel.
+                if (hit.normal.y >= .5f)
+                    target.position.y += depth / hit.normal.y;
+                else
+                    target.position += hit.normal * depth;
                 target.velocity -= hit.normal * std::min(0.f, glm::dot(target.velocity, hit.normal));
             }
 }

@@ -68,6 +68,41 @@ void testRetaliation() {
     expect(car.playerHits.empty(), "fatal hits do not request pursuit");
 }
 
+void testCombatSectors() {
+    Scene s;
+    s.models.resize(2);
+    std::array<Driver, 2> cars;
+    auto& actor = cars[1];
+    actor.model = 1;
+    auto& target = cars[0];
+    auto& spec = s.models[1].vehicle;
+    auto trigger = [&] {
+        Pursuit cpu;
+        Controls controls;
+        cpu.chooseAction(s, actor, cars, Combat{}, controls);
+        return controls.primary;
+    };
+    target.position = {0, 0, -800};
+    expect(trigger(), "level car faces target");
+    actor.up = glm::normalize(vec3(0, 1, .4f));
+    expect(!trigger(), "tilted forward column moves target out of the narrow sector");
+    actor.up = {0, 1, 0};
+    target.position = {};
+    expect(!trigger(), "zero displacement gives a quarter turn");
+    target.position.z = -4000;
+    expect(trigger(), "SquareRoot0 rounds a 4000-unit gap into the middle band");
+    target.position.z = -4096;
+    expect(!trigger(), "far band suppresses machine guns");
+    target.navigationPosition = vec3(0, 0, -800);
+    expect(trigger(), "targeting uses the previous map sample");
+    spec.targetRadius = 800;
+    expect(!trigger(), "strict search radius at sampled position");
+    target.navigationPosition.reset();
+    actor.position.z = .49f;
+    target.position.z = -799.51f;
+    expect(!trigger(), "round both map positions before subtracting");
+}
+
 void testRampApproach() {
     Scene s;
     s.models.resize(2);
@@ -171,6 +206,7 @@ void testPursuit() {
 void testActions() {
     testRetaliation();
     testRampApproach();
+    testCombatSectors();
     testPursuit();
     Scene s;
     s.models.resize(2);
@@ -274,6 +310,18 @@ void testActions() {
     s.models[0].vehicle.playerHealth = 100000;
     Match m(s);
     auto& opponent = m.drivers.back();
+    // Move the player between phases. Its target sample stays at the
+    // previous location until the next phase-zero decision.
+    auto& player = m.drivers.front();
+    auto start = glm::round(player.bodyOrigin());
+    m.step(s, {});
+    player.position.x += 80;
+    for (int i = 1; i < 8; ++i)
+        m.step(s, {});
+    expect(player.navigationPosition == start, "player sample held for eight steps");
+    auto moved = glm::round(player.bodyOrigin());
+    m.step(s, {});
+    expect(moved != start && player.navigationPosition == moved, "player sample refreshed");
     bool jumped = false;
     for (int i = 0; i < 8000 && !opponent.invisible; ++i) {
         opponent.position = {};

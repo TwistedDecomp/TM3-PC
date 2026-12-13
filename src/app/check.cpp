@@ -363,8 +363,19 @@ void checkDrill(Disc& disc) {
     }
     if (!ramDamage)
         throw std::runtime_error("Missing ram after Auger release");
-    if (other.drillPose || other.suspension.grounded < 3)
+    if (other.drillPose)
         throw std::runtime_error("Auger release failed");
+    // A second impact can carry the released car over a curb. Require
+    // sustained support within two seconds of release, across several steps.
+    int supported = 0;
+    for (int i = 176; i < 240 && supported < 6; ++i) {
+        match.step(s, {});
+        if (other.fallen || !other.vitals.alive() || other.drillPose)
+            throw std::runtime_error("Auger target failed to recover");
+        supported = other.suspension.grounded >= 3 ? supported + 1 : 0;
+    }
+    if (supported < 6)
+        throw std::runtime_error("Auger target failed to land");
 }
 
 void checkHollywood(Scene& s) {

@@ -14,6 +14,7 @@ struct Driver {
     float yaw = 0, speed = 0, steering = 0;
     vec3 velocity{}, pendingImpulse{};
     std::optional<vec3> lastStepOrigin, frameOrigin;
+    std::optional<vec3> navigationPosition;
     glm::ivec3 frameTravel() const;
     // Rotational component of contacts 7 (left) and 6 (right), in console Q12.
     std::array<glm::ivec3, 2> frontMotion{};

@@ -1,5 +1,6 @@
 #include "game/ai/pursuit.hpp"
 #include "game/battle/combat.hpp"
+#include "game/battle/vehicle_frame.hpp"
 #include <algorithm>
 #include <cmath>
 #include <numbers>
@@ -11,13 +12,27 @@ int Pursuit::roll() {
 }
 
 namespace {
-int distance2D(vec3 delta) {
-    int x = std::abs(int(delta.x)), z = std::abs(int(delta.z));
+vec3 mapPosition(const Driver& car) {
+    return car.navigationPosition ? *car.navigationPosition : glm::round(car.bodyOrigin());
+}
+
+int distance2D(vec3 a, vec3 b) {
+    auto delta = consoleVector(a) - consoleVector(b);
+    int x = std::abs(delta.x), z = std::abs(delta.z);
     return x + z - std::min(x, z) / 2;
 }
 
-int groupFor(const DriveSettings& spec, float angle, float distance) {
-    int bearing = std::abs(angle) * 4096 / std::numbers::pi_v<float>;
+// actor_target_list.c normalizes a signed map delta using SquareRoot0.
+// Action sectors compare both sides symmetrically, so only the magnitude
+// of the bearing is needed. The table uses the top edge of each Q12 bin.
+int groupFor(const DriveSettings& spec, glm::ivec3 heading, glm::ivec3 delta) {
+    delta = {int16_t(delta.x), 0, int16_t(delta.z)};
+    int distance = vectorLength(delta);
+    auto direction = distance ? delta * 4096 / distance : glm::ivec3(0);
+    int cosine = (heading.x * direction.x + heading.z * direction.z) / 4096;
+    int index = std::min(std::abs(cosine) + 1, 4096);
+    int arc = int(std::asin(index / 4096.) * (4096 / std::numbers::pi));
+    int bearing = 2048 + (cosine < 0 ? arc : -arc);
     auto& limits = spec.targetAngles;
     auto& ranges = spec.targetDistances;
     int band = distance < ranges[0] ? 0 : distance < ranges[1] ? 1 : distance < ranges[2] ? 2 : -1;
@@ -31,19 +46,19 @@ int groupFor(const DriveSettings& spec, float angle, float distance) {
 } // namespace
 
 bool visibleContact(const Scene& s, const Driver& car, const Driver& other) {
+    auto from = mapPosition(car), to = mapPosition(other);
     if (other.model == car.model || other.invisible || !other.vitals.alive() ||
-        regionAt(s.navigation, other.position.y) != regionAt(s.navigation, car.position.y))
+        regionAt(s.navigation, to.y) != regionAt(s.navigation, from.y))
         return false;
     if (other.model && other.vitals.health * 4096 / other.vitals.maximum < 1229)
         return false;
     constexpr vec3 lift{0, 80, 0};
-    if (distance2D(other.position - car.position) >= s.models[car.model].vehicle.targetRadius)
+    if (distance2D(to, from) >= s.models[car.model].vehicle.targetRadius)
         return false;
     if (s.navigation.regions.empty())
-        return !trace(s, car.position + lift, other.position + lift).found;
-    auto& region = s.navigation.regions[regionAt(s.navigation, car.position.y)];
-    return !navigationBlocked(region, {car.position.x, car.position.z},
-                              {other.position.x, other.position.z});
+        return !trace(s, from + lift, to + lift).found;
+    auto& region = s.navigation.regions[regionAt(s.navigation, from.y)];
+    return !navigationBlocked(region, {from.x, from.z}, {to.x, to.z});
 }
 
 bool Pursuit::decisionFrame(const Driver& car, const Combat& combat) const {
@@ -83,26 +98,21 @@ Command Pursuit::combatInput(const Scene& s, Driver& car, std::span<const Driver
 Command Pursuit::chooseAction(const Scene& s, Driver& car, std::span<const Driver> drivers,
                               const Combat& combat, Controls& controls) {
     const auto& spec = s.models[car.model].vehicle;
-    int region = regionAt(s.navigation, car.position.y);
+    int region = regionAt(s.navigation, mapPosition(car).y);
     if (pathDelay < 0) {
         random = unsigned(car.model);
         jumpDelay = roll() % 225;
         invisibleDelay = 225 + roll() % 675;
         pathDelay = spec.pathInterval + (roll() % 300) / 4;
     }
-    auto forward = car.forward();
-    auto right = glm::cross(forward, vec3(0, 1, 0));
+    VehicleFrame frame(car);
     std::array<bool, 12> eligible{};
     int total = 0;
     for (size_t i = 0; i < drivers.size(); ++i) {
         auto& d = drivers[i];
         if (!visibleContact(s, car, d))
             continue;
-        auto delta = d.position - car.position;
-        delta.y = 0;
-        float angle = std::atan2(glm::dot(right, delta), glm::dot(forward, delta));
-        float distance = glm::length(delta);
-        int group = groupFor(spec, angle, distance);
+        int group = groupFor(spec, frame.forward, consoleVector(mapPosition(d)) - frame.origin);
         if (group < 0)
             continue;
         eligible[group] = true;
@@ -141,13 +151,13 @@ Command Pursuit::chooseAction(const Scene& s, Driver& car, std::span<const Drive
             --remoteDelay;
         auto trigger = spec.proximity[bomb ? 0 : slot == Rain ? 1 : 2];
         auto position = bomb ? remotePosition : it->triggerPosition();
-        if (distance2D(position - car.position) <= trigger.distance)
+        if (distance2D(position, car.bodyOrigin()) <= trigger.distance)
             continue;
         int zone = bomb ? remoteRegion : region;
         bool nearby = std::any_of(drivers.begin(), drivers.end(), [&](auto& d) {
             return d.model != car.model && d.vitals.alive() &&
-                   zone == regionAt(s.navigation, d.position.y) &&
-                   distance2D(d.position - position) <= trigger.radius;
+                   zone == regionAt(s.navigation, mapPosition(d).y) &&
+                   distance2D(mapPosition(d), position) <= trigger.radius;
         });
         if (timeout || nearby) {
             if (bomb)
@@ -184,7 +194,7 @@ Command Pursuit::chooseAction(const Scene& s, Driver& car, std::span<const Drive
         return Command::None;
     if (slot == Remote) {
         remoteDelay = 75;
-        remotePosition = car.position;
+        remotePosition = car.bodyOrigin();
         remoteRegion = region;
     }
     car.inventory.selected = slot;

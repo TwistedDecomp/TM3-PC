@@ -76,6 +76,21 @@ void testContactSpecials() {
                    "rotating wheel contact lifts the captured body above the road");
         }
     }
+    // The horizontal drill pivot stays fixed when one corner climbs a slope.
+    auto& road = s.collision.front();
+    road.surface = 0;
+    road.normal = glm::normalize(vec3(-.25f, 1, 0));
+    for (auto& vertex : road.vertices)
+        vertex.y = vertex.x * .25f - 16.f;
+    c = {};
+    cars = {};
+    b.model = 1;
+    b.position = {0, 0, -130};
+    c.fire(s, cars, 0, {.secondary = true});
+    expect(contactAttack(s, a, b, c.specials), "capture on slope");
+    tick();
+    auto center = b.pivot(s);
+    expect(center.x == 5 && center.y > 40 && center.z == -110, "road lifts without lateral slip");
     c = {};
 
     s.collision.clear();

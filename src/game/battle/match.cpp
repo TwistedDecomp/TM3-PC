@@ -67,6 +67,10 @@ void Match::step(Scene& s, Controls input) {
             }
             continue;
         }
+        // Each driver's map position is sampled on its own control phase,
+        // including the player. Other drivers see that sample until it changes.
+        if (!d.navigationPosition || ai[i].decisionFrame(d, combat))
+            d.navigationPosition = glm::round(d.bodyOrigin());
         Controls controls = input;
         Command action = Command::None;
         if (i)
@@ -113,6 +117,7 @@ void Match::step(Scene& s, Controls input) {
             d.position = portal.destination;
             d.frameOrigin.reset();
             d.lastStepOrigin.reset();
+            d.navigationPosition.reset();
             d.yaw = std::atan2(portal.forward.x, -portal.forward.z);
             d.velocity = {};
             d.frontMotion = {};

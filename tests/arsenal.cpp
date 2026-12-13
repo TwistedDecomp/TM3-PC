@@ -154,6 +154,56 @@ void streamAttack(Disc& disc, size_t car, Renderer* renderer) {
            "stream count or cleanup");
 }
 
+// Give the CPU the special and let its own action table select it. No
+// inputs after placement. The close start exercises pursuit after respawn.
+void computerStream(Disc& disc, size_t car, Renderer* renderer) {
+    auto scene = loadScene(disc, 0, car, true);
+    scene.models.resize(2);
+    std::swap(scene.models[0], scene.models[1]);
+    if (renderer)
+        renderer->upload(scene);
+    Match match(scene);
+    auto& player = match.drivers.front();
+    auto& enemy = match.drivers.back();
+    enemy.position = player.position + player.forward() * 425.f;
+    enemy.position.y = groundHeight(scene, enemy.position + vec3(0, 300, 0));
+    enemy.yaw = player.yaw + glm::radians(180.f);
+    const auto& name = scene.models.back().name;
+    std::cout << name << " CPU special" << std::flush;
+    Camera camera;
+    int emitted = 0, first = -1;
+    bool registered = false;
+    for (int i = 0; i < 360 * 60 && match.outcome == Outcome::Playing; ++i) {
+        match.step(scene, {});
+        if (match.combat.tick & 1) {
+            for (auto& part : match.combat.streams) {
+                if (part.owner != 1)
+                    continue;
+                expect(part.flame() == (name != "THUMPER"), "wrong CPU stream type");
+                if (!part.age) {
+                    ++emitted;
+                    if (first < 0)
+                        first = i;
+                }
+                registered |= part.registered(scene);
+            }
+        }
+        if (renderer) {
+            if (match.respawned || match.teleported)
+                camera.reset();
+            camera.update(scene, player, false);
+            if ((first >= 0 && i - first <= 96 && (i - first) % 6 == 0) ||
+                match.outcome != Outcome::Playing) {
+                renderer->draw(scene, match, camera, 960, 540);
+                renderer->checkFrame(960, 540);
+            }
+        }
+    }
+    std::cout << " emitted " << emitted << " segments in " << match.combat.tick / 60 << "s\n";
+    expect(emitted >= (name == "THUMPER" ? 15 : 32) && registered, "CPU did not use its stream");
+    expect(match.outcome == Outcome::Defeat, "CPU failed to defeat idle player");
+}
+
 // The unmodified inventory replay is in replay.cpp. Stock one round of a
 // missing standard item here so every slot gets a dedicated match.
 void round(Disc& disc, size_t car, int slot, Renderer* renderer) {
@@ -257,8 +307,10 @@ int main(int argc, char** argv) {
             rainLaunch(disc, i, renderer ? &*renderer : nullptr);
         for (size_t i = 0; i < cars.size(); ++i)
             if (std::string_view(cars[i]) == "FIRE" || std::string_view(cars[i]) == "DARKSIDE" ||
-                std::string_view(cars[i]) == "THUMPER")
+                std::string_view(cars[i]) == "THUMPER") {
                 streamAttack(disc, i, renderer ? &*renderer : nullptr);
+                computerStream(disc, i, renderer ? &*renderer : nullptr);
+            }
         for (int i = -1; i <= Mortar; ++i)
             round(disc, 0, i, renderer ? &*renderer : nullptr);
         for (size_t i = 0; i < cars.size(); ++i)
