@@ -5,7 +5,89 @@
 #include "test.hpp"
 
 using namespace tm3;
+namespace {
+void testGunEffects() {
+    Scene scene;
+    auto& car = scene.models[0];
+    car.extent = {60, 120, 100};
+    car.mounts[0] = {-40, 60, -55};
+    car.mounts[1] = {40, 60, -55};
+    scene.spawns.push_back({{}, {0, 0, -1}});
+    scene.collision.push_back(
+        {{0, 1, 0}, {{{-500, 0, 500}, {500, 0, 500}, {500, 0, -500}, {-500, 0, -500}}}, 4});
+    scene.collision.push_back(
+        {{0, 0, 1}, {{{-100, 0, -144}, {100, 0, -144}, {100, 120, -144}, {-100, 120, -144}}}, 4});
+    scene.effectSprites[6].push_back({{}, 106});
+    scene.effectSizes[6] = {167, 103};
+    Match match(scene);
+    auto& driver = match.drivers.front();
+    driver = {};
+    auto& combat = match.combat;
+    Mesh mesh;
+    Camera camera;
+    camera.eye.z = 100;
+    auto step = [&](bool trigger) {
+        Controls input;
+        input.primary = trigger;
+        combat.beginFrame();
+        combat.fire(scene, match.drivers, 0, input);
+        combat.update(scene, match.drivers);
+        return buildEffects(mesh, scene, match, camera);
+    };
+    auto ranges = step(true);
+    expect(!ranges.opaqueEnd && mesh.size() == 6 && mesh.front().texture == 106 &&
+               mesh.front().position == vec3(-60, 72, -55),
+           "first half tick draws the left flash without a backward tracer");
+    driver.position.x = 100;
+    ranges = step(false);
+    expect(ranges.opaqueEnd == 6 && mesh.size() == 12 && mesh[6].position == vec3(-60, 72, -55),
+           "flash keeps the launch position during motion and release");
+    expect((mesh[0].position + mesh[2].position) * .5f == car.mounts[0] &&
+               (mesh[1].position + mesh[4].position) * .5f == vec3(-40, 60, -144) &&
+               mesh[0].color == vec3(1, 0, 0) && mesh[1].color == vec3(1, 1, 0),
+           "the clipped line starts at the muzzle and ends yellow at the wall");
+    auto pixelWidth = [&](int first, int second) {
+        float z = camera.eye.z - mesh[first].position.z;
+        float span = 2 * z * std::tan(glm::radians(Camera::verticalFov * .5f));
+        return glm::distance(mesh[first].position, mesh[second].position) * 240.f / span;
+    };
+    expect(std::abs(pixelWidth(0, 2) - 1) < .001f && std::abs(pixelWidth(1, 4) - 1) < .001f,
+           "one original pixel wide at both depths");
+    auto front = camera;
+    front.eye.z = -600;
+    front.forward.z = 1;
+    buildEffects(mesh, scene, match, front);
+    auto center = (mesh.at(6).position + mesh.at(10).position) * .5f - front.eye;
+    expect(std::abs(center.z - 208) < .001f &&
+               glm::distance(center / center.z, (car.mounts[0] - front.eye) / 545.f) < .0001f,
+           "front flash uses the vehicle depth bucket while preserving its projection");
+    camera.view = View::InCar;
+    buildEffects(mesh, scene, match, camera);
+    expect(mesh.size() == 6, "cockpit view hides the driver's muzzle flash");
+    camera.view = View::Far;
+    ranges = step(false);
+    expect(!driver.muzzleFlash && mesh.size() == 6 && ranges.opaqueEnd == 6,
+           "the flash expires after one tick and the pending segment persists");
+    step(true);
+    expect(driver.muzzleFlash == vec3(140, 60, -55), "a new press uses the shifted right mount");
+    camera.eye = {};
+    Shot line{};
+    line.age = 2;
+    line.lineStart = {0, 0, -200};
+    line.lineEnd = {0, 0, 10};
+    mesh.clear();
+    drawBulletLine(mesh, line, camera);
+    expect(mesh.empty(), "projected line drops a segment with an endpoint behind the camera");
+    line.lineEnd.z = -400;
+    drawBulletLine(mesh, line, camera);
+    expect(mesh.size() == 6 && glm::length(glm::cross(mesh[1].position - mesh[0].position,
+                                                      mesh[2].position - mesh[0].position)) > 0,
+           "head-on tracer still covers a pixel");
+}
+} // namespace
+
 void testProjectileRender() {
+    testGunEffects();
     Scene s;
     s.models.front().extent = {60, 120, 100};
     s.spawns.push_back({{0, 0, 0}, {0, 0, -1}});

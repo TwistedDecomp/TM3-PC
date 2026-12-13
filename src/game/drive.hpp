@@ -59,6 +59,7 @@ struct Driver {
     int burnTicks = 0;
     unsigned burnAge = 0, burnVoice = 0;
     bool rightSide = false, triggerHeld = false;
+    std::optional<vec3> muzzleFlash;
     std::array<float, 4> spin{};
     size_t spawn = 0, model = 0;
     vec3 forward() const;

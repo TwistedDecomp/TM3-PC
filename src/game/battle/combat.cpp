@@ -32,6 +32,11 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
     bool cooling = inventory.cooldown() > 0 && !active(index, inventory.selected);
     if (cooling)
         --inventory.cooldown();
+    // vehicle_frame.c retains the muzzle position for one console tick,
+    // including a trigger release on the intervening PC frame.
+    constexpr int gunInterval = 8;
+    if (d.gunDelay != gunInterval)
+        d.muzzleFlash.reset();
     if (d.gunDelay > 0)
         --d.gunDelay;
     if (d.frozen)
@@ -42,12 +47,13 @@ void Combat::fire(const Scene& s, std::span<Driver> drivers, size_t index, Contr
         auto heading = consoleVector(d.aimAxis() * 4096.f);
         auto side = d.rightSide ? Mount::Right : Mount::Left;
         auto p = mountPosition(model, d, side);
+        d.muzzleFlash = p;
         int speed = 6144 + projectedSpeed(d, heading, side);
         auto velocity = worldVector(scaleQ12(heading, speed));
         shots.push_back({p, velocity, {1, 1, 0}, int(index), -1, -1, 0, 360, 10, 0, 0, -1});
         sounds.push_back({8, 0x6f4, p, unsigned(index + 1), 132, SoundKind::Gun});
         d.rightSide = !d.rightSide;
-        d.gunDelay = 8;
+        d.gunDelay = gunInterval;
         d.vibrate(0);
     }
     if (press && std::any_of(specials.begin(), specials.end(), [&](const SpecialEffect& e) {

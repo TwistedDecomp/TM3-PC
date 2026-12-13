@@ -168,6 +168,7 @@ The application entry point, command-line options and preview loop live in `src/
 | `src/game/battle/combat.cpp`, `src/render/effects.cpp` | `src/vehicle_frame.c`, `src/weapon_tables_init.c`, `src/terrain_loader.c` |
 | `src/game/battle/particles.cpp`, `src/render/effects.cpp` | `src/burst_particle.c`, `src/update_burst_particle.c`, `src/draw_burst_particle.c`, `src/billboard_quad_draw.c` |
 | `src/assets/effects.cpp`, `src/render/specials.cpp` | `include/textured_quad.h`, `src/textured_quad.c`, `src/strip_subdivision.c` |
+| `src/render/projectiles.cpp`, `src/render/effects.cpp` | `src/projected_line.c`, `src/vehicle_frame.c`, `src/vehicle_draw.c`, `src/billboard_quad_direct_draw.c` |
 | `src/game/battle/ground.cpp` | `src/toggle_remote_bomb.c`, `src/entity_render.c`, `src/ground_effect_rays.c`, `src/trace_map_ground_height.c` |
 | `src/game/battle/rings.cpp`, `src/game/drive.cpp` | `src/ring_projectile_update.c`, `src/moving_area_effect_update.c`, `src/ring_contact_damage.c`, `src/collision_grid.c`, `src/vehicle_contact_setup.c` |
 | `src/game/physics/map_trace.cpp` | `src/map_segment_collision.c`, `src/intersect_segment_with_face.c`, `src/map_segment_projection.c`, `src/trace_map_ground_height.c` |

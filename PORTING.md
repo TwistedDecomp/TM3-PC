@@ -74,6 +74,8 @@ Projectile orientation is shared across gameplay and rendering. `src/game/battle
 
 The arsenal check launches Rain from all 16 center mounts at Hollywood spawn zero and checks the rise at ticks one and ten. Rain drops trace a full 30 Hz step and place the impact at its endpoint. The test parks each vehicle on its first landing for a second and then uses turbo. It also takes Warthog through Hollywood’s water without turbo.
 
+Machine-gun flashes use the saved launch point for both halves of a console tick. The renderer uses the vehicle depth bucket for a flash facing the camera. A flash facing away uses the ordinary depth test against the body. The tracer uses the last completed segment in `advanceBulletFlight`, including any terrain clip. The PC projects a narrow quad at the single-player viewport’s 240-line scale to approximate the original one-pixel line.
+
 Effect quads use all four UV pairs from the TER file. The order matters for the rotated Radar and Eye texture, the reversed explosion ring and the machine gun flash. HUD rectangles keep their independent screen sizes.
 
 `src/render/effects.cpp` groups bursts, ground and vehicle flames, fire streams and projectile heads for the depth adjustment in `billboard_quad_draw.c`. In `InitGeom` the four-vertex depth scale is 256. For a camera-facing quad this gives one ordering bucket per four units of view depth. The OpenGL vertex shader omits buckets below nine and shifts the rest 96 buckets toward the camera, clamping at the near plane. Screen size stays fixed. Opaque geometry still uses the PC depth buffer, so ties and intersections can differ from the PlayStation ordering table.

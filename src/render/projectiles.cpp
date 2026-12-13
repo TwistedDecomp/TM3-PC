@@ -1,8 +1,42 @@
 #include "render/projectiles.hpp"
 #include "game/battle/fixed.hpp"
+#include "game/camera.hpp"
 #include <algorithm>
+#include <cmath>
 
 namespace tm3 {
+
+// drawProjectedLine draws the last completed tick, from the yellow
+// endpoint back to the red start. Use a screen-space normal so each end
+// stays one pixel wide at the original 240-line viewport height.
+void drawBulletLine(Mesh& mesh, const Shot& shot, const Camera& camera) {
+    if (shot.age < 2)
+        return;
+    auto a = shot.lineStart - camera.eye;
+    auto b = shot.lineEnd - camera.eye;
+    float z0 = glm::dot(a, camera.forward), z1 = glm::dot(b, camera.forward);
+    if (z0 < 4 || z1 < 4)
+        return;
+    auto right = glm::normalize(glm::cross(camera.forward, camera.up));
+    auto up = glm::cross(right, camera.forward);
+    auto delta = b / z1 - a / z0;
+    auto normal = right * glm::dot(delta, up) - up * glm::dot(delta, right);
+    float halfPixel = std::tan(glm::radians(Camera::verticalFov * .5f)) / 240.f;
+    auto start = shot.lineStart, end = shot.lineEnd;
+    if (glm::length(normal) < .000001f) {
+        // A shot directly along the view axis projects to one pixel.
+        normal = right;
+        start -= up * (halfPixel * z0);
+        end += up * (halfPixel * z1);
+    }
+    normal = glm::normalize(normal) * halfPixel;
+    for (int k : {0, 1, 2, 1, 3, 2}) {
+        bool head = k & 1;
+        vec3 p = head ? end : start;
+        auto offset = normal * (head ? z1 : z0);
+        mesh.push_back({p + (k & 2 ? offset : -offset), {}, {1, head ? 1.f : 0.f, 0}, ~0u});
+    }
+}
 
 void drawProjectileShadow(Mesh& mesh, const Scene& scene, const Shot& shot) {
     bool rain = shot.variant == 7;

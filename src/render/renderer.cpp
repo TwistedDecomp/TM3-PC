@@ -195,7 +195,8 @@ void Renderer::draw(const Scene& s, const Match& match, const Camera& camera, in
     auto clear = s.horizon / 255.f;
     glClearColor(clear.r, clear.g, clear.b, 1);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    auto projection = glm::perspective(glm::radians(58.f), float(width) / height, 8.f, 70000.f);
+    auto projection =
+        glm::perspective(glm::radians(Camera::verticalFov), float(width) / height, 8.f, 70000.f);
     const vec3 vertical(0, 1, 0);
     auto matrix = [](const Driver& driver) {
         auto model = glm::mat4(driver.bodyBasis());

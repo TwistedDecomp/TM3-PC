@@ -5,6 +5,7 @@ namespace tm3 {
 enum class View { InCar, Close, Medium, Far };
 
 struct Camera {
+    static constexpr float verticalFov = 58.f;
     View view = View::Far;
     vec3 eye{}, forward{0, 0, -1}, up{0, 1, 0};
     void cycle();

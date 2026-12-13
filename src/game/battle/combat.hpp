@@ -33,6 +33,8 @@ struct Shot {
     Hit pendingTerrain{};
     unsigned voice = 0;
     vec3 hitPosition{};
+    // The last completed BulletFlight segment, including any terrain clip.
+    vec3 lineStart{}, lineEnd{};
     bool lateral() const { return variant == 4 || variant == 8 || variant == 17; }
     bool tumbling() const { return variant == 17 || variant == 22; }
     bool pending() const { return pendingVehicle >= 0 || pendingTerrain.found; }

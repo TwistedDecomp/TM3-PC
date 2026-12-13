@@ -1,5 +1,4 @@
 #include "render/effects.hpp"
-#include "game/battle/flight.hpp"
 #include "render/projectiles.hpp"
 #include "render/specials.hpp"
 #include <algorithm>
@@ -7,10 +6,35 @@
 #include <glm/gtc/matrix_transform.hpp>
 namespace tm3 {
 namespace {
-vec3 unit(vec3 v, vec3 fallback) { return glm::dot(v, v) > .01f ? glm::normalize(v) : fallback; }
 void quad(Mesh& mesh, vec3 center, vec3 x, vec3 y, vec3 tint, const QuadTexture& tex) {
     for (int k : {0, 1, 2, 1, 3, 2})
         mesh.push_back({center + (k & 1 ? x : -x) + (k & 2 ? -y : y), tex.uv[k], tint, tex.texture});
+}
+
+// vehicle_draw.c submits a forward-facing flash in the vehicle's bucket.
+// The car then draws first. A flash pointing away goes behind the car,
+// where normal depth testing against the body handles the occlusion.
+void drawMuzzle(Mesh& mesh, const Scene& s, const Driver& driver, const Camera& camera, vec3 right,
+                vec3 up) {
+    if (s.effectSprites[6].empty() || !driver.vitals.alive() || !driver.muzzleFlash ||
+        (!driver.model && camera.view == View::InCar) ||
+        (driver.model && driver.invisible && !driver.frozen))
+        return;
+    float bodyDepth = glm::dot(driver.bodyOrigin() - camera.eye, camera.forward);
+    auto delta = *driver.muzzleFlash - camera.eye;
+    float depth = glm::dot(delta, camera.forward);
+    if (bodyDepth <= 0 || depth < 36)
+        return;
+    auto half = glm::ivec2(s.effectSizes[6]) / 8;
+    float scale = 1;
+    if (glm::dot(driver.aimAxis(), camera.forward) <= 0) {
+        // Shift along the view ray and rescale the quad to retain its
+        // projected position and size, even when the mount is inside the CAR.
+        float biased = std::max(9.f, 16.f * std::floor(bodyDepth / 16) - 384.f);
+        scale = biased / depth;
+    }
+    quad(mesh, camera.eye + delta * scale, right * (half.x * scale), up * (half.y * scale), vec3(.5f),
+         s.effectSprites[6].front());
 }
 
 bool flameShot(const Shot& shot) { return shot.variant == -5 || shot.variant == 3 || shot.variant == 4; }
@@ -80,17 +104,7 @@ EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const 
             drawProjectile(mesh, s, shot);
             continue;
         }
-        auto direction = unit(shot.velocity, vec3(0, 0, -1));
-        auto side = unit(glm::cross(direction, camera.eye - shot.position), right);
-        // drawProjectedLine spans one console frame and fades red to yellow.
-        auto step = bulletStep(shot.velocity);
-        float width = std::max(1.f, glm::distance(camera.eye, shot.position) / 430);
-        for (auto corner : {0, 1, 2, 1, 3, 2}) {
-            bool head = corner & 1;
-            auto at = shot.position - (head ? 0.f : 2.f) * step;
-            mesh.push_back(
-                {at + side * (corner < 2 ? -width : width), {}, {1, head ? 1.f : 0.f, 0}, ~0u});
-        }
+        drawBulletLine(mesh, shot, camera);
     }
     for (auto& piece : combat.fragments) {
         float t = piece.age * Driver::dt;
@@ -118,14 +132,8 @@ EffectRanges buildEffects(Mesh& mesh, const Scene& s, const Match& match, const 
         for (const auto& shot : *group)
             if (!shot.tumbling())
                 drawTrail(mesh, shot.trail);
-    for (auto& driver : match.drivers) {
-        if (s.effectSprites[6].empty() || !driver.vitals.alive() || driver.gunDelay < 7)
-            continue;
-        auto last = driver.rightSide ? Mount::Left : Mount::Right;
-        auto muzzle = mountPosition(s.models[driver.model], driver, last);
-        auto half = s.effectSizes[6] * .125f;
-        quad(mesh, muzzle, right * half.x, up * half.y, vec3(.5f), s.effectSprites[6].front());
-    }
+    for (const auto& driver : match.drivers)
+        drawMuzzle(mesh, s, driver, camera, right, up);
     if (!s.effects[4].empty()) {
         for (auto& node : combat.arcs) {
             float a = (node.age / 2) * glm::radians(-22.5f);

@@ -8,7 +8,7 @@ The slot order, capacity and starting ammo follow `weapon_definitions.c`. The ta
 
 | Item | Ammo | Implementation and checks | Open differences |
 | --- | --- | --- | --- |
-| Machine guns | Unlimited | Alternating CAR mounts, four-tick cadence, line gradient, 10 vehicle and 20 scenery damage. Unit, sign, rendered and match checks | Line width and sound mixing |
+| Machine guns | Unlimited | Alternating CAR mounts, four-tick cadence, flash position, tracer width, 10 vehicle and 20 scenery damage. Unit, sign, rendered and match checks | Pixel coverage and sound mixing |
 | Fire | 2 / 10 | 300 direct damage, Q12 steering, yellow trail and recoil | Compare launches during suspension travel |
 | Homing | 0 / 10 | 400 direct damage, Q12 steering, target loss and purple trail | Close turns |
 | Power | 0 / 5 | 800 direct damage, terrain occlusion, recoil, eight-contact knockback and automatic cycling | Wall and slope response |
@@ -57,6 +57,12 @@ The rendered center and the 80-unit contact sphere sit 64 units above the segmen
 ### Player targeting
 
 `vehicle_aim_target.c` measures range between vehicle centers. Alignment uses the direction from the shooter's transform origin to the other car's center. The pivot adds the signed, shifted half-height vector to the integer body origin. Height affects normalization. Only the horizontal axes enter the dot product. Rear fire reverses the aim axis. `tests/aim.cpp` covers pitch, body height, tied scores, rear fallback, invisibility, destroyed cars and the Freeze command. A rendered Hollywood check with Club Kid ahead and Thumper behind confirmed that the HUD and Homing shot selected the same car in each direction.
+
+### Machine guns
+
+`vehicle_frame.c` records the firing mount once and uses it for the flash, bullet and sound. The flash lasts one console tick. `vehicle_draw.c` hides it in the driver’s cockpit and on invisible opponents unless frozen. The flash texture uses a quarter of the authored width and height, with each half extent truncated to an integer.
+
+`projected_line.c` uses the bullet’s actual start and end. The PC retains the completed segment across the intermediate frame, including a shortened endpoint at a wall. The line runs from red to yellow. `tests/projectile_render.cpp` checks the clipped segment, the two projected widths, head-on and behind-camera cases, release while moving, camera visibility and the next mount. Front and side Hollywood views showed Warthog’s alternating flashes and a ten-point hit on Club Kid. A separate Hollywood run checked three consecutive flashes per car while accelerating and steering. All 48 positions agreed with the selected CAR mount, and both firing sides were inspected on all 16 cars. Exact line rasterization and overlap with other vehicles remain open.
 
 ### Moving launches
 
